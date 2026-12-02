@@ -12,14 +12,11 @@ import dev.lacruzjs.sobreio.ui.components.charts.ChartTable
 import dev.lacruzjs.sobreio.ui.components.charts.ZoomedChartHeight
 import dev.lacruzjs.sobreio.ui.components.charts.ZoomableChart
 import dev.lacruzjs.sobreio.ui.components.charts.ChartZoomButton
+import dev.lacruzjs.sobreio.ui.components.charts.ChartRangeChips
 import dev.lacruzjs.sobreio.ui.components.charts.rememberChartZoom
 import dev.lacruzjs.sobreio.ui.components.BalanceOnDay
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,11 +31,6 @@ import dev.lacruzjs.sobreio.generated.resources.chart_projected
 import dev.lacruzjs.sobreio.generated.resources.chart_today
 import dev.lacruzjs.sobreio.generated.resources.detail_section_balance
 import dev.lacruzjs.sobreio.generated.resources.detail_section_balance_chart
-import dev.lacruzjs.sobreio.generated.resources.range_1m
-import dev.lacruzjs.sobreio.generated.resources.range_1y
-import dev.lacruzjs.sobreio.generated.resources.range_3m
-import dev.lacruzjs.sobreio.generated.resources.range_6m
-import dev.lacruzjs.sobreio.ui.accounts.labelRes
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.ui.components.charts.BalanceLineChart
 import dev.lacruzjs.sobreio.ui.components.charts.LineChartPoint
@@ -57,7 +49,12 @@ internal fun BalanceChartSection(state: AccountDetailUiState, languageTag: Strin
     // The detail keeps the chart only; exploring it (the range, the balance on a chosen day, every point as a figure) is
     // the zoomed page's job
     val zoom = rememberChartZoom(ZOOM_BALANCE, title) {
-        RangeChips(state, onEvent)
+        ChartRangeChips(
+            past = state.range,
+            onPastSelected = { onEvent(AccountDetailEvent.RangeSelected(it)) },
+            ahead = state.aheadRange,
+            onAheadSelected = { onEvent(AccountDetailEvent.AheadRangeSelected(it)) },
+        )
         SoftTile { BalanceChart(state, languageTag, ZoomedChartHeight) }
         BalanceOnDay(
             day = state.balanceDay,
@@ -84,27 +81,6 @@ internal fun BalanceChartSection(state: AccountDetailUiState, languageTag: Strin
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun RangeChips(state: AccountDetailUiState, onEvent: (AccountDetailEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        BalanceRange.entries.forEach { range ->
-            FilterChip(
-                selected = range == state.range,
-                onClick = { onEvent(AccountDetailEvent.RangeSelected(range)) },
-                label = { Text(stringResource(range.labelRes())) },
-                shape = MaterialTheme.shapes.medium,
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    selectedContainerColor = MaterialTheme.colorScheme.primary,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
-                ),
-                border = null,
-            )
-        }
-    }
-}
-
 @Composable
 private fun BalanceChart(state: AccountDetailUiState, languageTag: String, height: Dp = BalanceChartHeight) {
     val today = state.today
@@ -118,7 +94,8 @@ private fun BalanceChart(state: AccountDetailUiState, languageTag: String, heigh
         val past = remember(state.balanceSeries) {
             state.balanceSeries.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) }
         }
-        val projection = remember(state.projection, state.periodEnd) { projectionPoints(state) }
+        val projection = remember(state.projection, state.projectionUntil, state.periodEnd) { projectionPoints(state) }
+        val starts = remember(state.periodStarts) { state.periodStarts.map { it.toEpochDays() } }
         val first = state.balanceSeries.first()
         val last = state.balanceSeries.last()
         val texts = LineChartTexts(
@@ -145,26 +122,21 @@ private fun BalanceChart(state: AccountDetailUiState, languageTag: String, heigh
             // A new range is on its way: the old one stays, faded
             modifier = Modifier.alpha(if (state.isSeriesLoading) 0.5f else 1f),
             height = height,
+            periodStarts = starts,
         )
     }
 }
 
 /**
  * The database's projection (one row per day with something due, starting today) as chart points, extended with a last
- * point at the end of the period so the dashed line reaches it: the balance stays what it was after the last due item.
+ * point at the end of the range it was asked for (the end of the period without one) so the dashed line reaches it: the
+ * balance stays what it was after the last due item.
  */
 internal fun projectionPoints(state: AccountDetailUiState): List<LineChartPoint> {
     val points = state.projection.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) }
-    val end = state.periodEnd?.toEpochDays() ?: return points
+    val end = (state.projectionUntil ?: state.periodEnd)?.toEpochDays() ?: return points
     val last = points.lastOrNull() ?: return points
     return if (end > last.x) points + LineChartPoint(end, last.y) else points
-}
-
-internal fun BalanceRange.labelRes() = when (this) {
-    BalanceRange.OneMonth -> Res.string.range_1m
-    BalanceRange.ThreeMonths -> Res.string.range_3m
-    BalanceRange.SixMonths -> Res.string.range_6m
-    BalanceRange.OneYear -> Res.string.range_1y
 }
 
 private const val ZOOM_BALANCE = "account-balance"

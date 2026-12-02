@@ -2,6 +2,8 @@ package dev.lacruzjs.sobreio.ui.accountdetail
 
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Account
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import dev.lacruzjs.sobreio.domain.model.AccountForecast
 import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
@@ -16,9 +18,6 @@ import org.jetbrains.compose.resources.StringResource
 
 /** The two top tabs of the detail. */
 enum class AccountDetailTab { Summary, Commitments }
-
-/** How far back the balance chart looks: [months] before the group's today. */
-enum class BalanceRange(val months: Int) { OneMonth(1), ThreeMonths(3), SixMonths(6), OneYear(12) }
 
 /** A latest movement with the names the database does not give: who entered it, its envelope and the other account. */
 data class MovementRowState(
@@ -66,7 +65,13 @@ data class AccountDetailUiState(
     /** Name of the holder; null for a joint account. Only shown when [hasSeveralMembers]. */
     val holderName: String? = null,
     val hasSeveralMembers: Boolean = false,
-    val range: BalanceRange = BalanceRange.ThreeMonths,
+    /** How far back (never before the account's first movement) and how far ahead the balance chart looks (D-59). */
+    val range: PastRange = PastRange.ThreeMonths,
+    val aheadRange: AheadRange = AheadRange.ThreePeriods,
+    /** Last day the chart's projection reaches; null when the period calendar was not read (then the end of the period). */
+    val projectionUntil: LocalDate? = null,
+    /** First day of each period inside the chart, for its dotted lines. */
+    val periodStarts: List<LocalDate> = emptyList(),
     /** The group's today and the last day of its period, from the database. */
     val today: LocalDate? = null,
     /** The day chosen in "Balance on" and the balance `account_balance_at` gave for it (null until it answers). */
@@ -75,7 +80,7 @@ data class AccountDetailUiState(
     val periodEnd: LocalDate? = null,
     val balanceSeries: List<BalancePoint> = emptyList(),
     val projection: List<ProjectionPoint> = emptyList(),
-    /** The balance series of a new [range] is on its way. */
+    /** The balance series and projection of a new [range] or [aheadRange] are on their way. */
     val isSeriesLoading: Boolean = false,
     /** Null for an archived account, which the forecast skips. */
     val forecast: AccountForecast? = null,

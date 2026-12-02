@@ -9,12 +9,16 @@ The group's summary: really free money, the next movements with what to review, 
   screen. Top to bottom: (1) the `HeroCard` (see "Look and feel" in [architecture](../architecture.md)): a row "Really
   free today" and "N days left" / "Last day of the period" (`GroupSummaryUiState.daysLeft`, a display count, plural `group_hero_days_left`), the big `free_today` figure (`HeroFigure`: always white, a
   "Below zero" chip when negative), a compact 56 dp `FreeProjectionChart` (`ui/components/charts`, paper line, step-after,
-  solid up to today and dashed after, the part below zero in `LocalMoneyColors.negative`, end dot) of `group_free_projection`, a row
+  solid up to today and dashed after, the part below zero in `LocalMoneyColors.negative`, end dot) of `group_free_projection` up to the end of the last of 3 periods (D-59: the current one and two
+  more from `period_calendar`, so on the last day of the period the chart is not a single dot; a faint dotted line at each
+  later period start; without the calendar it stops at the end of the period). A tap opens the zoomed page: the Ahead chips
+  (3M/6M/1Y = 3, 6 or 12 periods, `AheadRangeSelected`), the `DayLineChart` and a `ChartTable` with the first day and each
+  day the figure changes. Then a row
   "Projected on <period end>" with `free_projected` (`titleLarge`) and, right-aligned, a label and figure (`MoneyText` Plain, `titleMedium`) with the database figure that
   explains the difference (`GroupSummaryUiState.projectionNote`, nothing is subtracted in the app): `committed_shortfall` ("For
   commitments"), else `pending_out` ("In contributions"), else `pending_income` ("Expected income"), none when all are 0;
   when the projection goes below zero after today, a line "Will drop to X on <day>" in the negative colour (`lowestPoint`: the
-  smallest row of the database, a selection, in `HeroColors.negativeOnContainer`). No bars.
+  smallest row of the database within the current period, a selection, in `HeroColors.negativeOnContainer`). No bars.
   (2) "Next movements" (`NextMovementsSection`, a `FormSection` with one `SoftTile`): the first 4 (`MAX_NEXT_MOVEMENTS`) rows of
   `upcoming_occurrences` from tomorrow to today + 30 days (`NEXT_DUE_WINDOW_DAYS`, past the period end on purpose, so the list is
   never empty only because the period ends), soonest first, without the receiving half of a contribution; each row a kind-icon avatar

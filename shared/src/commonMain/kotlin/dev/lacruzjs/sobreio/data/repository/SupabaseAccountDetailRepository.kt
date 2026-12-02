@@ -77,8 +77,14 @@ class SupabaseAccountDetailRepository(client: SupabaseClient) : AccountDetailRep
         ).decodeList<BalancePointDto>().map { it.toDomain() }
     }
 
-    override suspend fun getProjection(accountId: String): Result<List<ProjectionPoint>> = safeCall {
-        postgrest.rpc("account_projection", buildJsonObject { put("p_account_id", accountId) })
+    override suspend fun getProjection(accountId: String, until: LocalDate?): Result<List<ProjectionPoint>> = safeCall {
+        postgrest.rpc(
+            "account_projection",
+            buildJsonObject {
+                put("p_account_id", accountId)
+                until?.let { put("p_until", it.toString()) }
+            },
+        )
             .decodeList<ProjectionPointDto>()
             .map { it.toDomain() }
     }

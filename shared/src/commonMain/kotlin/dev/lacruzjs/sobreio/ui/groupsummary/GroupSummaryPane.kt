@@ -88,7 +88,7 @@ private fun SummaryContent(state: GroupSummaryUiState, outlook: GroupOutlook, on
     TwoColumnLayout(
         top = { ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp)) },
         left = {
-            GroupHero(state, outlook, languageTag)
+            GroupHero(state, outlook, languageTag, onEvent)
             NextMovementsSection(state, languageTag, onEvent)
             if (state.warnings.isNotEmpty()) WarningsCard(state, languageTag, onEvent)
             LookAheadSection(state, languageTag, onEvent)

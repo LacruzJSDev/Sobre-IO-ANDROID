@@ -8,9 +8,14 @@ One account: balance, chart, forecast, due items, movements, bank tools and comm
   (swipe actions stay). Header with the account avatar and name, the group as a subtitle (`ScreenHeader(subtitle)`) and a
   pencil (owner and admin, `Group.canEdit`) that opens `AccountForm`; the screen reloads each time it is shown. Flat top
   tabs (`PrimaryTabRow`, ink indicator, no divider): Summary and Commitments (see below).
-  Summary: balance with kind, holder (several members only) and scope; balance line chart of the chosen range (1M/3M/6M/1Y,
-  default 3M, chosen on the zoomed page) with the dashed projection to the end of the period; the forecast `StatCard`
-  (scheduled in, out, projected end; a shortfall line with the date of the lowest point, `shortfallDate`); in/out column chart of the last 6 periods; next 3
+  Summary: balance with kind, holder (several members only) and scope; balance line chart (D-59) from the account's first movement
+  (`history_start`) or the chosen range back when that is later (1M/3M/6M/1Y, default 3M), with the dashed projection
+  (`account_projection(p_until)`) to the end of the last of the chosen periods ahead (3M/6M/1Y = 3, 6 or 12 periods counting
+  the current one, default 3, `period_calendar`) and a dotted line at each period start; both chosen on the zoomed page
+  (`ChartRangeChips`, `RangeSelected` / `AheadRangeSelected`); without the calendar the projection stops at the end of the
+  period as before; the forecast `StatCard`
+  (scheduled in, out, projected end; a shortfall line with the date of the lowest point, `shortfallDate` over the
+  period's rows only); in/out column chart of the last 6 periods; next 3
   due items; latest 3 movements (`LATEST_MOVEMENTS`) with the movements icon (`ic_list`) at the right of the section title (pushes `AccountMovements`); "Compare with bank" opens a sheet (`AmountField` plus the "In credit / Debt" chips, `CompareState.bankIsNegative`, default Debt when the
   account balance is negative; debounced `compare_with_bank`, re-run when the sign changes) whose "Adjust to this balance" records an `adjustment` with `create_transaction` and shows an Undo
   snackbar that voids it (`transactions.voided_at`). `AccountDetailRepository` (`data/repository`, DTOs and mappers in

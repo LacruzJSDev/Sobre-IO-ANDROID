@@ -6,7 +6,10 @@ import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Account
 import dev.lacruzjs.sobreio.domain.model.AccountForecast
+import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
+import dev.lacruzjs.sobreio.domain.model.ChartWindow
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import dev.lacruzjs.sobreio.domain.model.Member
 import dev.lacruzjs.sobreio.domain.model.hasSeveralMembers
 import dev.lacruzjs.sobreio.ui.undo.UndoMessage
@@ -22,8 +25,21 @@ data class AccountsUiState(
     val inEnvelopesCents: Long = 0,
     /** Money in the accounts outside the envelopes, as the database computes it. */
     val outsideCents: Long = 0,
-    /** `group_balance_series`: the group's total balance over the last three months, oldest first; empty until it loads. */
+    /**
+     * `group_balance_series`: the group's total balance from [ChartWindow.from] to today, oldest first; empty until it
+     * loads. It starts at the first movement when that is later than [pastRange] (D-59).
+     */
     val balanceSeries: List<BalancePoint> = emptyList(),
+    /** `group_balance_projection`: where the total is heading from today to the end of [aheadRange]; empty if unread. */
+    val balanceProjection: List<BalancePoint> = emptyList(),
+    /** How far back and ahead the hero chart looks; the zoomed chart's chips change them. */
+    val pastRange: PastRange = PastRange.ThreeMonths,
+    val aheadRange: AheadRange = AheadRange.ThreePeriods,
+    /** The group's today and the first day of each period inside the chart, for its dotted lines. */
+    val today: LocalDate? = null,
+    val periodStarts: List<LocalDate> = emptyList(),
+    /** A new range of the chart is on its way: the old one stays, faded. */
+    val isChartLoading: Boolean = false,
     /** `account_forecast` by account id: each live row's projected balance at the end of the period and its shortfall. */
     val forecasts: Map<String, AccountForecast> = emptyMap(),
     /** `transfer_plan`: moves between accounts so none goes below zero before the end of the period. */

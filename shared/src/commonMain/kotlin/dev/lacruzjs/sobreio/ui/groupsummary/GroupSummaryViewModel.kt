@@ -11,7 +11,10 @@ import dev.lacruzjs.sobreio.domain.error.asAppError
 import dev.lacruzjs.sobreio.domain.model.Account
 import dev.lacruzjs.sobreio.domain.model.AccountShortfall
 import dev.lacruzjs.sobreio.domain.model.BoundaryCrossing
+import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
+import dev.lacruzjs.sobreio.domain.model.FreePoint
+import dev.lacruzjs.sobreio.domain.model.calendarAfter
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
 import dev.lacruzjs.sobreio.domain.model.GroupOutlook
@@ -62,6 +65,7 @@ class GroupSummaryViewModel(
             GroupSummaryEvent.Refresh -> load()
             is GroupSummaryEvent.LookAheadSelected -> lookAhead(event.day)
             GroupSummaryEvent.LookAheadCleared -> _state.update { it.copy(lookAheadDay = null, lookAhead = null) }
+            is GroupSummaryEvent.AheadRangeSelected -> selectAhead(event.range)
             // Handled by the Route, which navigates
             GroupSummaryEvent.ReviewClicked,
             is GroupSummaryEvent.WarningClicked,
@@ -107,7 +111,7 @@ class GroupSummaryViewModel(
             val envelopesD = async { envelopes.getEnvelopes(groupId) }
             val progressD = async { envelopes.getProgress(groupId) }
             val shortfallsD = async { summary.getShortfalls(groupId) }
-            val projectionD = async { summary.getFreeProjection(groupId) }
+            val projectionD = async { readProjection(_state.value.aheadRange) }
             val flowsD = async { summary.getPeriodFlows(groupId, FLOW_PERIODS) }
             val planD = async { summary.getTransferPlan(groupId) }
             Reads(
@@ -143,7 +147,8 @@ class GroupSummaryViewModel(
             it.copy(
                 outlook = outlook,
                 today = day,
-                freeProjection = reads.projection.getOrDefault(emptyList()).sortedBy { p -> p.day },
+                freeProjection = reads.projection.getOrNull()?.points ?: emptyList(),
+                periodStarts = reads.projection.getOrNull()?.periodStarts ?: emptyList(),
                 pending = reads.pending.getOrThrow().filter { o -> o.isReviewable },
                 upcoming = upcoming,
                 warnings = warnings,
@@ -155,6 +160,38 @@ class GroupSummaryViewModel(
             )
         }
     }
+
+    /**
+     * The free-money chart for [ahead] (D-59): the periods it spans, then `group_free_projection` up to the end of the last
+     * one. Without the calendar it still reads the current period, as the database does by default.
+     */
+    private suspend fun readProjection(ahead: AheadRange): Result<FreeChart> {
+        val periods = calendar.getPeriodCalendar(groupId, 0, calendarAfter(ahead)).getOrDefault(emptyList())
+        val until = periods.maxOfOrNull { it.end }
+        val starts = periods.map { it.start }.drop(1)
+        return summary.getFreeProjection(groupId, until).map { FreeChart(it.sortedBy { p -> p.day }, starts) }
+    }
+
+    private var chartJob: Job? = null
+
+    private fun selectAhead(range: AheadRange) {
+        if (range == _state.value.aheadRange) return
+        _state.update { it.copy(aheadRange = range, isChartLoading = true) }
+        chartJob?.cancel()
+        chartJob = viewModelScope.launch {
+            readProjection(range)
+                .onSuccess { chart ->
+                    _state.update {
+                        if (it.aheadRange != range) it
+                        else it.copy(freeProjection = chart.points, periodStarts = chart.periodStarts, isChartLoading = false)
+                    }
+                }
+                .onFailure { e -> _state.update { it.copy(isChartLoading = false, actionError = e.asAppError()) } }
+        }
+    }
+
+    /** The rows of the free-money chart and the first day of each later period it spans. */
+    private class FreeChart(val points: List<FreePoint>, val periodStarts: List<LocalDate>)
 
     private suspend fun buildWarnings(
         outlook: GroupOutlook,
@@ -197,7 +234,7 @@ class GroupSummaryViewModel(
         val envelopes: Result<List<Envelope>>,
         val progress: Result<List<EnvelopeProgress>>,
         val shortfalls: Result<List<AccountShortfall>>,
-        val projection: Result<List<dev.lacruzjs.sobreio.domain.model.FreePoint>>,
+        val projection: Result<FreeChart>,
         val flows: Result<List<dev.lacruzjs.sobreio.domain.model.PeriodFlow>>,
         val plan: Result<List<TransferSuggestion>>,
     )

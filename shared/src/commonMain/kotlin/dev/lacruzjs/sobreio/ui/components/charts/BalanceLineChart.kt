@@ -64,7 +64,8 @@ class LineChartTexts(
 /**
  * Line chart of one balance over time, drawn with Canvas. [past] is the real series (a 2 dp ink line over a 10 % area of
  * the same colour, ending in a dot with a ring at its last point); [projection] continues from today to the end of the
- * period as a dashed, lighter line, and a hairline marks [todayX]. One y axis with gridlines, the zero line a bit stronger
+ * period as a dashed, lighter line, and a hairline marks [todayX]. A dotted line marks each of [periodStarts] (epoch
+ * days) inside the range, so a chart that spans several periods shows where each begins. One y axis with gridlines, the zero line a bit stronger
  * when the balance goes negative. Touching or dragging shows a crosshair and a tooltip with the date and the balance.
  * [contentDescription] is the summary read by screen readers.
  */
@@ -79,6 +80,7 @@ fun BalanceLineChart(
     backgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     /** Taller on the zoomed page. */
     height: Dp = BalanceChartHeight,
+    periodStarts: List<Long> = emptyList(),
 ) {
     val ink = MaterialTheme.colorScheme.primary
     // The part of the line (and its area) below zero is drawn in the negative colour
@@ -132,6 +134,7 @@ fun BalanceLineChart(
                 },
         ) {
             drawGrid(plot, ticks, yScale, yLabels, gridColor, zeroColor)
+            drawPeriodStarts(periodStarts, xMin, xMax, xScale, plot.top, plot.bottom, mutedColor.copy(alpha = 0.35f))
             drawXLabels(measurer, labelStyle, plot, xScale, xMin, xMax, texts.formatXAxis)
 
             // The split sits half a stroke below zero, so a balance of exactly zero stays ink (zero is not negative)
@@ -255,6 +258,23 @@ private fun DrawScope.drawXLabels(
         val center = xScale.map(x.toDouble())
         val left = (center - layout.size.width / 2f).coerceIn(0f, (size.width - layout.size.width).coerceAtLeast(0f))
         drawText(layout, topLeft = Offset(left, plot.bottom + 6.dp.toPx()))
+    }
+}
+
+/** A dotted vertical line from [top] to [bottom] at each of [starts] strictly inside the x range: where a period begins. */
+internal fun DrawScope.drawPeriodStarts(
+    starts: List<Long>,
+    xMin: Long,
+    xMax: Long,
+    xScale: LinearScale,
+    top: Float,
+    bottom: Float,
+    color: Color,
+) {
+    val dotted = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 4.dp.toPx()))
+    starts.filter { it in (xMin + 1)..<xMax }.forEach { day ->
+        val x = xScale.map(day.toDouble())
+        drawLine(color, Offset(x, top), Offset(x, bottom), strokeWidth = 1.dp.toPx(), pathEffect = dotted)
     }
 }
 

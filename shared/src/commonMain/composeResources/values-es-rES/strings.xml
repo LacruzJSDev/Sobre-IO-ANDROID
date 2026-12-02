@@ -412,6 +412,8 @@
     <string name="range_3m">3M</string>
     <string name="range_6m">6M</string>
     <string name="range_1y">1A</string>
+    <string name="chart_range_back">Hacia atrás</string>
+    <string name="chart_range_ahead">Hacia delante</string>
     <string name="chart_today">Hoy</string>
     <string name="chart_projected">previsto</string>
     <string name="chart_no_data">Todavía no hay datos suficientes.</string>
@@ -707,7 +709,7 @@
     <string name="group_hero_note_contributions">En aportaciones</string>
     <string name="group_hero_note_income">Ingresos previstos</string>
     <string name="group_hero_drops">Bajará a %1$s el %2$s</string>
-    <string name="accounts_hero_chart_description">Saldo total del %1$s al %2$s: %3$s entonces, %4$s hoy</string>
+    <string name="accounts_hero_chart_description">Saldo total del %1$s al %2$s: %3$s al principio, %4$s hoy y %5$s al final</string>
     <string name="group_hero_chart_description">Dinero libre de verdad del %1$s al %2$s: %3$s hoy, %4$s al final</string>
     <string name="group_review_title">Próximos movimientos</string>
     <string name="group_review_section_due">Por revisar</string>
@@ -789,7 +791,7 @@
     <string name="envelopes_hero_row_overspent">Sobres en negativo</string>
     <string name="envelopes_hero_covered">+%1$s de ingresos previstos lo cubren el %2$s</string>
     <string name="envelopes_hero_uncovered">Ningún ingreso previsto lo cubre</string>
-    <string name="accounts_hero_last_months">Últimos 3 meses</string>
+    <string name="chart_hero_range">%1$s – %2$s</string>
     <string name="accounts_hero_shared">Se reparte en sobres</string>
     <string name="accounts_hero_outside">Fuera de los sobres</string>
     <plurals name="accounts_hero_count">

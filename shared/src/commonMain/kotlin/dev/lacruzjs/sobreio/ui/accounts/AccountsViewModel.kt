@@ -18,6 +18,13 @@ import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
+import dev.lacruzjs.sobreio.domain.model.calendarAfter
+import dev.lacruzjs.sobreio.domain.model.calendarBefore
+import dev.lacruzjs.sobreio.domain.model.chartWindow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -57,6 +64,8 @@ class AccountsViewModel(
             }
             is AccountsEvent.DeleteClicked -> delete(event.accountId)
             is AccountsEvent.ReopenClicked -> reopen(event.accountId)
+            is AccountsEvent.PastRangeSelected -> selectChartRange(event.range, _state.value.aheadRange)
+            is AccountsEvent.AheadRangeSelected -> selectChartRange(_state.value.pastRange, event.range)
             AccountsEvent.UndoClicked -> undo.undo()
             AccountsEvent.UndoExpired -> undo.commit()
             // Handled by the Route, which opens the form or the detail
@@ -118,12 +127,51 @@ class AccountsViewModel(
         members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } }
     }
 
-    /** The hero card's chart: the group's total balance over the last three months. Secondary: a failure just leaves it out. */
+    /**
+     * The hero card's chart (D-59): the group's total balance from its first movement (at most [AccountsUiState.pastRange]
+     * back) to today, and where it is heading until the end of [AccountsUiState.aheadRange] periods, with the period starts.
+     * Secondary: a failed past leaves the chart out; a failed projection or calendar leaves the past alone.
+     */
     private suspend fun loadBalanceSeries() {
+        val current = _state.value
+        val past = current.pastRange
+        val ahead = current.aheadRange
         val today = calendar.getToday(groupId).getOrNull() ?: return
-        val from = today.minus(CHART_MONTHS, DateTimeUnit.MONTH)
-        accounts.getBalanceSeries(groupId, from, today, CHART_POINTS)
-            .onSuccess { series -> _state.update { it.copy(balanceSeries = series.sortedBy { p -> p.day }) } }
+        val (historyStart, periods) = coroutineScope {
+            val start = async { accounts.getHistoryStart(groupId) }
+            val periods = async { calendar.getPeriodCalendar(groupId, calendarBefore(past), calendarAfter(ahead)) }
+            // Without the answer the chart looks the whole range back, as it used to; null only means "no money yet"
+            start.await().getOrElse { today.minus(past.months, DateTimeUnit.MONTH) } to periods.await().getOrDefault(emptyList())
+        }
+        val window = chartWindow(today, past, historyStart, periods)
+        val (series, projection) = coroutineScope {
+            val series = async { accounts.getBalanceSeries(groupId, window.from, today, CHART_POINTS) }
+            val projection = async { window.until?.let { accounts.getBalanceProjection(groupId, it) } }
+            series.await() to projection.await()
+        }
+        _state.update {
+            // Another range was chosen meanwhile: its own read fills the chart
+            if (it.pastRange != past || it.aheadRange != ahead) return@update it
+            it.copy(
+                today = today,
+                balanceSeries = series.getOrNull()?.sortedBy { p -> p.day } ?: it.balanceSeries,
+                balanceProjection = projection?.getOrNull()?.sortedBy { p -> p.day } ?: emptyList(),
+                periodStarts = window.periodStarts,
+                isChartLoading = false,
+            )
+        }
+    }
+
+    private var chartJob: Job? = null
+
+    private fun selectChartRange(past: PastRange, ahead: AheadRange) {
+        if (past == _state.value.pastRange && ahead == _state.value.aheadRange) return
+        _state.update { it.copy(pastRange = past, aheadRange = ahead, isChartLoading = true) }
+        chartJob?.cancel()
+        chartJob = viewModelScope.launch {
+            loadBalanceSeries()
+            _state.update { it.copy(isChartLoading = false) }
+        }
     }
 
     /**
@@ -225,7 +273,6 @@ class AccountsViewModel(
     }
 
     private companion object {
-        const val CHART_MONTHS = 3
         const val CHART_POINTS = 60
     }
 }

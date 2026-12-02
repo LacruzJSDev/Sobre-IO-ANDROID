@@ -34,8 +34,11 @@ interface GroupSummaryRepository {
     /** Accounts of the group whose forecast to the end of the period goes below zero. */
     suspend fun getShortfalls(groupId: String): Result<List<AccountShortfall>>
 
-    /** `group_free_projection`: the really free money day by day from today to the end of the period, one row per day. */
-    suspend fun getFreeProjection(groupId: String): Result<List<FreePoint>>
+    /**
+     * `group_free_projection`: the really free money day by day from today to [until] (the end of the period when null),
+     * one row per day; past the period each later period hands its targets to the envelopes (D-59).
+     */
+    suspend fun getFreeProjection(groupId: String, until: LocalDate? = null): Result<List<FreePoint>>
 
     /**
      * `transfer_plan`: the transfers between accounts that would keep every account at or above zero until the end of the

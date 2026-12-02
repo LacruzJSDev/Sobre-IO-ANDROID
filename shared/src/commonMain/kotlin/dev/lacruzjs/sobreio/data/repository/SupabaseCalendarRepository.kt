@@ -55,6 +55,17 @@ class SupabaseCalendarRepository(client: SupabaseClient) : CalendarRepository {
             .map { GroupPeriod(it.id, LocalDate.parse(it.startDate), LocalDate.parse(it.endDate)) }
     }
 
+    override suspend fun getPeriodCalendar(groupId: String, before: Int, after: Int): Result<List<PeriodRange>> = safeCall {
+        postgrest.rpc(
+            "period_calendar",
+            buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_before", before)
+                put("p_after", after)
+            },
+        ).decodeList<PeriodRangeDto>().map { it.toDomain() }
+    }
+
     private suspend fun today(groupId: String): LocalDate = LocalDate.parse(
         postgrest.rpc("group_today", buildJsonObject { put("p_group_id", groupId) }).decodeAs<String>(),
     )
