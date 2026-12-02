@@ -263,6 +263,14 @@ class AccountsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun withoutTheFirstMovementTheChartLooksTheWholeRangeBack() {
+        repository.historyStartResult = Result.failure(AppError.Network)
+        loaded()
+
+        assertEquals(LocalDate(2026, 8, 14) to LocalDate(2026, 11, 14), repository.seriesRange)
+    }
+
+    @Test
     fun aFailedProjectionKeepsThePast() {
         val series = listOf(BalancePoint(LocalDate(2026, 8, 14), 90_000), BalancePoint(LocalDate(2026, 11, 14), 105_000))
         repository.balanceSeries = series

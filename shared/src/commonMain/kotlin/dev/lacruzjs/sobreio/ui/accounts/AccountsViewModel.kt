@@ -140,7 +140,8 @@ class AccountsViewModel(
         val (historyStart, periods) = coroutineScope {
             val start = async { accounts.getHistoryStart(groupId) }
             val periods = async { calendar.getPeriodCalendar(groupId, calendarBefore(past), calendarAfter(ahead)) }
-            start.await().getOrNull() to periods.await().getOrDefault(emptyList())
+            // Without the answer the chart looks the whole range back, as it used to; null only means "no money yet"
+            start.await().getOrElse { today.minus(past.months, DateTimeUnit.MONTH) } to periods.await().getOrDefault(emptyList())
         }
         val window = chartWindow(today, past, historyStart, periods)
         val (series, projection) = coroutineScope {
