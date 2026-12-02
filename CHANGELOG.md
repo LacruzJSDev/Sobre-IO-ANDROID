@@ -21,13 +21,13 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 - **Gráficas que miran más adelante:** la del Grupo, la del total de Cuentas y la del detalle de una cuenta enseñan la
   previsión de los próximos tres periodos, empiezan en tu primer movimiento en lugar de en meses vacíos y marcan dónde
-  empieza cada periodo. Al ampliarlas eliges cuánto mirar hacia atrás y hacia delante (hasta un año).
+  empieza cada periodo. Al ampliarlas eliges cuánto mirar hacia atrás y hacia delante (hasta un año) (#65).
 
 ### Arreglos
 
-- El último día del periodo la gráfica del Grupo y la previsión de una cuenta ya no se quedan vacías.
+- El último día del periodo la gráfica del Grupo y la previsión de una cuenta ya no se quedan vacías (#65).
 
-**Base de datos:** necesita la migración `d59_chart_horizon` (Sobre-IO-DB).
+**Base de datos:** necesita la migración `d59_chart_horizon` (Sobre-IO-DB #23).
 
 ## [1.2.0] · 2026-11-27
 
