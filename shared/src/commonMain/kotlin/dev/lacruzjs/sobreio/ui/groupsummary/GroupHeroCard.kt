@@ -2,6 +2,8 @@
 
 package dev.lacruzjs.sobreio.ui.groupsummary
 
+import dev.lacruzjs.sobreio.ui.components.charts.ChartRangeChips
+import androidx.compose.ui.draw.alpha
 import dev.lacruzjs.sobreio.generated.resources.info_free_today_3
 import dev.lacruzjs.sobreio.generated.resources.info_free_today_2
 import dev.lacruzjs.sobreio.generated.resources.info_free_today_1
@@ -54,12 +56,12 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The hero card: the really free money today, its projection to the end of the period, the projected figure with the
+ * The hero card: the really free money today, its projection over the next periods (D-59), the projected figure with the
  * database figure that explains the difference, the lowest day when it goes below zero and how far into the period we
  * are. The big figure is always white; when it is negative a "Below zero" chip says so (`HeroFigure`).
  */
 @Composable
-internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, languageTag: String) {
+internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
     val hero = LocalHeroColors.current
     val paper = hero.onContainer
     HeroCard {
@@ -93,14 +95,33 @@ internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, langua
                     formatMoney(last.freeCents, state.currencyCode, languageTag),
                 )
             val today = state.today
-            // A tap opens the chart full screen: axes, crosshair and every day's figure
+            val starts = remember(state.periodStarts) { state.periodStarts.map { it.toEpochDays() } }
+            // A tap opens the chart full screen: how far ahead, axes, crosshair and the figure of each day it changes
             val zoom = rememberChartZoom(ZOOM_GROUP_FREE, stringResource(Res.string.group_summary_free_today)) {
-                SoftTile {
-                    DayLineChart(points, today.toEpochDays(), stringResource(Res.string.chart_table_free), state.currencyCode, languageTag, description)
+                ChartRangeChips(
+                    past = null,
+                    onPastSelected = {},
+                    ahead = state.aheadRange,
+                    onAheadSelected = { onEvent(GroupSummaryEvent.AheadRangeSelected(it)) },
+                )
+                SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
+                    DayLineChart(
+                        points = points,
+                        todayX = today.toEpochDays(),
+                        seriesLabel = stringResource(Res.string.chart_table_free),
+                        currencyCode = state.currencyCode,
+                        languageTag = languageTag,
+                        contentDescription = description,
+                        periodStarts = starts,
+                    )
+                }
+                // One row per day of up to a year would bury the changes: the first day and each day the figure moves
+                val changes = remember(state.freeProjection) {
+                    state.freeProjection.filterIndexed { i, p -> i == 0 || p.freeCents != state.freeProjection[i - 1].freeCents }
                 }
                 ChartTable(
                     columns = listOf(stringResource(Res.string.chart_table_free)),
-                    rows = state.freeProjection.map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.freeCents)) },
+                    rows = changes.map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.freeCents)) },
                     currencyCode = state.currencyCode,
                     role = MoneyRole.Balance,
                 )
@@ -117,6 +138,7 @@ internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, langua
                     ringColor = hero.container,
                     height = 56.dp,
                     contentDescription = description,
+                    periodStarts = starts,
                 )
             }
         }

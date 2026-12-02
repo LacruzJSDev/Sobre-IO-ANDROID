@@ -5,14 +5,19 @@
 The group's accounts, their total and what is outside the envelopes.
 
 - Accounts tab (`ui/accounts`, `AccountsViewModel` with the group id as Koin parameter, `MemberRepository` for holder names): on
-  top a `HeroCard` (see "Look and feel" in [architecture](../architecture.md)): "Total in accounts" and the big total (`HeroFigure`) (with "Last 3 months" on the right of the label
-  while the chart is shown); no bars. When some accounts are outside the envelopes a footer of two columns: left "Shared into
+  top a `HeroCard` (see "Look and feel" in [architecture](../architecture.md)): "Total in accounts" and the big total (`HeroFigure`) (with the first and last day of the chart, `chart_hero_range`, on the
+  right of the label while the chart is shown); no bars. When some accounts are outside the envelopes a footer of two columns: left "Shared into
   envelopes" with `in_envelopes_total` and a muted caption (`HeroLabel` `alpha` 0.6) naming the accounts (the name when it is one,
   otherwise "N accounts"), right-aligned "Outside the envelopes" with `outside_total` and the same caption (no footer when nothing
-  is outside); between the two, in the empty middle, a past-only line chart of `group_balance_series` for the last 3 months (about 60 points,
-  `AccountRepository.getBalanceSeries`, today from `CalendarRepository.getToday`; it reuses `FreeProjectionChart` with every
-  point in the past so there is no dashed projection; 56 dp like the Group card's, hero foreground colour, below-zero part in
-  `negativeOnContainer`; a failed read leaves it out, the card keeps its height)
+  is outside); between the two, in the empty middle, a line chart of the total (D-59): the past is `group_balance_series` (about 60 points,
+  `AccountRepository.getBalanceSeries`) from `history_start` (the group's first movement) or 3 months back when that is
+  later, never months of zeros; the future is `group_balance_projection` up to the end of the last of 3 periods (the
+  current one and two more, `period_calendar`), dashed; a faint dotted line marks each period start (`ChartWindow`,
+  `chartWindow` in `domain/model/ChartWindow.kt`). It reuses `FreeProjectionChart` (56 dp like the Group card's, hero
+  foreground colour, below-zero part in `negativeOnContainer`); a failed past leaves it out and the card keeps its height,
+  a failed projection or calendar leaves the past alone. A tap opens the zoomed page: `ChartRangeChips` (Back 1M/3M/6M/1Y,
+  Ahead 3M/6M/1Y, `PastRangeSelected` / `AheadRangeSelected`, the chart fades while the new range loads), the
+  `DayLineChart` with the period marks and every point in a `ChartTable`
   (`group_overview.accounts_total`, `in_envelopes_total`, `outside_total`, never summed in the app). Then the live accounts in two sections,
   "In envelopes" and "Outside envelopes" (empty ones hidden; the "In envelopes" title only shows when there is an outside
   section): `EntityAvatar` (colour + account icon, the initial when there is no icon), name, kind label (+ " · holder", or

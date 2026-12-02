@@ -22,4 +22,10 @@ interface CalendarRepository {
 
     /** The group's periods up to today's, newest first, at most [limit]. */
     suspend fun getPeriods(groupId: String, limit: Int = 12): Result<List<GroupPeriod>>
+
+    /**
+     * The periods a chart spans, oldest first (`period_calendar`, D-59): up to [before] periods that already ended, the
+     * current one and [after] later ones the database deduces from the start day.
+     */
+    suspend fun getPeriodCalendar(groupId: String, before: Int, after: Int): Result<List<PeriodRange>>
 }

@@ -22,7 +22,8 @@ import androidx.compose.ui.unit.dp
  * Compact projection line of the Group tab's hero card, drawn with Canvas on a dark surface: no axes, no labels. [points]
  * is the free money day by day (`group_free_projection`, x an epoch day, y cents) and the line steps on the days it
  * changes, like [BalanceLineChart]: solid up to [todayX], dashed after it, and the part below zero in [negativeColor].
- * A dot with a ring in [ringColor] marks the last day. [lineColor] is the paper colour of the hero.
+ * A dot with a ring in [ringColor] marks the last day. [lineColor] is the paper colour of the hero. A faint dotted line
+ * marks each of [periodStarts] (epoch days), where a later period begins.
  */
 @Composable
 fun FreeProjectionChart(
@@ -34,6 +35,7 @@ fun FreeProjectionChart(
     contentDescription: String,
     modifier: Modifier = Modifier,
     height: Dp = 90.dp,
+    periodStarts: List<Long> = emptyList(),
 ) {
     Canvas(
         modifier = modifier
@@ -64,6 +66,7 @@ fun FreeProjectionChart(
             clipRect(left = 0f, top = zeroY, right = size.width, bottom = size.height) { block(negativeColor) }
         }
 
+        drawPeriodStarts(periodStarts, xMin, xMax, xScale, 0f, size.height, lineColor.copy(alpha = 0.3f))
         if (hasNegative && yMax > 0) {
             val y = yScale.map(0.0)
             drawLine(lineColor.copy(alpha = 0.25f), Offset(pad, y), Offset(size.width - pad, y), strokeWidth = 1.dp.toPx())

@@ -28,8 +28,11 @@ interface AccountDetailRepository {
     /** Balance over [from]..[to], at most [points] days, oldest first (`account_balance_series`). */
     suspend fun getBalanceSeries(accountId: String, from: LocalDate, to: LocalDate, points: Int = 60): Result<List<BalancePoint>>
 
-    /** Today's balance and where it is heading until the end of the period, day by day (`account_projection`). */
-    suspend fun getProjection(accountId: String): Result<List<ProjectionPoint>>
+    /**
+     * Today's balance and where it is heading until [until] (the end of the period when null), one row per day with
+     * something due (`account_projection`).
+     */
+    suspend fun getProjection(accountId: String, until: LocalDate? = null): Result<List<ProjectionPoint>>
 
     /** The last [periods] periods, oldest first (`account_period_flows`). */
     suspend fun getPeriodFlows(accountId: String, periods: Int = 6): Result<List<PeriodFlow>>

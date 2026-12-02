@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accounts
 
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import dev.lacruzjs.sobreio.fake.FakeCalendarRepository
 import dev.lacruzjs.sobreio.fake.FakeGroupSummaryRepository
 import dev.lacruzjs.sobreio.domain.error.AppError
@@ -232,6 +234,44 @@ class AccountsViewModelTest : MainDispatcherTest() {
         assertEquals(LocalDate(2026, 8, 14) to LocalDate(2026, 11, 14), repository.seriesRange)
         assertEquals(60, repository.seriesPoints)
         assertEquals(series.reversed(), viewModel.state.value.balanceSeries)
+    }
+
+    @Test
+    fun theHeroChartStartsAtTheFirstMovementAndLooksThreePeriodsAhead() {
+        repository.historyStart = LocalDate(2026, 11, 2)
+        val ahead = listOf(BalancePoint(LocalDate(2026, 11, 14), 105_000), BalancePoint(LocalDate(2027, 1, 31), 120_000))
+        repository.balanceProjection = ahead
+        loaded()
+
+        assertEquals(LocalDate(2026, 11, 2) to LocalDate(2026, 11, 14), repository.seriesRange)
+        // The current period (November) and two more
+        assertEquals(LocalDate(2027, 1, 31), repository.projectionUntil)
+        assertEquals(ahead, viewModel.state.value.balanceProjection)
+        assertEquals(listOf(LocalDate(2026, 12, 1), LocalDate(2027, 1, 1)), viewModel.state.value.periodStarts)
+    }
+
+    @Test
+    fun theZoomedChipsReadTheChartAgainForTheChosenRange() {
+        loaded()
+        viewModel.onEvent(AccountsEvent.AheadRangeSelected(AheadRange.SixPeriods))
+        viewModel.onEvent(AccountsEvent.PastRangeSelected(PastRange.OneYear))
+
+        assertEquals(LocalDate(2027, 4, 30), repository.projectionUntil)
+        assertEquals(LocalDate(2025, 11, 14) to LocalDate(2026, 11, 14), repository.seriesRange)
+        assertFalse(viewModel.state.value.isChartLoading)
+        assertEquals(AheadRange.SixPeriods, viewModel.state.value.aheadRange)
+    }
+
+    @Test
+    fun aFailedProjectionKeepsThePast() {
+        val series = listOf(BalancePoint(LocalDate(2026, 8, 14), 90_000), BalancePoint(LocalDate(2026, 11, 14), 105_000))
+        repository.balanceSeries = series
+        repository.balanceProjectionResult = Result.failure(AppError.Network)
+        loaded()
+
+        assertEquals(series, viewModel.state.value.balanceSeries)
+        assertTrue(viewModel.state.value.balanceProjection.isEmpty())
+        assertNull(viewModel.state.value.error)
     }
 
     @Test

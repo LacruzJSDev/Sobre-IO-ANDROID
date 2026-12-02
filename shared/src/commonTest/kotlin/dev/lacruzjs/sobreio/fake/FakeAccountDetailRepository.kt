@@ -51,7 +51,14 @@ class FakeAccountDetailRepository : AccountDetailRepository {
         return seriesResult ?: Result.success(series)
     }
 
-    override suspend fun getProjection(accountId: String): Result<List<ProjectionPoint>> = Result.success(projection)
+    /** The `until` of the last projection read. */
+    var projectionUntil: LocalDate? = null
+
+    override suspend fun getProjection(accountId: String, until: LocalDate?): Result<List<ProjectionPoint>> {
+        calls += "getProjection($until)"
+        projectionUntil = until
+        return Result.success(projection)
+    }
 
     override suspend fun getPeriodFlows(accountId: String, periods: Int): Result<List<PeriodFlow>> = Result.success(flows)
 

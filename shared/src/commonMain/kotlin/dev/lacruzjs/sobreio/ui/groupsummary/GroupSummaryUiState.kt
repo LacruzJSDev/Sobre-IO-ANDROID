@@ -1,6 +1,7 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
 import dev.lacruzjs.sobreio.domain.error.AppError
+import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.FreePoint
@@ -42,8 +43,17 @@ data class GroupSummaryUiState(
     /** "Look until": the chosen day and `group_outlook` up to it (null until the database answers). */
     val lookAheadDay: LocalDate? = null,
     val lookAhead: GroupOutlook? = null,
-    /** `group_free_projection`: the free money day by day, from today to the end of the period. */
+    /**
+     * `group_free_projection`: the free money day by day, from today to the end of [aheadRange] periods (D-59), so the
+     * chart never shrinks to a dot on the last day of the period.
+     */
     val freeProjection: List<FreePoint> = emptyList(),
+    /** How many periods the projection looks ahead; the zoomed chart's chips change it. */
+    val aheadRange: AheadRange = AheadRange.ThreePeriods,
+    /** The first day of each later period inside the chart, for its dotted lines. */
+    val periodStarts: List<LocalDate> = emptyList(),
+    /** A new range of the chart is on its way: the old one stays, faded. */
+    val isChartLoading: Boolean = false,
     /** Due dates to review, oldest first; the review screen is where they are confirmed or skipped. */
     val pending: List<DueOccurrence> = emptyList(),
     /** The first [MAX_NEXT_MOVEMENTS] due dates from tomorrow on (within [dev.lacruzjs.sobreio.domain.model.NEXT_DUE_WINDOW_DAYS]), soonest first. */
@@ -68,13 +78,16 @@ data class GroupSummaryUiState(
         }
 
     /**
-     * The lowest day of the projection when it goes below zero after today: choosing the smallest of the database's rows is
-     * a selection, not a computation. Null when the projection never goes below zero or is already at its lowest today.
+     * The lowest day of the projection within the current period when it goes below zero after today: choosing the smallest
+     * of the database's rows is a selection, not a computation. Null when it never goes below zero in the period or is
+     * already at its lowest today. Later periods are only drawn: the hero's figures are the period's.
      */
     val lowestPoint: FreePoint?
         get() {
-            val first = freeProjection.firstOrNull() ?: return null
-            val lowest = freeProjection.minByOrNull { it.freeCents } ?: return null
+            val end = outlook?.periodEnd ?: return null
+            val inPeriod = freeProjection.filter { it.day <= end }
+            val first = inPeriod.firstOrNull() ?: return null
+            val lowest = inPeriod.minByOrNull { it.freeCents } ?: return null
             return lowest.takeIf { it.freeCents < 0 && it.day > first.day }
         }
 

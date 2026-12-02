@@ -60,7 +60,9 @@ import dev.lacruzjs.sobreio.generated.resources.accounts_in_envelopes_title
 import dev.lacruzjs.sobreio.generated.resources.accounts_outside_envelopes_title
 import dev.lacruzjs.sobreio.generated.resources.accounts_hero_chart_description
 import dev.lacruzjs.sobreio.generated.resources.accounts_hero_count
-import dev.lacruzjs.sobreio.generated.resources.accounts_hero_last_months
+import dev.lacruzjs.sobreio.generated.resources.chart_hero_range
+import dev.lacruzjs.sobreio.ui.components.charts.ChartRangeChips
+import androidx.compose.ui.draw.alpha
 import dev.lacruzjs.sobreio.generated.resources.accounts_hero_outside
 import dev.lacruzjs.sobreio.generated.resources.accounts_hero_shared
 import dev.lacruzjs.sobreio.generated.resources.accounts_total
@@ -104,7 +106,7 @@ internal fun AccountList(state: AccountsUiState, onEvent: (AccountsEvent) -> Uni
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LeftColumnPadding),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                AccountsHero(state)
+                AccountsHero(state, onEvent)
                 PlanSection(state, onEvent)
                 AccountsUpcomingSection(state)
             }
@@ -166,7 +168,7 @@ private fun AccountRows(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (withHero) item(key = "summary") { AccountsHero(state) }
+        if (withHero) item(key = "summary") { AccountsHero(state, onEvent) }
         if (state.actionError != null) {
             item(key = "action-error") {
                 ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
@@ -200,16 +202,23 @@ private fun AccountRows(
 
 
 /**
- * The hero card of the tab: the total in accounts with, when the chart is shown, its period on the right; the chart of
- * the last 3 months; and, when some accounts are outside the envelopes, a footer with the two database figures and the
- * accounts behind each.
+ * The hero card of the tab: the total in accounts with, when the chart is shown, the days it spans on the right; the chart
+ * of the total from the first movement (at most the chosen months back) and where it is heading over the next periods
+ * (D-59); and, when some accounts are outside the envelopes, a footer with the two database figures and the accounts
+ * behind each.
  */
 @Composable
-private fun AccountsHero(state: AccountsUiState) {
+private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Unit) {
     val hero = LocalHeroColors.current
     val ink = hero.onContainer
     val languageTag = Locale.current.toLanguageTag()
-    val showChart = state.balanceSeries.size > 1
+    val today = state.today
+    // The past ends today and the projection starts today: today's point is drawn once
+    val chartPoints = remember(state.balanceSeries, state.balanceProjection, today) {
+        (state.balanceSeries + state.balanceProjection.filter { p -> state.balanceSeries.none { it.day == p.day } })
+            .sortedBy { it.day }
+    }
+    val showChart = today != null && chartPoints.size > 1
     HeroCard(modifier = Modifier.padding(bottom = 8.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -219,28 +228,52 @@ private fun AccountsHero(state: AccountsUiState) {
                     paragraphs = listOf(Res.string.info_accounts_total_1, Res.string.info_accounts_total_2),
                     modifier = Modifier.weight(1f),
                 )
-                if (showChart) HeroLabel(stringResource(Res.string.accounts_hero_last_months))
+                if (showChart) {
+                    HeroLabel(
+                        stringResource(
+                            Res.string.chart_hero_range,
+                            formatDayMonth(chartPoints.first().day, languageTag),
+                            formatDayMonth(chartPoints.last().day, languageTag),
+                        ),
+                    )
+                }
             }
             HeroFigure(amountCents = state.totalCents, currencyCode = state.currencyCode)
         }
         if (showChart) {
-            val series = state.balanceSeries
-            val points = remember(series) { series.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) } }
+            val points = remember(chartPoints) { chartPoints.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) } }
+            val starts = remember(state.periodStarts) { state.periodStarts.map { it.toEpochDays() } }
+            val todayCents = chartPoints.lastOrNull { it.day <= today }?.balanceCents ?: state.totalCents
             val description = stringResource(
                 Res.string.accounts_hero_chart_description,
-                formatDayMonth(series.first().day, languageTag),
-                formatDayMonth(series.last().day, languageTag),
-                formatMoney(series.first().balanceCents, state.currencyCode, languageTag),
-                formatMoney(series.last().balanceCents, state.currencyCode, languageTag),
+                formatDayMonth(chartPoints.first().day, languageTag),
+                formatDayMonth(chartPoints.last().day, languageTag),
+                formatMoney(chartPoints.first().balanceCents, state.currencyCode, languageTag),
+                formatMoney(todayCents, state.currencyCode, languageTag),
+                formatMoney(chartPoints.last().balanceCents, state.currencyCode, languageTag),
             )
-            // A tap opens the chart full screen: axes, crosshair and every point's figure
+            // A tap opens the chart full screen: the range chips, axes, crosshair and every point's figure
             val zoom = rememberChartZoom(ZOOM_ACCOUNTS_TOTAL, stringResource(Res.string.accounts_total)) {
-                SoftTile {
-                    DayLineChart(points, points.last().x, stringResource(Res.string.chart_table_balance), state.currencyCode, languageTag, description)
+                ChartRangeChips(
+                    past = state.pastRange,
+                    onPastSelected = { onEvent(AccountsEvent.PastRangeSelected(it)) },
+                    ahead = state.aheadRange,
+                    onAheadSelected = { onEvent(AccountsEvent.AheadRangeSelected(it)) },
+                )
+                SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
+                    DayLineChart(
+                        points = points,
+                        todayX = today.toEpochDays(),
+                        seriesLabel = stringResource(Res.string.chart_table_balance),
+                        currencyCode = state.currencyCode,
+                        languageTag = languageTag,
+                        contentDescription = description,
+                        periodStarts = starts,
+                    )
                 }
                 ChartTable(
                     columns = listOf(stringResource(Res.string.chart_table_balance)),
-                    rows = series.asReversed().map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.balanceCents)) },
+                    rows = chartPoints.asReversed().map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.balanceCents)) },
                     currencyCode = state.currencyCode,
                     role = MoneyRole.Balance,
                 )
@@ -249,15 +282,16 @@ private fun AccountsHero(state: AccountsUiState) {
                 ZOOM_ACCOUNTS_TOTAL,
                 Modifier.clickable(onClickLabel = stringResource(Res.string.chart_enlarge), role = Role.Button, onClick = zoom),
             ) {
-                // Only the past: today is its last point, so there is no dashed projection
+                // Solid up to today, dashed after it
                 FreeProjectionChart(
                     points = points,
-                    todayX = points.last().x,
+                    todayX = today.toEpochDays(),
                     lineColor = ink,
                     negativeColor = hero.negativeOnContainer,
                     ringColor = hero.container,
                     height = 56.dp,
                     contentDescription = description,
+                    periodStarts = starts,
                 )
             }
         }

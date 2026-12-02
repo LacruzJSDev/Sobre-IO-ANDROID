@@ -80,8 +80,12 @@ class FakeGroupSummaryRepository : GroupSummaryRepository {
 
     override suspend fun getShortfalls(groupId: String): Result<List<AccountShortfall>> = Result.success(shortfalls)
 
-    override suspend fun getFreeProjection(groupId: String): Result<List<FreePoint>> {
+    /** The `until` of the last projection read. */
+    var projectionUntil: LocalDate? = null
+
+    override suspend fun getFreeProjection(groupId: String, until: LocalDate?): Result<List<FreePoint>> {
         calls += "getFreeProjection($groupId)"
+        projectionUntil = until
         return projectionResult ?: Result.success(freeProjection)
     }
 

@@ -413,6 +413,8 @@
     <string name="range_3m">3M</string>
     <string name="range_6m">6M</string>
     <string name="range_1y">1Y</string>
+    <string name="chart_range_back">Back</string>
+    <string name="chart_range_ahead">Ahead</string>
     <string name="chart_today">Today</string>
     <string name="chart_projected">projected</string>
     <string name="chart_no_data">Not enough data yet.</string>
@@ -708,7 +710,7 @@
     <string name="group_hero_note_contributions">In contributions</string>
     <string name="group_hero_note_income">Expected income</string>
     <string name="group_hero_drops">Will drop to %1$s on %2$s</string>
-    <string name="accounts_hero_chart_description">Total balance from %1$s to %2$s: %3$s then, %4$s today</string>
+    <string name="accounts_hero_chart_description">Total balance from %1$s to %2$s: %3$s at the start, %4$s today and %5$s at the end</string>
     <string name="group_hero_chart_description">Really free money from %1$s to %2$s: %3$s today, %4$s at the end</string>
     <string name="group_review_title">Next movements</string>
     <string name="group_review_section_due">To review</string>
@@ -790,7 +792,7 @@
     <string name="envelopes_hero_row_overspent">Envelopes below zero</string>
     <string name="envelopes_hero_covered">+%1$s of expected income covers it on %2$s</string>
     <string name="envelopes_hero_uncovered">No expected income covers it</string>
-    <string name="accounts_hero_last_months">Last 3 months</string>
+    <string name="chart_hero_range">%1$s – %2$s</string>
     <string name="accounts_hero_shared">Shared into envelopes</string>
     <string name="accounts_hero_outside">Outside the envelopes</string>
     <plurals name="accounts_hero_count">

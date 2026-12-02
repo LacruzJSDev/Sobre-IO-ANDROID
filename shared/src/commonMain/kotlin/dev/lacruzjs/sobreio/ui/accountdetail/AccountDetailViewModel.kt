@@ -28,6 +28,13 @@ import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.loading.stopIfCachePass
 import kotlinx.coroutines.Job
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.ChartWindow
+import dev.lacruzjs.sobreio.domain.model.PastRange
+import dev.lacruzjs.sobreio.domain.model.PeriodRange
+import dev.lacruzjs.sobreio.domain.model.calendarAfter
+import dev.lacruzjs.sobreio.domain.model.calendarBefore
+import dev.lacruzjs.sobreio.domain.model.chartWindow
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlin.math.abs
@@ -86,7 +93,8 @@ class AccountDetailViewModel(
                 load(showSpinner = !hasLoaded)
             }
             AccountDetailEvent.Retry -> load(showSpinner = true)
-            is AccountDetailEvent.RangeSelected -> selectRange(event.range)
+            is AccountDetailEvent.RangeSelected -> selectRange(event.range, _state.value.aheadRange)
+            is AccountDetailEvent.AheadRangeSelected -> selectRange(_state.value.range, event.range)
             is AccountDetailEvent.BalanceDaySelected -> balanceOn(event.day)
             AccountDetailEvent.CompareClicked -> _state.update {
                 // A debt on the account suggests a debt on the bank's side too
@@ -164,14 +172,15 @@ class AccountDetailViewModel(
         }
         val today = calendar.getToday(groupId).getOrElse { return it.asAppError() }
         val range = _state.value.range
-        val from = today.minus(range.months, DateTimeUnit.MONTH)
+        val ahead = _state.value.aheadRange
+        val window = chartWindowFor(today, range, ahead)
         val upcomingTo = today.plus(UPCOMING_MONTHS, DateTimeUnit.MONTH)
 
         return coroutineScope {
             val period = async { calendar.getCurrentPeriod(groupId) }
             val forecast = async { detail.getForecast(groupId, accountId) }
-            val series = async { detail.getBalanceSeries(accountId, from, today) }
-            val projection = async { detail.getProjection(accountId) }
+            val series = async { detail.getBalanceSeries(accountId, window.from, today) }
+            val projection = async { detail.getProjection(accountId, window.until) }
             val flows = async { detail.getPeriodFlows(accountId, FLOW_PERIODS) }
             val upcoming = async { detail.getUpcoming(groupId, accountId, today, upcomingTo) }
             val movements = async { detail.getLatestMovements(accountId, LATEST_MOVEMENTS) }
@@ -201,8 +210,10 @@ class AccountDetailViewModel(
             val envelopeNames = envelopeList.await().getOrDefault(emptyList())
             val accountForecast = forecastResult.getOrThrow()
             val projectionRows = projectionResult.getOrThrow()
+            val periodEnd = periodResult.getOrThrow().end
+            // The forecast is the period's: its lowest day is looked for in the period's rows only
             val shortfall = accountForecast?.takeIf { it.shortfallCents > 0 }
-                ?.let { shortfallDate(projectionRows, it.projectedMinCents) }
+                ?.let { shortfallDate(projectionRows.filter { p -> p.day <= periodEnd }, it.projectedMinCents) }
 
             _state.update {
                 it.copy(
@@ -218,10 +229,12 @@ class AccountDetailViewModel(
                     holderName = people.firstOrNull { m -> m.userId == account.ownerUserId }?.displayName,
                     hasSeveralMembers = people.hasSeveralMembers(),
                     today = today,
-                    periodEnd = periodResult.getOrThrow().end,
-                    balanceSeries = seriesResult.getOrThrow(),
+                    periodEnd = periodEnd,
+                    balanceSeries = if (it.range == range) seriesResult.getOrThrow() else it.balanceSeries,
                     isSeriesLoading = false,
-                    projection = projectionRows,
+                    projection = if (it.aheadRange == ahead) projectionRows else it.projection,
+                    projectionUntil = window.until,
+                    periodStarts = window.periodStarts,
                     forecast = accountForecast,
                     shortfallDate = shortfall,
                     flows = flowsResult.getOrThrow(),
@@ -249,16 +262,48 @@ class AccountDetailViewModel(
         )
     }
 
-    private fun selectRange(range: BalanceRange) {
+    /**
+     * The chart's window (D-59): its start, never before the account's first movement, the end of the last of the [ahead]
+     * periods and the period starts between. Secondary reads: without them the chart looks [range] back and to the end of
+     * the period, as it used to.
+     */
+    private suspend fun chartWindowFor(today: LocalDate, range: PastRange, ahead: AheadRange): ChartWindow = coroutineScope {
+        val start = async { accounts.getHistoryStart(groupId, accountId) }
+        val periods = async { calendar.getPeriodCalendar(groupId, calendarBefore(range), calendarAfter(ahead)) }
+        val history = start.await().getOrElse { return@coroutineScope fallbackWindow(today, range, periods.await().getOrNull()) }
+        chartWindow(today, range, history, periods.await().getOrDefault(emptyList()))
+    }
+
+    private fun fallbackWindow(today: LocalDate, range: PastRange, periods: List<PeriodRange>?): ChartWindow =
+        chartWindow(today, range, today.minus(range.months, DateTimeUnit.MONTH), periods ?: emptyList())
+
+    private fun selectRange(range: PastRange, ahead: AheadRange) {
         val current = _state.value
         val today = current.today ?: return
-        if (range == current.range) return
-        _state.update { it.copy(range = range, isSeriesLoading = true, actionError = null) }
+        if (range == current.range && ahead == current.aheadRange) return
+        _state.update { it.copy(range = range, aheadRange = ahead, isSeriesLoading = true, actionError = null) }
         seriesJob?.cancel()
         seriesJob = viewModelScope.launch {
-            detail.getBalanceSeries(accountId, today.minus(range.months, DateTimeUnit.MONTH), today)
-                .onSuccess { points -> _state.update { it.copy(balanceSeries = points, isSeriesLoading = false) } }
-                .onFailure { e -> _state.update { it.copy(isSeriesLoading = false, actionError = e.asAppError()) } }
+            val window = chartWindowFor(today, range, ahead)
+            val (series, projection) = coroutineScope {
+                val series = async { detail.getBalanceSeries(accountId, window.from, today) }
+                val projection = async { detail.getProjection(accountId, window.until) }
+                series.await() to projection.await()
+            }
+            val failure = series.exceptionOrNull() ?: projection.exceptionOrNull()
+            _state.update {
+                if (failure != null) {
+                    it.copy(isSeriesLoading = false, actionError = failure.asAppError())
+                } else {
+                    it.copy(
+                        balanceSeries = series.getOrThrow(),
+                        projection = projection.getOrThrow(),
+                        projectionUntil = window.until,
+                        periodStarts = window.periodStarts,
+                        isSeriesLoading = false,
+                    )
+                }
+            }
         }
     }
 

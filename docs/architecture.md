@@ -187,6 +187,13 @@ What every screen relies on. The screens themselves are described in `docs/featu
   (Group really free, Accounts total) open on tap and show a `DayLineChart` (a `BalanceLineChart` with axes and crosshair) and
   every day's figure. `ChartTable` only shows the rows the chart draws; nothing is computed. `BalanceLineChart` and
   `GroupedColumnChart` take `height` (defaults `BalanceChartHeight` 220 dp and `FlowsChartHeight` 200 dp).
+- Chart horizons (D-59, `domain/model/ChartWindow.kt`): a balance chart starts at `history_start` (the first movement) when
+  that is later than its `PastRange` (1, 3, 6 or 12 months back), so a new group sees no months of zeros; a projection runs
+  to the end of the last of its `AheadRange` periods (3, 6 or 12 counting the current one, default 3) read from
+  `period_calendar`, never only to the end of the period, so it never shrinks to a dot on the last day. `chartWindow` turns
+  those answers into `ChartWindow(from, until, periodStarts)`; `BalanceLineChart`, `DayLineChart` and `FreeProjectionChart`
+  draw a dotted line at each `periodStarts`. The zoomed pages hold `ChartRangeChips` (Back and Ahead rows); the small chart
+  follows the range chosen there. Without the calendar the reads fall back to the database's default (end of the period).
 
 ## Help texts
 

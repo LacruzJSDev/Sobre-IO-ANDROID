@@ -13,7 +13,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * A [BalanceLineChart] of points by day (x = epoch day) with its usual texts: the points up to [todayX] solid, the rest
- * dashed. The zoomed page of the small hero charts uses it, so the big version has axes and a crosshair.
+ * dashed, with a dotted line at each of [periodStarts]. The zoomed page of the small hero charts uses it, so the big
+ * version has axes and a crosshair.
  */
 @Composable
 fun DayLineChart(
@@ -24,6 +25,7 @@ fun DayLineChart(
     languageTag: String,
     contentDescription: String,
     height: Dp = ZoomedChartHeight,
+    periodStarts: List<Long> = emptyList(),
 ) {
     BalanceLineChart(
         past = points.filter { it.x <= todayX },
@@ -40,5 +42,6 @@ fun DayLineChart(
         ),
         contentDescription = contentDescription,
         height = height,
+        periodStarts = periodStarts,
     )
 }

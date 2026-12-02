@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
+import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Account
 import dev.lacruzjs.sobreio.domain.model.AccountKind
@@ -90,6 +91,43 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf(14, 15, 16), viewModel.state.value.freeProjection.map { it.day.day })
         assertEquals(listOf("getFreeProjection(g1)"), summary.calls.filter { it.startsWith("getFreeProjection") }.distinct())
+    }
+
+    @Test
+    fun theProjectionLooksThreePeriodsAheadEvenOnTheLastDay() {
+        calendar.today = LocalDate(2026, 11, 30)
+        loaded()
+
+        // Not just the last day of the period: November, December and January
+        assertEquals(LocalDate(2027, 1, 31), summary.projectionUntil)
+        assertEquals(listOf(LocalDate(2026, 12, 1), LocalDate(2027, 1, 1)), viewModel.state.value.periodStarts)
+    }
+
+    @Test
+    fun theZoomedChipsReadTheProjectionAgain() {
+        loaded()
+        viewModel.onEvent(GroupSummaryEvent.AheadRangeSelected(AheadRange.OneYear))
+
+        assertEquals(LocalDate(2027, 10, 31), summary.projectionUntil)
+        assertEquals(AheadRange.OneYear, viewModel.state.value.aheadRange)
+        assertFalse(viewModel.state.value.isChartLoading)
+    }
+
+    @Test
+    fun withoutTheCalendarTheProjectionStopsAtTheEndOfThePeriod() {
+        calendar.calendarResult = Result.failure(AppError.Network)
+        loaded()
+
+        assertNull(summary.projectionUntil)
+        assertTrue(viewModel.state.value.periodStarts.isEmpty())
+    }
+
+    @Test
+    fun theLowestPointLooksOnlyAtTheCurrentPeriod() {
+        summary.freeProjection = listOf(point(14, 100_000), point(20, -1_000), FreePoint(LocalDate(2026, 12, 1), -50_000))
+        loaded()
+
+        assertEquals(point(20, -1_000), viewModel.state.value.lowestPoint)
     }
 
     @Test

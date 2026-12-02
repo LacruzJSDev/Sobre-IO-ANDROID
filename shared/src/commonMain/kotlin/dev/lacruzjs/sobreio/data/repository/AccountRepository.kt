@@ -25,6 +25,18 @@ interface AccountRepository {
     suspend fun getBalanceSeries(groupId: String, from: LocalDate, to: LocalDate, points: Int = 60): Result<List<BalancePoint>>
 
     /**
+     * `group_balance_projection` (D-59): where the total of the live accounts is heading from today to [until], one row for
+     * today, one per day with something due and one for [until]. The database sums; nothing is summed here.
+     */
+    suspend fun getBalanceProjection(groupId: String, until: LocalDate): Result<List<BalancePoint>>
+
+    /**
+     * `history_start` (D-59): the first day with money on the group's live accounts, or on [accountId] alone; null while
+     * there is none. Charts start there instead of drawing months of zero.
+     */
+    suspend fun getHistoryStart(groupId: String, accountId: String? = null): Result<LocalDate?>
+
+    /**
      * Creates an account with every field and records [openingBalanceCents] (negative for debt, or 0) as an adjustment,
      * atomically; returns its id. An account born outside the envelopes ([inEnvelopes] false) keeps its opening balance
      * outside them. Fails with [dev.lacruzjs.sobreio.domain.error.AppError.DuplicateName] when the name is taken.

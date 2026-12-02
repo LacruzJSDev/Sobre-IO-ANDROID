@@ -69,6 +69,26 @@ class SupabaseAccountRepository(client: SupabaseClient) : AccountRepository {
             ).decodeList<BalancePointDto>().map { it.toDomain() }
         }
 
+    override suspend fun getBalanceProjection(groupId: String, until: LocalDate): Result<List<BalancePoint>> = safeCall {
+        postgrest.rpc(
+            "group_balance_projection",
+            buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_until", until.toString())
+            },
+        ).decodeList<BalancePointDto>().map { it.toDomain() }
+    }
+
+    override suspend fun getHistoryStart(groupId: String, accountId: String?): Result<LocalDate?> = safeCall {
+        postgrest.rpc(
+            "history_start",
+            buildJsonObject {
+                put("p_group_id", groupId)
+                put("p_account_id", accountId)
+            },
+        ).decodeAs<String?>()?.let { LocalDate.parse(it) }
+    }
+
     override suspend fun createAccount(
         groupId: String,
         draft: AccountDraft,

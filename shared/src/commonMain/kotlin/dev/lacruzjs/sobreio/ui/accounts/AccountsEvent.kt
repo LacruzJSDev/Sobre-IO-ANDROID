@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accounts
 
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 
 sealed interface AccountsEvent {
@@ -22,6 +24,10 @@ sealed interface AccountsEvent {
 
     /** Swipe action of an archived row (owner and admin): brings the account back to the list. */
     data class ReopenClicked(val accountId: String) : AccountsEvent
+
+    /** The zoomed chart's chips: how far back and ahead the total balance chart looks (D-59). */
+    data class PastRangeSelected(val range: PastRange) : AccountsEvent
+    data class AheadRangeSelected(val range: AheadRange) : AccountsEvent
 
     data object UndoClicked : AccountsEvent
     data object UndoExpired : AccountsEvent

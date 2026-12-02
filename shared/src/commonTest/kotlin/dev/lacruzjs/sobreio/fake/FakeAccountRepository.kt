@@ -51,6 +51,27 @@ class FakeAccountRepository(var accounts: List<Account> = emptyList()) : Account
         return balanceSeriesResult ?: Result.success(balanceSeries)
     }
 
+    var balanceProjection = emptyList<BalancePoint>()
+    var balanceProjectionResult: Result<List<BalancePoint>>? = null
+
+    /** The `until` of the last projection read. */
+    var projectionUntil: LocalDate? = null
+
+    override suspend fun getBalanceProjection(groupId: String, until: LocalDate): Result<List<BalancePoint>> {
+        calls += "getBalanceProjection($groupId, $until)"
+        projectionUntil = until
+        return balanceProjectionResult ?: Result.success(balanceProjection)
+    }
+
+    /** Long ago by default, so a chart looks as far back as its range asks. */
+    var historyStart: LocalDate? = LocalDate(2020, 1, 1)
+    var historyStartResult: Result<LocalDate?>? = null
+
+    override suspend fun getHistoryStart(groupId: String, accountId: String?): Result<LocalDate?> {
+        calls += "getHistoryStart($groupId, $accountId)"
+        return historyStartResult ?: Result.success(historyStart)
+    }
+
     override suspend fun createAccount(
         groupId: String,
         draft: AccountDraft,

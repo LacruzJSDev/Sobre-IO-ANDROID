@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import kotlinx.datetime.LocalDate
 
 sealed interface AccountDetailEvent {
@@ -15,7 +17,9 @@ sealed interface AccountDetailEvent {
     /** The tab is kept by the Route (it survives rotation), like the group's tabs. */
     data class TabSelected(val tab: AccountDetailTab) : AccountDetailEvent
 
-    data class RangeSelected(val range: BalanceRange) : AccountDetailEvent
+    /** The zoomed balance chart's chips: how far back and how far ahead it looks (D-59). */
+    data class RangeSelected(val range: PastRange) : AccountDetailEvent
+    data class AheadRangeSelected(val range: AheadRange) : AccountDetailEvent
 
     /** Navigation, handled by the Route: the ViewModel ignores them. */
     data object BackClicked : AccountDetailEvent

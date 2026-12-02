@@ -41,6 +41,10 @@ class CachedAccountRepository(private val remote: AccountRepository, private val
     override suspend fun getSummary(groupId: String) = cache.get("accounts.summary", groupId) { remote.getSummary(groupId) }
     override suspend fun getBalanceSeries(groupId: String, from: LocalDate, to: LocalDate, points: Int) =
         cache.get("group.balanceSeries", groupId, from, to, points) { remote.getBalanceSeries(groupId, from, to, points) }
+    override suspend fun getBalanceProjection(groupId: String, until: LocalDate) =
+        cache.get("group.balanceProjection", groupId, until) { remote.getBalanceProjection(groupId, until) }
+    override suspend fun getHistoryStart(groupId: String, accountId: String?) =
+        cache.get("historyStart", groupId, accountId) { remote.getHistoryStart(groupId, accountId) }
 }
 
 class CachedAccountDetailRepository(
@@ -54,7 +58,8 @@ class CachedAccountDetailRepository(
     override suspend fun getForecasts(groupId: String) = cache.get("account.forecasts", groupId) { remote.getForecasts(groupId) }
     override suspend fun getBalanceSeries(accountId: String, from: LocalDate, to: LocalDate, points: Int) =
         cache.get("account.balanceSeries", accountId, from, to, points) { remote.getBalanceSeries(accountId, from, to, points) }
-    override suspend fun getProjection(accountId: String) = cache.get("account.projection", accountId) { remote.getProjection(accountId) }
+    override suspend fun getProjection(accountId: String, until: LocalDate?) =
+        cache.get("account.projection", accountId, until) { remote.getProjection(accountId, until) }
     override suspend fun getPeriodFlows(accountId: String, periods: Int) =
         cache.get("account.periodFlows", accountId, periods) { remote.getPeriodFlows(accountId, periods) }
     override suspend fun getUpcoming(groupId: String, accountId: String, from: LocalDate, to: LocalDate) =
@@ -115,7 +120,8 @@ class CachedGroupSummaryRepository(
     override suspend fun getUpcoming(groupId: String, from: LocalDate, to: LocalDate) =
         cache.get("group.upcoming", groupId, from, to) { remote.getUpcoming(groupId, from, to) }
     override suspend fun getShortfalls(groupId: String) = cache.get("group.shortfalls", groupId) { remote.getShortfalls(groupId) }
-    override suspend fun getFreeProjection(groupId: String) = cache.get("group.freeProjection", groupId) { remote.getFreeProjection(groupId) }
+    override suspend fun getFreeProjection(groupId: String, until: LocalDate?) =
+        cache.get("group.freeProjection", groupId, until) { remote.getFreeProjection(groupId, until) }
     override suspend fun getTransferPlan(groupId: String) = cache.get("group.transferPlan", groupId) { remote.getTransferPlan(groupId) }
     override suspend fun getPeriodFlows(groupId: String, periods: Int) =
         cache.get("group.periodFlows", groupId, periods) { remote.getPeriodFlows(groupId, periods) }
@@ -170,6 +176,8 @@ class CachedCalendarRepository(private val remote: CalendarRepository, private v
     override suspend fun getCurrentPeriod(groupId: String) = cache.get("currentPeriod", groupId) { remote.getCurrentPeriod(groupId) }
     override suspend fun getDateContext(groupId: String) = cache.get("dateContext", groupId) { remote.getDateContext(groupId) }
     override suspend fun getPeriods(groupId: String, limit: Int) = cache.get("periods", groupId, limit) { remote.getPeriods(groupId, limit) }
+    override suspend fun getPeriodCalendar(groupId: String, before: Int, after: Int) =
+        cache.get("periodCalendar", groupId, before, after) { remote.getPeriodCalendar(groupId, before, after) }
 }
 
 /** The documents and what the user accepted; accepting is a write, so the HTTP client invalidates both (D-57). */

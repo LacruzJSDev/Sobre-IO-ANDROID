@@ -82,8 +82,14 @@ class SupabaseGroupSummaryRepository(client: SupabaseClient) : GroupSummaryRepos
             .toShortfalls()
     }
 
-    override suspend fun getFreeProjection(groupId: String): Result<List<FreePoint>> = safeCall {
-        postgrest.rpc("group_free_projection", buildJsonObject { put("p_group_id", groupId) })
+    override suspend fun getFreeProjection(groupId: String, until: LocalDate?): Result<List<FreePoint>> = safeCall {
+        postgrest.rpc(
+            "group_free_projection",
+            buildJsonObject {
+                put("p_group_id", groupId)
+                until?.let { put("p_until", it.toString()) }
+            },
+        )
             .decodeList<FreePointDto>()
             .map { it.toDomain() }
     }

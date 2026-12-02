@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import dev.lacruzjs.sobreio.domain.model.AheadRange
+import dev.lacruzjs.sobreio.domain.model.PastRange
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Account
 import dev.lacruzjs.sobreio.domain.model.AccountForecast
@@ -121,9 +123,9 @@ class AccountDetailViewModelTest : MainDispatcherTest() {
         loaded()
         detail.series = detail.series.take(1)
         detail.calls.clear()
-        viewModel.onEvent(AccountDetailEvent.RangeSelected(BalanceRange.OneYear))
+        viewModel.onEvent(AccountDetailEvent.RangeSelected(PastRange.OneYear))
 
-        assertEquals(BalanceRange.OneYear, viewModel.state.value.range)
+        assertEquals(PastRange.OneYear, viewModel.state.value.range)
         assertTrue("getBalanceSeries(2025-11-14, 2026-11-14)" in detail.calls)
         assertEquals(1, viewModel.state.value.balanceSeries.size)
         assertFalse(viewModel.state.value.isSeriesLoading)
@@ -132,11 +134,33 @@ class AccountDetailViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun theChartStartsAtTheAccountsFirstMovementAndLooksThreePeriodsAhead() {
+        accounts.historyStart = LocalDate(2026, 10, 20)
+        loaded()
+
+        assertTrue("getBalanceSeries(2026-10-20, 2026-11-14)" in detail.calls)
+        assertEquals(LocalDate(2027, 1, 31), detail.projectionUntil)
+        assertEquals(LocalDate(2027, 1, 31), viewModel.state.value.projectionUntil)
+        // The past reaches into October, so November's start is marked too
+        assertEquals(listOf(LocalDate(2026, 11, 1), LocalDate(2026, 12, 1), LocalDate(2027, 1, 1)), viewModel.state.value.periodStarts)
+    }
+
+    @Test
+    fun aheadChipsReadTheProjectionAgain() {
+        loaded()
+        viewModel.onEvent(AccountDetailEvent.AheadRangeSelected(AheadRange.SixPeriods))
+
+        assertEquals(LocalDate(2027, 4, 30), detail.projectionUntil)
+        assertEquals(AheadRange.SixPeriods, viewModel.state.value.aheadRange)
+        assertFalse(viewModel.state.value.isSeriesLoading)
+    }
+
+    @Test
     fun aFailedRangeChangeKeepsTheOldSeriesAndShowsTheError() {
         loaded()
         val before = viewModel.state.value.balanceSeries
         detail.seriesResult = Result.failure(AppError.Network)
-        viewModel.onEvent(AccountDetailEvent.RangeSelected(BalanceRange.SixMonths))
+        viewModel.onEvent(AccountDetailEvent.RangeSelected(PastRange.SixMonths))
 
         assertEquals(before, viewModel.state.value.balanceSeries)
         assertEquals(AppError.Network, viewModel.state.value.actionError)
