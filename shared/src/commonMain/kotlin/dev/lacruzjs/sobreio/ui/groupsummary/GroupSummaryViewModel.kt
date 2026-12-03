@@ -147,8 +147,9 @@ class GroupSummaryViewModel(
             it.copy(
                 outlook = outlook,
                 today = day,
-                freeProjection = reads.projection.getOrNull()?.points ?: emptyList(),
-                periodStarts = reads.projection.getOrNull()?.periodStarts ?: emptyList(),
+                // The chart only decorates the tab: if it cannot be read, the last one drawn stays
+                freeProjection = reads.projection.getOrNull()?.points ?: it.freeProjection,
+                periodStarts = reads.projection.getOrNull()?.periodStarts ?: it.periodStarts,
                 pending = reads.pending.getOrThrow().filter { o -> o.isReviewable },
                 upcoming = upcoming,
                 warnings = warnings,
@@ -174,8 +175,10 @@ class GroupSummaryViewModel(
 
     private var chartJob: Job? = null
 
+    /** A range that cannot be read goes back to the previous one, chart and chips, with no error over the tab. */
     private fun selectAhead(range: AheadRange) {
-        if (range == _state.value.aheadRange) return
+        val previous = _state.value.aheadRange
+        if (range == previous) return
         _state.update { it.copy(aheadRange = range, isChartLoading = true) }
         chartJob?.cancel()
         chartJob = viewModelScope.launch {
@@ -186,7 +189,9 @@ class GroupSummaryViewModel(
                         else it.copy(freeProjection = chart.points, periodStarts = chart.periodStarts, isChartLoading = false)
                     }
                 }
-                .onFailure { e -> _state.update { it.copy(isChartLoading = false, actionError = e.asAppError()) } }
+                .onFailure {
+                    _state.update { if (it.aheadRange != range) it else it.copy(aheadRange = previous, isChartLoading = false) }
+                }
         }
     }
 

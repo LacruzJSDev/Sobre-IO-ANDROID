@@ -23,6 +23,12 @@ Create and edit an expense, an income or a transfer.
   outside the envelopes sends none so the hidden one stays; the account choices keep the stored account's side of the boundary) or of
   `account_transfers`; then the tag step (`transaction_tags` insert / delete). A tag failure keeps the movement, shows the error and
   the next Save only retries the tags. Saved pops the form and the lists reload when shown again.
+- Loading: through `revalidate`, with every read (group, today, accounts, envelopes, tags, other groups and, when editing, the
+  stored row and its tags) started at once (`async(UNDISPATCHED)`, so the cache-only pass never suspends). What the tabs left in
+  memory fills the form before its first frame, even when stale; the `FormSkeleton` shows only when something is not in memory,
+  for one round trip. The database pass refills the whole form until the user's first event (an edit form never keeps an old copy
+  of the movement); after it, it only refreshes currency, today, tags and groups, and the accounts and envelopes when creating,
+  never what was typed or chosen. A failed refresh keeps the form on screen; only a first load with nothing to show shows the error.
 - Pending match (`match_pending`): while
   creating an expense or income, 400 ms after the amount, account, date or kind change, `PendingMatcher` (`ui/movementform`)
   asks `CommitmentRepository.matchPending` and keeps the first match whose `upcoming_occurrences` row has the same kind;

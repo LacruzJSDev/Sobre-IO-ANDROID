@@ -114,6 +114,31 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aRangeThatCannotBeReadGoesBackToThePreviousOneWithoutAnError() {
+        summary.freeProjection = listOf(point(14, 100_000), point(30, 90_000))
+        loaded()
+        summary.projectionResult = Result.failure(AppError.Network)
+        viewModel.onEvent(GroupSummaryEvent.AheadRangeSelected(AheadRange.OneYear))
+
+        val state = viewModel.state.value
+        assertEquals(AheadRange.ThreePeriods, state.aheadRange)
+        assertEquals(listOf(point(14, 100_000), point(30, 90_000)), state.freeProjection)
+        assertFalse(state.isChartLoading)
+        assertNull(state.actionError)
+    }
+
+    @Test
+    fun aRefreshThatCannotReadTheChartKeepsTheLastOne() {
+        summary.freeProjection = listOf(point(14, 100_000), point(30, 90_000))
+        loaded()
+        summary.projectionResult = Result.failure(AppError.Network)
+        viewModel.onEvent(GroupSummaryEvent.Refresh)
+
+        assertEquals(listOf(point(14, 100_000), point(30, 90_000)), viewModel.state.value.freeProjection)
+        assertNull(viewModel.state.value.actionError)
+    }
+
+    @Test
     fun withoutTheCalendarTheProjectionStopsAtTheEndOfThePeriod() {
         calendar.calendarResult = Result.failure(AppError.Network)
         loaded()
