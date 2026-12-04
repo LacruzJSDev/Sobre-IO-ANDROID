@@ -12,7 +12,8 @@ The group's summary: really free money, the next movements with what to review, 
   solid up to today and dashed after, the part below zero in `LocalMoneyColors.negative`, end dot) of `group_free_projection` up to the end of the last of 3 periods (D-59: the current one and two
   more from `period_calendar`, so on the last day of the period the chart is not a single dot; a faint dotted line at each
   later period start; without the calendar it stops at the end of the period). A tap opens the zoomed page: the Ahead chips
-  (3M/6M/1Y = 3, 6 or 12 periods, `AheadRangeSelected`), the `DayLineChart` and a `ChartTable` with the first day and each
+  (3M/6M/1Y = 3, 6 or 12 periods, `AheadRangeSelected`; a range that cannot be read goes back to the previous one, chips and
+  chart, with no error over the tab), the `DayLineChart` and a `ChartTable` with the first day and each
   day the figure changes. Then a row
   "Projected on <period end>" with `free_projected` (`titleLarge`) and, right-aligned, a label and figure (`MoneyText` Plain, `titleMedium`) with the database figure that
   explains the difference (`GroupSummaryUiState.projectionNote`, nothing is subtracted in the app): `committed_shortfall` ("For
@@ -43,7 +44,7 @@ The group's summary: really free money, the next movements with what to review, 
   detail and "See all envelopes" selects the Envelopes tab; hidden when nothing was spent. (5) "In and out by period":
   `GroupedColumnChart` of `group_period_flows` (last 6 periods, `PeriodFlow`, inflow and outflow colours; internal account transfers are
   not counted by the database). The secondary reads (projection, flows, spending, next movements, warnings) fail alone: the
-  card is left out, never the tab. Everything comes from the database; the app only signs, joins names, picks rows and sorts.
+  card is left out, never the tab (a projection that fails on a refresh keeps the last chart drawn). Everything comes from the database; the app only signs, joins names, picks rows and sorts.
 - The Group tab's left column ends with a
   "Look ahead" section (`group_outlook(p_until)`, `GroupSummaryRepository.getOutlookUntil`: free today, the database figures that
   explain it when above 0 (`committed_shortfall`, `pending_targets` "Envelope targets of the next periods" when the day is past the

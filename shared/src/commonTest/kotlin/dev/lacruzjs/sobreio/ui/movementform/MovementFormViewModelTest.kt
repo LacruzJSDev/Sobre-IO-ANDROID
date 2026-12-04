@@ -39,6 +39,17 @@ import dev.lacruzjs.sobreio.generated.resources.validation_envelope_required
 import dev.lacruzjs.sobreio.generated.resources.validation_tag_name_too_long
 import dev.lacruzjs.sobreio.ui.theme.TagColor
 import dev.lacruzjs.sobreio.testing.MainDispatcherTest
+import dev.lacruzjs.sobreio.data.cache.CachedAccountRepository
+import dev.lacruzjs.sobreio.data.cache.CachedCalendarRepository
+import dev.lacruzjs.sobreio.data.cache.CachedEnvelopeRepository
+import dev.lacruzjs.sobreio.data.cache.CachedGroupRepository
+import dev.lacruzjs.sobreio.data.cache.CachedMovementFormRepository
+import dev.lacruzjs.sobreio.data.cache.CachedTagRepository
+import dev.lacruzjs.sobreio.data.cache.QueryCache
+import dev.lacruzjs.sobreio.data.repository.AccountRepository
+import dev.lacruzjs.sobreio.ui.format.formatMoneyInput
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -520,4 +531,77 @@ class MovementFormViewModelTest : MainDispatcherTest() {
 
         assertEquals(AppError.NotFound, vm.state.value.loadError)
     }
+
+    // Loading through the cache -------------------------------------------------------------------------------------
+
+    private val cache = QueryCache()
+
+    /** The form on the cached repositories, as the app builds it; [accountRepo] lets a test hold the database answer. */
+    private fun cachedVm(movementId: String? = null, source: String? = null, accountRepo: AccountRepository = accounts) =
+        MovementFormViewModel(
+            "g1", movementId, source, null, null,
+            CachedMovementFormRepository(form, cache), CachedGroupRepository(groups, cache),
+            CachedAccountRepository(accountRepo, cache), CachedEnvelopeRepository(envelopes, cache),
+            CachedTagRepository(tags, cache), auth, last, commitments, summary, CachedCalendarRepository(calendar, cache),
+        )
+
+    /** What the tabs leave in memory before the form opens, already old (a write happened since). */
+    private suspend fun rememberedThenStale(movementId: String? = null) {
+        CachedGroupRepository(groups, cache).run { getGroup("g1"); getGroups() }
+        CachedCalendarRepository(calendar, cache).getToday("g1")
+        CachedAccountRepository(accounts, cache).getAccounts("g1")
+        CachedEnvelopeRepository(envelopes, cache).getEnvelopes("g1")
+        CachedTagRepository(tags, cache).getTags("g1")
+        if (movementId != null) CachedMovementFormRepository(form, cache).run { getTransaction(movementId); getTagIds(movementId) }
+        cache.invalidateAll()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aFormInMemoryOpensFilledAndTheDatabaseAnswerKeepsWhatWasTyped() = runTest {
+        rememberedThenStale()
+        val wallet = Account("acc3", "g1", "Wallet", AccountKind.Cash, true, 1_000)
+        accounts.accounts = accounts.accounts + wallet
+        val gate = CompletableDeferred<Unit>()
+        val slowDatabase = object : AccountRepository by accounts {
+            override suspend fun getAccounts(groupId: String): Result<List<Account>> {
+                gate.await()
+                return accounts.getAccounts(groupId)
+            }
+        }
+        val vm = cachedVm(accountRepo = slowDatabase)
+
+        assertFalse(vm.state.value.isLoading)
+        assertFalse(wallet in vm.state.value.accounts)
+        vm.type("12")
+        gate.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertTrue(wallet in vm.state.value.accounts)
+        assertEquals("12", vm.state.value.amount)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun anUntouchedEditFormTakesTheMovementFromTheDatabaseNotTheOldCopy() = runTest {
+        form.transaction = storedExpense()
+        rememberedThenStale("tx1")
+        form.transaction = storedExpense().copy(amountCents = 2_500)
+        val vm = cachedVm("tx1", "Transaction")
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(formatMoneyInput(2_500), vm.state.value.amount)
+    }
+
+    @Test
+    fun aFailedRefreshKeepsTheFormOnScreen() = runTest {
+        rememberedThenStale()
+        accounts.accountsResult = Result.failure(AppError.Network)
+        val vm = cachedVm()
+
+        assertFalse(vm.state.value.isLoading)
+        assertNull(vm.state.value.loadError)
+        assertEquals(listOf("acc", "acc2", "out").sorted(), vm.state.value.accounts.map { it.id }.sorted())
+    }
 }
+

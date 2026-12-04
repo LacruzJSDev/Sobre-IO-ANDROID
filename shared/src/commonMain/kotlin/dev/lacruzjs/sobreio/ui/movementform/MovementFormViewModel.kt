@@ -37,6 +37,14 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import dev.lacruzjs.sobreio.domain.model.StoredTransaction
+import dev.lacruzjs.sobreio.domain.model.StoredTransfer
+import dev.lacruzjs.sobreio.ui.loading.revalidate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.datetime.LocalDate
 
 /**
@@ -82,11 +90,22 @@ class MovementFormViewModel(
     /** Set once the movement exists in the database, so a retry after a tag failure does not create it again. */
     private var createdId: String? = null
 
+    /**
+     * Set by the user's first change. Until then a database answer fills the whole form (an edit never keeps an old copy
+     * of the movement); from then on it only brings the lists up to date and never overwrites what was typed.
+     */
+    private var touched = false
+
     init {
         load()
     }
 
     fun onEvent(event: MovementFormEvent) {
+        if (event !is MovementFormEvent.NavigationHandled && event !is MovementFormEvent.CloseClicked &&
+            event !is MovementFormEvent.Retry
+        ) {
+            touched = true
+        }
         when (event) {
             is MovementFormEvent.KindSelected -> selectKind(event.kind)
             is MovementFormEvent.AmountChanged -> edit { it.copy(amount = event.value, amountError = null) }
@@ -274,64 +293,111 @@ class MovementFormViewModel(
 
     // Load ---------------------------------------------------------------------------------------------------------
 
+    /**
+     * Loads through [revalidate]: with the group's accounts, envelopes and tags already in memory (the tabs read them) the
+     * form is filled before its first frame, and the database is asked only when they were old. The reads run at once,
+     * not one after another, so a first load costs one round trip instead of six.
+     */
     private fun load() {
+        touched = false
         _state.update { it.copy(isLoading = true, loadError = null) }
-        viewModelScope.launch {
-            val groupResult = groups.getGroup(groupId)
-            val todayResult = calendar.getToday(groupId)
-            val accountsResult = accounts.getAccounts(groupId)
-            val envelopesResult = envelopes.getEnvelopes(groupId)
-            val failure = groupResult.exceptionOrNull()
-                ?: todayResult.exceptionOrNull()
-                ?: accountsResult.exceptionOrNull()
-                ?: envelopesResult.exceptionOrNull()
-            if (failure != null) return@launch loadFailed(failure.asAppError())
-            val group = groupResult.getOrThrow()
-            val today = todayResult.getOrThrow()
-            val allAccounts = accountsResult.getOrThrow()
-            val liveAccounts = allAccounts.filter { !it.isArchived }.sortedBy { it.name.lowercase() }
-            val allEnvelopes = envelopesResult.getOrThrow()
-            val liveEnvelopes = allEnvelopes.filter { !it.isArchived }
-            // Tags and other groups only decorate the form: without them there is just nothing to pick
-            val tagList = tags.getTags(groupId).getOrDefault(emptyList())
-            val candidates = groups.getGroups().getOrDefault(emptyList())
-                .filter { it.id != groupId && it.currencyCode == group.currencyCode && !it.isArchived && !it.isPendingDeletion }
-                .sortedBy { it.name.lowercase() }
+        viewModelScope.launch { revalidate(onRefreshing = {}) { read() } }
+    }
 
-            val base = MovementFormUiState(
-                isEditing = movementId != null,
-                isLoading = false,
-                currencyCode = group.currencyCode,
-                today = today,
-                date = today,
-                accounts = liveAccounts,
-                envelopes = liveEnvelopes,
-                groups = candidates,
-                tags = tagList,
-            )
-            if (movementId == null) {
-                val userId = auth.authState.filterIsInstance<AuthState.SignedIn>().first().user.id
-                val preselected = listOfNotNull(fixedAccountId, lastAccount.get(userId, groupId))
-                    .firstOrNull { id -> liveAccounts.any { it.id == id } }
-                _state.update { base.copy(accountId = preselected).withPrefill(prefill) }
-                return@launch
-            }
-            when (source) {
-                MovementSource.Transaction.name -> loadTransaction(base, allAccounts, allEnvelopes)
-                MovementSource.AccountTransfer.name -> loadTransfer(base, allAccounts)
-                else -> loadFailed(AppError.NotFound)
-            }
+    private suspend fun read() = coroutineScope {
+        val groupRead = readAsync { groups.getGroup(groupId) }
+        val todayRead = readAsync { calendar.getToday(groupId) }
+        val accountsRead = readAsync { accounts.getAccounts(groupId) }
+        val envelopesRead = readAsync { envelopes.getEnvelopes(groupId) }
+        val tagsRead = readAsync { tags.getTags(groupId) }
+        val groupsRead = readAsync { groups.getGroups() }
+        val id = movementId
+        val transactionRead = if (id != null && source == MovementSource.Transaction.name) readAsync { form.getTransaction(id) } else null
+        val tagIdsRead = if (id != null && transactionRead != null) readAsync { form.getTagIds(id) } else null
+        val transferRead = if (id != null && source == MovementSource.AccountTransfer.name) readAsync { form.getTransfer(id) } else null
+
+        val groupResult = groupRead.await()
+        val todayResult = todayRead.await()
+        val accountsResult = accountsRead.await()
+        val envelopesResult = envelopesRead.await()
+        val tagsResult = tagsRead.await()
+        val groupsResult = groupsRead.await()
+        val transactionResult = transactionRead?.await()
+        val tagIdsResult = tagIdsRead?.await()
+        val transferResult = transferRead?.await()
+        // Decided once the answers are here: the user may have started typing while they were on their way
+        val shown = _state.value.let { !it.isLoading && it.loadError == null }
+        val failure = groupResult.exceptionOrNull()
+            ?: todayResult.exceptionOrNull()
+            ?: accountsResult.exceptionOrNull()
+            ?: envelopesResult.exceptionOrNull()
+        // A form already on screen stays usable when the refresh fails
+        if (failure != null) return@coroutineScope if (shown) Unit else loadFailed(failure.asAppError())
+        val group = groupResult.getOrThrow()
+        val today = todayResult.getOrThrow()
+        val allAccounts = accountsResult.getOrThrow()
+        val liveAccounts = allAccounts.filter { !it.isArchived }.sortedBy { it.name.lowercase() }
+        val allEnvelopes = envelopesResult.getOrThrow()
+        val liveEnvelopes = allEnvelopes.filter { !it.isArchived }
+        // Tags and other groups only decorate the form: without them there is just nothing to pick
+        val tagList = tagsResult.getOrDefault(emptyList())
+        val candidates = groupsResult.getOrDefault(emptyList())
+            .filter { it.id != groupId && it.currencyCode == group.currencyCode && !it.isArchived && !it.isPendingDeletion }
+            .sortedBy { it.name.lowercase() }
+
+        val base = MovementFormUiState(
+            isEditing = movementId != null,
+            isLoading = false,
+            currencyCode = group.currencyCode,
+            today = today,
+            date = today,
+            accounts = liveAccounts,
+            envelopes = liveEnvelopes,
+            groups = candidates,
+            tags = tagList,
+        )
+        if (shown && touched) return@coroutineScope refreshLists(base)
+        if (movementId == null) {
+            val userId = auth.authState.filterIsInstance<AuthState.SignedIn>().first().user.id
+            val preselected = listOfNotNull(fixedAccountId, lastAccount.get(userId, groupId))
+                .firstOrNull { id -> liveAccounts.any { it.id == id } }
+            _state.update { base.copy(accountId = preselected).withPrefill(prefill) }
+            return@coroutineScope
+        }
+        when {
+            transactionResult != null && tagIdsResult != null ->
+                loadTransaction(base, allAccounts, allEnvelopes, transactionResult, tagIdsResult)
+            transferResult != null -> loadTransfer(base, allAccounts, transferResult)
+            else -> loadFailed(AppError.NotFound)
         }
     }
 
-    private suspend fun loadTransaction(
+    /** Starts a read at once; in the cache-only pass it finishes without suspending, so the form fills before its first frame. */
+    private fun <T> CoroutineScope.readAsync(read: suspend () -> T): Deferred<T> =
+        async(start = CoroutineStart.UNDISPATCHED) { read() }
+
+    /** The user is already filling the form: newer lists, nothing they typed or chose is touched. */
+    private fun refreshLists(fresh: MovementFormUiState) = _state.update {
+        it.copy(
+            currencyCode = fresh.currencyCode,
+            today = fresh.today,
+            tags = fresh.tags,
+            groups = fresh.groups,
+            // While editing the lists depend on the stored movement's scope, decided when it was loaded
+            accounts = if (it.isEditing) it.accounts else fresh.accounts,
+            envelopes = if (it.isEditing) it.envelopes else fresh.envelopes,
+        )
+    }
+
+    private fun loadTransaction(
         base: MovementFormUiState,
         allAccounts: List<Account>,
         allEnvelopes: List<Envelope>,
+        storedResult: Result<StoredTransaction>,
+        tagIdsResult: Result<Set<String>>,
     ) {
-        val id = movementId ?: return
-        val stored = form.getTransaction(id).getOrElse { return loadFailed(it.asAppError()) }
-        val tagIds = form.getTagIds(id).getOrElse { return loadFailed(it.asAppError()) }
+        val stored = storedResult.getOrElse { return loadFailed(it.asAppError()) }
+        val tagIds = tagIdsResult.getOrElse { return loadFailed(it.asAppError()) }
         val account = allAccounts.firstOrNull { it.id == stored.accountId } ?: return loadFailed(AppError.NotFound)
         // Changing the account to the other side of the envelope boundary would need the hidden envelope: not offered
         val choices = (base.accounts.filter { it.inEnvelopes == account.inEnvelopes } + account)
@@ -356,9 +422,8 @@ class MovementFormViewModel(
         }
     }
 
-    private suspend fun loadTransfer(base: MovementFormUiState, allAccounts: List<Account>) {
-        val id = movementId ?: return
-        val stored = form.getTransfer(id).getOrElse { return loadFailed(it.asAppError()) }
+    private fun loadTransfer(base: MovementFormUiState, allAccounts: List<Account>, storedResult: Result<StoredTransfer>) {
+        val stored = storedResult.getOrElse { return loadFailed(it.asAppError()) }
         val from = allAccounts.firstOrNull { it.id == stored.fromAccountId } ?: return loadFailed(AppError.NotFound)
         val to = allAccounts.firstOrNull { it.id == stored.toAccountId } ?: return loadFailed(AppError.NotFound)
         val choices = (base.accounts + from + to).distinctBy { it.id }.sortedBy { it.name.lowercase() }
