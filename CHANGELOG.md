@@ -17,9 +17,11 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+## [1.3.0] · 2026-12-07
+
 ### Novedades
 
-- **Instala la app web en el móvil:** en el navegador, Sobre-IO ofrece añadirse a la pantalla de inicio (en iPhone, con las instrucciones de Compartir), con su icono y abriéndose a pantalla completa.
+- **Instala la app web en el móvil:** en el navegador, Sobre-IO ofrece añadirse a la pantalla de inicio (en iPhone, con las instrucciones de Compartir), con su icono y abriéndose a pantalla completa (#69).
 - **Ayuda dentro de la app:** en Perfil, «Ayuda» abre las preguntas frecuentes de la web, y los botones ⓘ de las cifras
   (libre de verdad, sin asignar, total de cuentas, previsión y periodo del sobre) llevan con «Más en la ayuda» a la
   pregunta que las explica (#68).
