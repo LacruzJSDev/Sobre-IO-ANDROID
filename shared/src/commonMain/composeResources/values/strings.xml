@@ -1037,4 +1037,10 @@
     <string name="profile_download_data_note">A JSON file with your profile and everything in your groups, to keep or to take elsewhere.</string>
     <string name="profile_data_file_name">sobre-io-data-%1$s.json</string>
     <string name="error_fz025_legal_version">There is a newer version of these documents. Read it and accept it to go on.</string>
+    <string name="install_title">Install Sobre-IO</string>
+    <string name="install_body">Add it to your home screen to open it like any other app, full screen and with its own icon.</string>
+    <string name="install_action">Install the app</string>
+    <string name="install_not_now">Not now</string>
+    <string name="install_ios_body">In Safari, tap the Share button and then \"Add to Home Screen\" to open Sobre-IO like any other app.</string>
+    <string name="install_ios_got_it">Got it</string>
 </resources>

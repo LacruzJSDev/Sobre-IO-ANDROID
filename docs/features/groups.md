@@ -24,3 +24,5 @@ The list of the user's groups: create, join, archive, delete and leave.
   "Deleted on <purge_requested_at + 7 days>" and cannot be opened. Owners swipe Reopen (`archived_at` to null) or Cancel
   deletion (`cancel_group_purge`); `getGroup` still hides groups pending deletion. `Group.canEdit` is false for archived
   and pending groups, so Accounts and Envelopes become read only.
+
+In the browser, under the header, `InstallAppNotice` offers to install the web app (see "Web" in `docs/architecture.md`).
