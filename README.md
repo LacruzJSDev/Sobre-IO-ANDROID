@@ -214,7 +214,8 @@ oscuro, contra la pila local de Supabase con los datos de demostración del hoga
    publicable de `supabase status`. El script se niega a compilar si apunta al proyecto real. Si lo cambias, vuelve a dejarlo después.
 3. Una sola vez, `tools/screenshots.sh avds` crea dos emuladores desechables, `sobreio-shots-phone` (1080×2400) y
    `sobreio-shots-tablet` (2560×1600), copiando la configuración de uno de los tuyos. El script solo usa esos dos y **borra sus datos**
-   cada vez; no toca tus emuladores ni un móvil conectado.
+   cada vez que lo arranca; si uno de ellos ya está en marcha (una ejecución cortada a medias), lo reutiliza tal cual. No toca
+   tus emuladores ni un móvil conectado.
 4. `tools/screenshots.sh` compila e instala la APK de depuración, entra con el usuario de demostración (`DEMO_EMAIL`, `DEMO_PASSWORD`;
    por defecto los de `Sobre-IO-DB`), fija reloj y barra de estado, cambia idioma (`cmd locale set-app-locales`) y tema
    (`cmd uimode night`) y guarda en `build/screenshots/<idioma>/<dispositivo>-<tema>-<pantalla>.png` (`adb exec-out screencap -p`).

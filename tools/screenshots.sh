@@ -104,6 +104,10 @@ shot() { # name
 }
 
 boot() { # avd
+  local e # reuse this AVD when it is already running (a run stopped halfway); never another emulator
+  for e in $(adb devices | awk '/^emulator-/ && $2=="device" {print $1}'); do
+    [ "$(adb -s "$e" emu avd name 2>/dev/null | head -1 | tr -d '\r')" = "$1" ] && { S=$e; echo "Reusing $1 ($e)"; return 0; }
+  done
   pkill -f "emulator.*@?$1( |$)" 2>/dev/null || true
   make_avd "$1" "$([ "$1" = sobreio-shots-tablet ] && echo '2560 1600 320 landscape' || echo '1080 2400 420 portrait')"
   echo "Starting $1 (its data is wiped)"
