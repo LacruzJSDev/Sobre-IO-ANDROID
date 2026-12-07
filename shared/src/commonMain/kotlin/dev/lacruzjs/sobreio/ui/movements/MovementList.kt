@@ -88,6 +88,19 @@ internal fun MovementList(
     // Scrolling the list closes the open row
     LaunchedEffect(listState.isScrollInProgress) { if (listState.isScrollInProgress) openId = null }
 
+    // A new filter's answer starts at the top, where its totals card is; the card arrives after the rows, so it scrolls
+    // up again when the card appears and the list was at the top (inserted above the first row, it would stay hidden)
+    val totalsShown = withTotals && state.showsTotals
+    var topFor by remember { mutableStateOf(state.shownFilter) }
+    LaunchedEffect(state.shownFilter, totalsShown) {
+        if (state.shownFilter != topFor) {
+            topFor = state.shownFilter
+            listState.scrollToItem(0)
+        } else if (totalsShown && listState.firstVisibleItemIndex <= 1) {
+            listState.scrollToItem(0)
+        }
+    }
+
     val nearEnd by remember {
         derivedStateOf {
             val info = listState.layoutInfo

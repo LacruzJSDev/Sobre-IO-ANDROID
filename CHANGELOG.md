@@ -24,6 +24,9 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Arreglos
 
+- Al filtrar los movimientos (por ejemplo, por una etiqueta) ya no se pueden quedar en pantalla los de antes con el
+  filtro puesto: si la lectura falla, se ve el error con «Reintentar», y la lista vuelve arriba para que se vea el
+  resumen del filtro (#PR).
 - En Android, la copia de seguridad y el paso a un móvil nuevo ya no se llevan tu sesión: la app nueva te pide entrar
   otra vez en lugar de compartir la sesión con el móvil antiguo (#75).
 

@@ -40,8 +40,12 @@ data class MovementsUiState(
     val dateContext: DateContext? = null,
     /** The pages loaded so far, newest first, minus the rows hidden while their delete waits for its snackbar. */
     val items: List<Movement> = emptyList(),
+    /**
+     * The filter [items] and [totals] answer. Right after a filter changes it is still the old one until the new first
+     * page arrives (or forever if it fails): rows of another filter are never shown as if they were this one's.
+     */
+    val shownFilter: MovementFilter? = null,
     val hasMore: Boolean = false,
-    /** True while the first page of the current filter loads. */
     /** `search_movements_summary` of the current filter (D-54); null until it answers or when it failed. */
     val totals: MovementTotals? = null,
     /** Its report per period and per envelope, read when the report page opens. */
@@ -74,7 +78,11 @@ data class MovementsUiState(
      * The totals card: shown when a filter is on or the list is one account's or envelope's. The plain group ledger has
      * no totals (all of it, ever, says little).
      */
-    val showsTotals: Boolean get() = totals != null && (hasActiveFilters || fixedAccountId != null || fixedEnvelopeId != null)
+    val showsTotals: Boolean
+        get() = totals != null && rowsMatchFilter && (hasActiveFilters || fixedAccountId != null || fixedEnvelopeId != null)
+
+    /** [items] are the current filter's: false between choosing a filter and its first page (a skeleton, or its error). */
+    val rowsMatchFilter: Boolean get() = shownFilter == filter
 
     /** A filter or a search is on (the fixed account or envelope does not count): the empty state then says "no results". */
     val hasActiveFilters: Boolean

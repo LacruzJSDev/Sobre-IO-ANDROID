@@ -469,4 +469,56 @@ class MovementsViewModelTest : MainDispatcherTest() {
 
         assertEquals("e1", viewModel.state.value.report?.envelopes?.single()?.envelopeId)
     }
+
+    @Test
+    fun aNewFilterWhoseFirstPageFailsNeverPassesTheOldRowsOffAsItsOwn() {
+        ledger.totals = MovementTotals(0, 4_500, -4_500, 3)
+        val viewModel = loaded()
+        assertTrue(viewModel.state.value.rowsMatchFilter)
+        ledger.searchResult = Result.failure(AppError.Network)
+
+        viewModel.onEvent(MovementsEvent.TagsApplied(setOf("t1")))
+
+        val state = viewModel.state.value
+        assertFalse(state.rowsMatchFilter)
+        assertEquals(AppError.Network, state.error)
+        // The card would show the tag's figures next to the whole ledger's rows
+        assertFalse(state.showsTotals)
+
+        ledger.searchResult = Result.success(Unit)
+        viewModel.onEvent(MovementsEvent.Refresh)
+
+        assertTrue(viewModel.state.value.rowsMatchFilter)
+        assertEquals(setOf("t1"), viewModel.state.value.shownFilter?.tagIds)
+        assertTrue(viewModel.state.value.showsTotals)
+    }
+
+    @Test
+    fun theOldFiltersRowsAreNeverPagedWithTheNewFilter() {
+        ledger.all = (1..120).map { movement(it) }
+        val viewModel = loaded()
+        assertTrue(viewModel.state.value.hasMore)
+        ledger.searchResult = Result.failure(AppError.Network)
+        viewModel.onEvent(MovementsEvent.TagsApplied(setOf("t1")))
+        val calls = ledger.searches.size
+
+        viewModel.onEvent(MovementsEvent.LoadMore)
+
+        assertEquals(calls, ledger.searches.size)
+    }
+
+    @Test
+    fun choosingAFilterDropsThePreviousReport() {
+        ledger.totals = MovementTotals(0, 100, -100, 1)
+        ledger.report = MovementReport(emptyList(), listOf(EnvelopeTotals("e1", 0, 100, 1)))
+        val viewModel = loaded(fixedAccountId = "a1")
+        viewModel.onEvent(MovementsEvent.ReportOpened)
+        ledger.searchResult = Result.failure(AppError.Network)
+
+        viewModel.onEvent(MovementsEvent.TypeSelected(MovementType.Income))
+
+        // The totals were read again for the new filter; the report is read when its page opens
+        assertEquals(MovementType.Income, ledger.totalsFilters.last().type)
+        assertNull(viewModel.state.value.report)
+    }
 }

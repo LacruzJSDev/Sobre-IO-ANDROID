@@ -18,7 +18,12 @@ The ledger with filters, search, totals, reports and export.
   multiple choice (`EntityMultiPickerSheet`, "Apply"). Type: Expenses, Income, Transfers, Adjustments, Contributions
   (`MovementType`, sent as `p_kinds` group names). Dates: This period, Previous period (read from `periods`), Last 3 months,
   This year and Custom (`CustomRangeDialog`, a flat `DateRangePicker`); `DatePreset` and `datePresetRange` are pure. Filters
-  and search text live in the ViewModel (not saved on disk). The list is grouped by day (`groupByDay`, pure: "Today · 14 Nov",
+  and search text live in the ViewModel (not saved on disk). The rows always say which filter they answer
+  (`MovementsUiState.shownFilter`): between choosing a filter and its first page the list shows the skeleton instead of the
+  previous filter's rows (with a cached answer there is no gap), if that page fails it shows the error with Retry, never the
+  old rows under the new chip, and load-more waits for it; the previous totals and report are dropped at once and the totals
+  card shows only next to its own rows (`rowsMatchFilter`). A new filter's rows start at the top of the list, and it scrolls
+  up again when the totals card (narrow pane: the list's first item, read after the rows) appears while at the top. The list is grouped by day (`groupByDay`, pure: "Today · 14 Nov",
   "Yesterday · 13 Nov", then "Fri 12 Nov"), 50 per page with load-more near the end and a progress row, and its own empty
   states (no movements, no results with "Clear filters"). Row (`MovementRow`): the ACCOUNT's avatar (colour + account icon), line 1 the notes or the kind label, cut
   (weight without fill) to leave room for "· <envelope>" next to them, baseline aligned (max 130 dp; "Unassigned" by name too;
