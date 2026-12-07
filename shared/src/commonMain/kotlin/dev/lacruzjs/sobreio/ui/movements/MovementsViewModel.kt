@@ -18,9 +18,13 @@ import dev.lacruzjs.sobreio.generated.resources.movement_deleted
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -126,45 +130,53 @@ class MovementsViewModel(
 
     // Loading ------------------------------------------------------------------------------------------------------
 
+    private val loads = ScreenLoad(viewModelScope)
+
     init {
         // Painted from the cache before the first frame when the ledger was seen recently; read when it was not
         loadAll()
     }
 
-    private var loadJob: Job? = null
-
     private fun setRefreshing(refreshing: Boolean) = _state.update { it.copy(isRefreshing = refreshing) }
 
     /** The group, the names the rows and chips need, the date presets and the first page. */
     private fun loadAll() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the previous screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(::setRefreshing) { readAll() }
         }
     }
 
+    /**
+     * Every read at once (plan de rendimiento, phase 1): the group, the names and options the rows and chips need, and the
+     * first page with its totals. Read one after another they cost one round trip each.
+     */
     private suspend fun readAll() {
-        groups.getGroup(groupId)
-            .onSuccess { group ->
-                _state.update {
-                    it.copy(groupName = group.name, currencyCode = group.currencyCode, canEdit = group.canEdit)
+        val request = ++generation
+        coroutineScope {
+            val groupD = async { groups.getGroup(groupId) }
+            // Names and options only decorate the list: without them rows show less, they do not fail
+            launch { accounts.getAccounts(groupId).onSuccess { list -> _state.update { it.copy(accounts = list) } } }
+            launch { envelopes.getEnvelopes(groupId).onSuccess { list -> _state.update { it.copy(envelopes = list) } } }
+            launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
+            launch { tags.getTags(groupId).onSuccess { list -> _state.update { it.copy(tags = list) } } }
+            launch { calendar.getDateContext(groupId).onSuccess { context -> _state.update { it.copy(dateContext = context) } } }
+            launch { readFirstPage(request) }
+            groupD.await()
+                .onSuccess { group ->
+                    _state.update {
+                        it.copy(groupName = group.name, currencyCode = group.currencyCode, canEdit = group.canEdit)
+                    }
                 }
-            }
-            .onFailure { e ->
-                _state.update {
-                    if (it.isLoading) it.copy(isLoading = false, error = e.asAppError()) else it.copy(actionError = e.asAppError())
+                .onFailure { e ->
+                    // Without the group there is no list: the other reads stop
+                    coroutineContext.cancelChildren()
+                    _state.update {
+                        if (it.isLoading) it.copy(isLoading = false, error = e.asAppError()) else it.copy(actionError = e.asAppError())
+                    }
                 }
-                return
-            }
-        // Names and options only decorate the list: without them rows show less, they do not fail
-        accounts.getAccounts(groupId).onSuccess { list -> _state.update { it.copy(accounts = list) } }
-        envelopes.getEnvelopes(groupId).onSuccess { list -> _state.update { it.copy(envelopes = list) } }
-        members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } }
-        tags.getTags(groupId).onSuccess { list -> _state.update { it.copy(tags = list) } }
-        calendar.getDateContext(groupId).onSuccess { context -> _state.update { it.copy(dateContext = context) } }
-        readFirstPage(++generation)
+        }
     }
 
     /**
@@ -180,8 +192,15 @@ class MovementsViewModel(
         }
     }
 
-    private suspend fun readFirstPage(request: Int) {
+    private suspend fun readFirstPage(request: Int) = coroutineScope {
         val filter = _state.value.filter
+        // The totals of this filter, beside the rows: they never hold the list back, and the card waits for the rows of
+        // its filter (rowsMatchFilter). Secondary: without them the card is simply not shown
+        launch {
+            movements.getTotals(groupId, filter).let { result ->
+                if (request == generation) _state.update { it.copy(totals = result.getOrNull(), report = null) }
+            }
+        }
         movements.search(groupId, filter, PAGE_SIZE, 0, withTotal = true)
             .onSuccess { page ->
                 if (request != generation) return@onSuccess
@@ -201,11 +220,6 @@ class MovementsViewModel(
                 if (request != generation) return@onFailure
                 _state.update { it.copy(isLoading = false, error = e.asAppError()) }
             }
-        // The totals of this filter, after the rows so they never hold the list back; secondary: without them the card
-        // is simply not shown
-        movements.getTotals(groupId, filter).let { result ->
-            if (request == generation) _state.update { it.copy(totals = result.getOrNull(), report = null) }
-        }
     }
 
     /** The report page of the current filter; a failure leaves the page with the totals only. */

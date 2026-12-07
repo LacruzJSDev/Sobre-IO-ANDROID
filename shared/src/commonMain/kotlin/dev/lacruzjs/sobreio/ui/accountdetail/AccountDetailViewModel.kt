@@ -25,6 +25,7 @@ import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.loading.stopIfCachePass
 import kotlinx.coroutines.Job
@@ -75,7 +76,7 @@ class AccountDetailViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
     private var seriesJob: Job? = null
     private var compareJob: Job? = null
     private var hasLoaded = false
@@ -142,8 +143,7 @@ class AccountDetailViewModel(
 
     private fun load(showSpinner: Boolean) {
         if (showSpinner) _state.update { it.copy(isLoading = true, error = null) }
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the previous screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {

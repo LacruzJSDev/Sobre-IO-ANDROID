@@ -16,9 +16,12 @@ import dev.lacruzjs.sobreio.domain.model.OccurrenceStatus
 import dev.lacruzjs.sobreio.ui.commitments.CommitmentSection
 import dev.lacruzjs.sobreio.ui.commitments.sectionOf
 import dev.lacruzjs.sobreio.ui.commitments.signedAmount
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.loading.stopIfCachePass
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,7 +48,7 @@ class CommitmentDetailViewModel(
     private val _state = MutableStateFlow(CommitmentDetailUiState())
     val state: StateFlow<CommitmentDetailUiState> = _state.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
     private var loadMoreJob: Job? = null
     private var hasLoaded = false
 
@@ -65,20 +68,26 @@ class CommitmentDetailViewModel(
     }
 
     private fun load(showSpinner: Boolean) {
-        loadJob?.cancel()
-        loadMoreJob?.cancel()
         if (showSpinner) _state.update { it.copy(isLoading = true, error = null) }
-        loadJob = viewModelScope.launch {
+        loads.start {
+            // A new first page replaces the pages after it
+            loadMoreJob?.cancel()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) { read() }
         }
     }
 
     private suspend fun read() {
         run {
-            val groupResult = groups.getGroup(groupId)
-            val todayResult = calendar.getToday(groupId)
-            val commitmentResult = commitments.getCommitment(commitmentId)
-            val occurrencesResult = commitments.getOccurrences(commitmentId, offset = 0, limit = PAGE_SIZE)
+            // At once (plan de rendimiento, phase 1)
+            val (first, second) = coroutineScope {
+                val groupD = async { groups.getGroup(groupId) }
+                val todayD = async { calendar.getToday(groupId) }
+                val commitmentD = async { commitments.getCommitment(commitmentId) }
+                val occurrencesD = async { commitments.getOccurrences(commitmentId, offset = 0, limit = PAGE_SIZE) }
+                (groupD.await() to todayD.await()) to (commitmentD.await() to occurrencesD.await())
+            }
+            val (groupResult, todayResult) = first
+            val (commitmentResult, occurrencesResult) = second
             val failure = groupResult.exceptionOrNull() ?: todayResult.exceptionOrNull()
                 ?: commitmentResult.exceptionOrNull() ?: occurrencesResult.exceptionOrNull()
             if (failure != null) {

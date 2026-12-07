@@ -20,6 +20,7 @@ import dev.lacruzjs.sobreio.generated.resources.role_changed
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -91,29 +92,36 @@ class GroupSettingsViewModel(
                 groups.getGroup(groupId)
                     .onSuccess { group ->
                         _state.update { it.copy(group = group, currentUserId = userId, isLoading = false) }
-                        // The Tags section previews the tags themselves; without them it only shows its title
-                        tags.getTags(groupId).onSuccess { list ->
-                            _state.update { it.copy(tags = list.sortedBy { tag -> tag.name.lowercase() }) }
-                        }
-                        members.getMembers(groupId)
-                            .onSuccess { list -> _state.update { it.copy(members = list) } }
-                            .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
-                        if (group.canEdit) {
-                            groups.getInvitations(groupId)
-                                .onSuccess { list ->
-                                    val now = clock.now()
-                                    _state.update {
-                                        it.copy(
-                                            pendingInvitations = list.filter { i ->
-                                                i.status == InvitationStatus.Pending && !i.isExpired(now)
-                                            },
-                                            acceptedInvitations = list.filter { i -> i.status == InvitationStatus.Accepted },
-                                        )
-                                    }
+                        // The sections at once (plan de rendimiento, phase 1)
+                        coroutineScope {
+                            // The Tags section previews the tags themselves; without them it only shows its title
+                            launch {
+                                tags.getTags(groupId).onSuccess { list ->
+                                    _state.update { it.copy(tags = list.sortedBy { tag -> tag.name.lowercase() }) }
                                 }
-                                .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
-                        } else {
-                            _state.update { it.copy(pendingInvitations = emptyList(), acceptedInvitations = emptyList()) }
+                            }
+                            launch {
+                                members.getMembers(groupId)
+                                    .onSuccess { list -> _state.update { it.copy(members = list) } }
+                                    .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
+                            }
+                            if (group.canEdit) {
+                                groups.getInvitations(groupId)
+                                    .onSuccess { list ->
+                                        val now = clock.now()
+                                        _state.update {
+                                            it.copy(
+                                                pendingInvitations = list.filter { i ->
+                                                    i.status == InvitationStatus.Pending && !i.isExpired(now)
+                                                },
+                                                acceptedInvitations = list.filter { i -> i.status == InvitationStatus.Accepted },
+                                            )
+                                        }
+                                    }
+                                    .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
+                            } else {
+                                _state.update { it.copy(pendingInvitations = emptyList(), acceptedInvitations = emptyList()) }
+                            }
                         }
                     }
                     .onFailure { e ->

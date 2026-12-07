@@ -64,8 +64,9 @@ class EnvelopesViewModelTest : MainDispatcherTest() {
     fun refreshMaterializesTargetsBeforeReading() {
         loaded()
 
-        // Every load (the one from init and the one when the tab shows) materializes first
-        assertEquals(listOf("materialize(g1)", "getEnvelopes(g1)", "getSummary(g1)", "getProgress(g1)"), repository.calls.take(4))
+        // Every load (the one from init and the one when the tab shows) materializes first, then reads the rest at once
+        assertEquals("materialize(g1)", repository.calls[0])
+        assertEquals(setOf("getEnvelopes(g1)", "getSummary(g1)", "getProgress(g1)"), repository.calls.subList(1, 4).toSet())
         assertEquals(repository.calls.take(4), repository.calls.drop(4))
     }
 
@@ -147,10 +148,8 @@ class EnvelopesViewModelTest : MainDispatcherTest() {
         repository.calls.clear()
         viewModel.onEvent(EnvelopesEvent.AssignConfirmed)
 
-        assertEquals(
-            listOf("assign(g1, 0, 1, 2550)", "materialize(g1)", "getEnvelopes(g1)", "getSummary(g1)", "getProgress(g1)"),
-            repository.calls,
-        )
+        assertEquals(listOf("assign(g1, 0, 1, 2550)", "materialize(g1)"), repository.calls.take(2))
+        assertEquals(setOf("getEnvelopes(g1)", "getSummary(g1)", "getProgress(g1)"), repository.calls.drop(2).toSet())
         assertEquals(EnvelopesSheet.None, viewModel.state.value.sheet)
     }
 

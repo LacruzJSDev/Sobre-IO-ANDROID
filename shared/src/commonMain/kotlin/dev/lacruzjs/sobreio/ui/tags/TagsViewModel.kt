@@ -19,6 +19,8 @@ import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.validation.validateTagName
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,8 +83,12 @@ class TagsViewModel(
         _state.update { it.copy(isLoading = it.group == null, error = null) }
         viewModelScope.launch {
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
-                val group = groups.getGroup(groupId)
-                val usage = tags.getUsage(groupId)
+                // At once (plan de rendimiento, phase 1)
+                val (group, usage) = coroutineScope {
+                    val groupD = async { groups.getGroup(groupId) }
+                    val usageD = async { tags.getUsage(groupId) }
+                    groupD.await() to usageD.await()
+                }
                 val failure = group.exceptionOrNull() ?: usage.exceptionOrNull()
                 if (failure != null) {
                     _state.update { if (it.isLoading) it.copy(isLoading = false, error = failure.asAppError()) else it.copy(actionError = failure.asAppError()) }
