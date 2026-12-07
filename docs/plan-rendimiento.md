@@ -62,12 +62,17 @@ pequeños, y nada se optimiza sin medirlo antes y después.
      móvil al servidor (`adb emu network delay` / `speed`). Es el entorno que fija los objetivos.
    - Si los dos locales no bastan, un segundo proyecto gratuito de Supabase solo para medir, con los datos de prueba;
      nunca el proyecto real.
+   - Cómo se monta (2026-12-07): `docker update --cpus 0.5 --memory 512m --memory-swap 512m supabase_db_sobre_io_db`
+     (la instancia Nano del plan gratuito: 0,5 GB y CPU compartida) y `tools/perf/latency-proxy.py 54331 54321 50` con
+     `adb reverse tcp:54321 tcp:54331` (100 ms de ida y vuelta; `adb emu network delay` no afecta a `adb reverse`). Para
+     quitar los límites hay que recrear el contenedor (`supabase stop && supabase start`, los datos se conservan):
+     `docker update` con 0 no los quita.
 3. **Registro de peticiones en debug**: el plugin del cliente HTTP que ya ve cada petición (`cacheInvalidationPlugin`)
    anota método, RPC o tabla, duración, tamaño y si la caché la sirvió. Un resumen por pantalla en el log de debug.
-4. **Planes de las consultas**: `EXPLAIN ANALYZE` de `search_movements` (página 1 y página 20, con y sin etiqueta),
+4. **Planes de las consultas** (tiempos sueltos: `tools/perf/time-queries.sql`): `EXPLAIN ANALYZE` de `search_movements` (página 1 y página 20, con y sin etiqueta),
    `search_movements_summary`, `envelopes_summary`, `account_forecast` y los saldos, con los datos grandes, en los dos
    entornos locales. En el proyecto alojado, `pg_stat_statements` para ver las más lentas de verdad.
-5. **Objetivos que se apuntan aquí**, medidos en el entorno «como el plan gratuito»: abrir una pestaña ya visitada sin
+5. **Objetivos que se apuntan aquí** (apuntados en «Estado», fase 0.2), medidos en el entorno «como el plan gratuito»: abrir una pestaña ya visitada sin
    ninguna petición; abrirla en frío con una sola ronda de peticiones en paralelo; una página de movimientos por debajo de
    100 ms en la base de datos con los datos de 2 años.
 
@@ -90,7 +95,8 @@ pequeños, y nada se optimiza sin medirlo antes y después.
 
 ## Fase 2 · Una base de datos que escala (M, `Sobre-IO-DB` + app)
 
-1. **Paginación por cursor**: `search_movements` recibe la última fila vista (`date`, `created_at`, `id`) en lugar de
+1. **Paginación por cursor** (menos urgente de lo que se pensaba: con 15.000 movimientos la página 200 tarda 20–45 ms,
+   ver «Estado»): `search_movements` recibe la última fila vista (`date`, `created_at`, `id`) en lugar de
    `p_offset` y filtra `WHERE (date, created_at, id) < cursor`. Cada página cuesta lo mismo, sea la primera o la
    centésima, y una fila borrada o nueva no descoloca las páginas siguientes. La app guarda el cursor en vez de `fetched`.
 2. **Que Postgres pueda integrar `movements_filtered`** (quitar `SET search_path` o fijarlo de otra forma) o escribir la
@@ -169,3 +175,31 @@ terminar la fase 0.
   Con 15.000 movimientos en local la base aún contesta rápido: lo que más pesa hoy son las idas y vueltas (27 peticiones
   y 10 repetidas al abrir el grupo), que es la fase 1. Falta la medida «como el plan gratuito» (fase 0.2), que es la que
   fija los objetivos.
+- Fase 0.2 hecha (2026-12-07): la misma vuelta (en frío, cada pestaña una vez) en el entorno «como el plan gratuito»
+  (Postgres con media CPU y 512 MB, 100 ms de ida y vuelta):
+
+  | Pantalla | Peticiones | Tiempo | Local sin limitar |
+  | --- | --- | --- | --- |
+  | Grupo, en frío | 28 (10 canceladas y repetidas) | 3,4 s | 0,6 s |
+  | Grupo, al volver pasados 30 s | 15 | 2,1 s | |
+  | Cuentas | 10 | 1,1 s | 0,4 s |
+  | Sobres | 4 | 0,7 s | 0,3 s |
+  | Movimientos | 13, una detrás de otra | 1,7 s | 0,3 s |
+  | Movimientos, cada página más | 1 | 150 ms | 40–65 ms |
+
+  Cada consulta sola, con media CPU (`tools/perf/time-queries.sql`, mediana de 3; sin limitar, la mitad o menos):
+  `group_outlook_current` 200 ms, `envelope_progress` 100 ms, `envelopes_summary` 86 ms, `group_balance_series` 84 ms,
+  `group_free_projection` 71 ms, `search_movements` 19 ms en la página 1, la 20 y la 200, con etiqueta 12 ms, su resumen
+  17 ms; el resto por debajo de 20 ms.
+
+  Lo que dice:
+  1. **El Grupo es lento por competir por la CPU, no por una consulta mala.** Lanza 10–15 lecturas a la vez y la base,
+     con media CPU, las reparte: cada una pasa de 5–200 ms sola a 1,3–3 s juntas. Las 10 canceladas y repetidas al
+     entrar le hacen pagar ese trabajo dos veces. Primero la fase 1 (que no se repitan, y menos lecturas por pantalla);
+     en la fase 2, las cinco consultas de arriba, que son casi todo el trabajo del Grupo.
+  2. **Movimientos es lento por esperar en fila**: 13 lecturas de unos 115 ms una detrás de otra, sin ninguna pesada.
+     Leer en paralelo (fase 1) y el catálogo de 5 minutos (que no se vuelva a pedir) lo bajan a una o dos rondas.
+  3. **El `OFFSET` no es problema todavía**: la página 200 cuesta lo que la primera. La paginación por cursor baja de
+     prioridad dentro de la fase 2; `search_movements_count` sigue sobrando.
+  4. **Objetivos** (en este entorno): abrir el Grupo en frío en menos de 1 s y sin peticiones repetidas; una pestaña ya
+     vista, sin peticiones; la primera página de Movimientos en menos de 500 ms; cada página más en menos de 200 ms.

@@ -245,6 +245,10 @@ adb logcat -s System.out:I | grep --line-buffered sobreio.req
 En iOS salen en la consola de Xcode y en la web en la del navegador; se filtran por `sobreio.req`. `CANCEL` es una
 petición que la app dejó de esperar (la pantalla volvió a cargar o se cerró), no un fallo; `ERR`, una sin respuesta.
 
+Para medir como si la base fuera la del plan gratuito de Supabase (media CPU y una conexión móvil por medio) y para cronometrar
+las consultas una a una con los datos grandes de prueba (`tools/demo-seed.sh --big` en `Sobre-IO-DB`), `tools/perf/`; cómo se
+monta, en la fase 0 de `docs/plan-rendimiento.md`.
+
 ## Probar el registro en local
 
 Con la pila local de Supabase en marcha, todos los correos (códigos de confirmación y de recuperación) llegan a
