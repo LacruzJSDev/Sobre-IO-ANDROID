@@ -177,6 +177,30 @@ La app lee la conexión de `local.properties`, que no se sube a git. Después de
 
   y en `local.properties`, `SUPABASE_URL=http://127.0.0.1:54321` (después, volver a compilar).
 
+## Capturas para la web
+
+`tools/screenshots.sh` saca las capturas de las pantallas principales con `adb`, en móvil y tablet, español e inglés, claro y
+oscuro, contra la pila local de Supabase con los datos de demostración del hogar «Casa». Nunca se ven datos reales.
+
+1. En `Sobre-IO-DB`: `supabase start` y `tools/demo-seed.sh` (`--reset` para repetirlo con fechas de hoy).
+2. En `local.properties`, la conexión local (ver «Conectar con Supabase»): `SUPABASE_URL=http://127.0.0.1:54321` y la clave
+   publicable de `supabase status`. El script se niega a compilar si apunta al proyecto real. Si lo cambias, vuelve a dejarlo después.
+3. Una sola vez, `tools/screenshots.sh avds` crea dos emuladores desechables, `sobreio-shots-phone` (1080×2400) y
+   `sobreio-shots-tablet` (2560×1600), copiando la configuración de uno de los tuyos. El script solo usa esos dos y **borra sus datos**
+   cada vez; no toca tus emuladores ni un móvil conectado.
+4. `tools/screenshots.sh` compila e instala la APK de depuración, entra con el usuario de demostración (`DEMO_EMAIL`, `DEMO_PASSWORD`;
+   por defecto los de `Sobre-IO-DB`), fija reloj y barra de estado, cambia idioma (`cmd locale set-app-locales`) y tema
+   (`cmd uimode night`) y guarda en `build/screenshots/<idioma>/<dispositivo>-<tema>-<pantalla>.png` (`adb exec-out screencap -p`).
+
+Pantallas: `groups`, `group`, `group-scrolled`, `review`, `accounts`, `account-detail`, `envelopes`, `envelope-detail`, `movements`.
+Variables: `OUT`, `DEVICES` (`"phone tablet"`), `LANGS` (`"es en"`), `MODES` (`"light dark"`); `--no-build` reutiliza la APK. Para
+copiarlas a la web: `cp -R build/screenshots/es/. ../Sobre-IO-WEB/src/assets/screens/es/` (y `en`).
+
+Navegador (el diseño ancho de la web, sin script): `./gradlew :shared:wasmJsBrowserDevelopmentRun` (o servir la carpeta
+construida con `:shared:wasmJsBrowserDistribution`), abrir la URL que imprime en Chrome con una ventana de, por ejemplo, 1440×900,
+iniciar sesión con el usuario de demostración y capturar con las herramientas del navegador; el idioma es el del navegador y el
+tema el del sistema. El navegador habla con `http://127.0.0.1:54321`, así que `SUPABASE_URL` debe ser esa.
+
 ## Probar el registro en local
 
 Con la pila local de Supabase en marcha, todos los correos (códigos de confirmación y de recuperación) llegan a

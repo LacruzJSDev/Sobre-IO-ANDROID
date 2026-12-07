@@ -226,6 +226,7 @@ plus `movementform` (the new / edit movement form) and `legal` (the acceptance g
 ./gradlew :app:lintDebug                     # Android lint
 ./gradlew :app:checkIosVersion              # iOS version equals sobreio.version (gradle.properties)
 tools/release-notes.sh 1.0.0                 # notes of one version from CHANGELOG.md (or: unreleased)
+tools/screenshots.sh                          # website screenshots (phone/tablet, es/en, light/dark) against the local demo data; README, "Capturas para la web"
 ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64   # iOS compile check, no Xcode UI needed
 ./gradlew :shared:wasmJsBrowserDistribution  # web app in shared/build/dist/wasmJs/productionExecutable (serve it under /app/)
 ./gradlew kotlinWasmUpgradeYarnLock          # after adding or changing an npm package of the web build
