@@ -1,6 +1,6 @@
-# Every pull request and every push to main must build the Android app, pass the shared unit tests and lint, and keep
-# the iOS version equal to the Android one.
-# The job name "build" is the required status check that protects main.
+# Every pull request and every push to main must build the Android app, pass the shared unit tests and lint, keep
+# the iOS version equal to the Android one, and compile the shared code for iOS.
+# The job name "build" is the required status check that protects main; "ios" runs beside it on a macOS runner.
 name: CI
 
 on:
@@ -34,7 +34,7 @@ jobs:
 
       # No local.properties in CI: AppConfig falls back to the emulator URL and an empty key,
       # which is enough to build and run unit tests (they never reach Supabase).
-      # The iOS app is not built here: it needs a macOS runner and Xcode. Run the shared tests and the iOS build locally.
+      # The shared code for iOS is compiled by the "ios" job below.
       # checkIosVersion: iosApp/project.yml and Info.plist carry the same version as gradle.properties
       # compileKotlinWasmJs: the web app (plan 1.1, phase 6) must keep compiling with every change to the shared code
       - name: Build, unit tests, lint, version check and web compile
@@ -49,3 +49,29 @@ jobs:
             app/build/reports/
             shared/build/reports/
             shared/build/test-results/
+
+  # Kotlin/Native needs macOS: compiles the shared code for both iOS targets, so a change in commonMain that only breaks
+  # iOS (a JVM-only API, an actual missing in iosMain) fails here. The Xcode app itself is not built (it needs signing).
+  ios:
+    name: ios
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      # The Kotlin/Native toolchain and its dependencies (about 1 GB), downloaded once per Kotlin version
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+
+      - name: Compile the shared code for iOS
+        run: ./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 --console=plain

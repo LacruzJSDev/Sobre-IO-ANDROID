@@ -218,7 +218,9 @@ What every screen relies on. The screens themselves are described in `docs/featu
 ## Continuous integration
 
 - CI builds Android and compiles the web target (`:app:assembleDebug :shared:testAndroidHostTest :app:lintDebug
-  :shared:compileKotlinWasmJs`). The iOS app needs Xcode on a Mac.
+  :shared:compileKotlinWasmJs`, job `build`); the `ios` job, on a macOS runner, compiles the shared code for both iOS
+  targets (`:shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64`, Kotlin/Native toolchain cached in
+  `~/.konan`). The Xcode app itself is not built in CI: it needs signing.
 - `web-release.yml`: when a GitHub Release is published, builds the web app against the hosted Supabase (repository
   variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, optional `GOOGLE_WEB_CLIENT_ID`: public values, not secrets) and
   attaches `sobre-io-web-X.Y.Z.zip` to the Release. `Sobre-IO-WEB` puts it in `/app/` on its next deploy.
