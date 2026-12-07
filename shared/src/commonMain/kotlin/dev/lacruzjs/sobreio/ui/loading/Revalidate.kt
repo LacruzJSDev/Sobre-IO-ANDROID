@@ -18,6 +18,9 @@ import kotlinx.coroutines.withContext
  *    [onRefreshing] is true while it runs: the screen keeps what it shows and works, with the thin bar under its
  *    header. With nothing to show yet the screen's own first-load state (a skeleton) applies as well.
  *
+ * A read the screen can show without (decoration such as a list to pick from) goes through [orIfNotCached], so a value
+ * missing from memory does not hold back the rest: the pass paints without it and the database pass fills it.
+ *
  * A [read] that finds the cached answers inconsistent (an id missing from a stale list) calls [stopIfCachePass] before
  * reporting it, so the database decides instead of an old copy.
  *
@@ -44,4 +47,15 @@ suspend fun revalidate(onRefreshing: (Boolean) -> Unit, read: suspend () -> Unit
 /** In the cache-only pass, stops it (the database will answer instead); in the database pass, returns. */
 suspend fun stopIfCachePass() {
     if (currentCoroutineContext()[CacheOnlyPass] != null) throw NotCachedException()
+}
+
+/**
+ * Runs [read]; in the cache-only pass, a value that is not in memory yet gives [fallback] instead of ending the pass, and
+ * the database is asked afterwards as if it were stale. Outside that pass it is just [read].
+ */
+suspend fun <T> orIfNotCached(fallback: T, read: suspend () -> T): T = try {
+    read()
+} catch (_: NotCachedException) {
+    currentCoroutineContext()[CacheOnlyPass]?.sawStale = true
+    fallback
 }

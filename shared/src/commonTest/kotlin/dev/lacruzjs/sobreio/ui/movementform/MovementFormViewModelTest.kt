@@ -47,6 +47,7 @@ import dev.lacruzjs.sobreio.data.cache.CachedMovementFormRepository
 import dev.lacruzjs.sobreio.data.cache.CachedTagRepository
 import dev.lacruzjs.sobreio.data.cache.QueryCache
 import dev.lacruzjs.sobreio.data.repository.AccountRepository
+import dev.lacruzjs.sobreio.data.repository.TagRepository
 import dev.lacruzjs.sobreio.ui.format.formatMoneyInput
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
@@ -591,6 +592,36 @@ class MovementFormViewModelTest : MainDispatcherTest() {
         testDispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(formatMoneyInput(2_500), vm.state.value.amount)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun tagsAndGroupsMissingFromMemoryDoNotHoldBackTheForm() = runTest {
+        // The tabs leave group, today, accounts and envelopes; tags and the group list are read by few screens
+        CachedGroupRepository(groups, cache).getGroup("g1")
+        CachedCalendarRepository(calendar, cache).getToday("g1")
+        CachedAccountRepository(accounts, cache).getAccounts("g1")
+        CachedEnvelopeRepository(envelopes, cache).getEnvelopes("g1")
+        val gate = CompletableDeferred<Unit>()
+        val slowTags = object : TagRepository by tags {
+            override suspend fun getTags(groupId: String): Result<List<Tag>> {
+                gate.await()
+                return tags.getTags(groupId)
+            }
+        }
+        val vm = MovementFormViewModel(
+            "g1", null, null, null, null,
+            CachedMovementFormRepository(form, cache), CachedGroupRepository(groups, cache),
+            CachedAccountRepository(accounts, cache), CachedEnvelopeRepository(envelopes, cache),
+            CachedTagRepository(slowTags, cache), auth, last, commitments, summary, CachedCalendarRepository(calendar, cache),
+        )
+
+        assertFalse(vm.state.value.isLoading)
+        assertTrue(vm.state.value.tags.isEmpty())
+        gate.complete(Unit)
+        testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(tags.getTags("g1").getOrThrow(), vm.state.value.tags)
     }
 
     @Test

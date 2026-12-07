@@ -17,6 +17,11 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+### Mejoras
+
+- El formulario de un movimiento ya no espera a tus etiquetas ni a tus otros grupos la primera vez que lo abres:
+  se abre al momento y los añade en cuanto llegan (#72).
+
 ## [1.3.0] · 2026-12-07
 
 ### Novedades
