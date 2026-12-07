@@ -88,6 +88,15 @@ What every screen relies on. The screens themselves are described in `docs/featu
   bottom edge by `ScreenHeader(isRefreshing)` / `MovementsSearchHeader(isRefreshing)`, so it never moves the content; hidden
   for refreshes under 250 ms); a failed refresh keeps the content and reports `actionError`. The group shell shows the bar
   of the tab on screen. Spinners remain only inside buttons, "load more" rows and the bank import's file step.
+- Debug request log (2026-12-07, `data/debug/`, phase 0 of `docs/plan-rendimiento.md`): debug builds only (Android
+  `BuildConfig.DEBUG`, iOS `Platform.isDebugBinary`, the web on `localhost`; `initKoin(debugBuild)` binds `RequestLog`,
+  otherwise `RequestObserver.None`). `requestLogPlugin` on the Supabase HTTP client writes one line per request (duration,
+  status or `ERR` / `CANCEL`, `rpc x` / `GET table` / `auth x` / `function x`, size); `QueryCache` reports how it answered
+  each read (fresh, shared, painted stale, missing, fetched); `AppNavigation` and the group shell report the screen on top
+  while composing, before its ViewModel exists. After 1 s without activity, or when the screen changes, one summary line
+  gives that burst's cost: `── Group · Movements: 9 requests in 442 ms, 21.3 KB, slowest …, 1 cancelled; cache …`. Only
+  names are written, never ids, filters or answers. Every line starts with `[sobreio.req]` on stdout (logcat `System.out`,
+  the Xcode console, the browser console).
 - Every RPC that only reads is in `READ_ONLY_RPCS` (`data/cache/CacheInvalidation.kt`), among them the ones behind a balance
   on a day, an outlook until a day, the export and the pending match (`account_balance_at`, `envelope_balance_at`,
   `envelope_outlook`, `group_outlook`, `export_period`, `match_pending`): calling them invalidates nothing.

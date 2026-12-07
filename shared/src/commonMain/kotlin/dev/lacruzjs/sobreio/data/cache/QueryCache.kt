@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.data.cache
 
+import dev.lacruzjs.sobreio.data.debug.CacheEvent
+import dev.lacruzjs.sobreio.data.debug.RequestObserver
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,11 +31,13 @@ data class QueryKey(val name: String, val args: List<Any?>)
  * Inside a [CacheOnlyPass] (see `ui/loading/Revalidate.kt`) [get] never touches the network: it returns the stored
  * value whatever its age and notes when it was not fresh, or throws [NotCachedException] when there is none.
  *
- * Failures are never stored. Only memory: no offline mode (out of scope).
+ * Failures are never stored. Only memory: no offline mode (out of scope). Every answer is reported to [observer] (the
+ * debug request log; nothing in release builds).
  */
 class QueryCache(
     private val maxAge: Duration = DEFAULT_MAX_AGE,
     private val timeSource: TimeSource = TimeSource.Monotonic,
+    private val observer: RequestObserver = RequestObserver.None,
 ) {
     private class Entry(val value: Any?, val storedAt: TimeMark, val generation: Long)
 
@@ -53,14 +57,28 @@ class QueryCache(
     @Suppress("UNCHECKED_CAST")
     suspend fun <T> get(key: QueryKey, fetch: suspend () -> Result<T>): Result<T> {
         currentCoroutineContext()[CacheOnlyPass]?.let { pass ->
-            val (entry, fresh) = lock.withLock { entries[key]?.let { it to isFresh(it) } } ?: throw NotCachedException()
-            if (!fresh) pass.sawStale = true
+            val (entry, fresh) = lock.withLock { entries[key]?.let { it to isFresh(it) } } ?: run {
+                observer.cache(CacheEvent.Missing, key.name)
+                throw NotCachedException()
+            }
+            if (!fresh) {
+                pass.sawStale = true
+                observer.cache(CacheEvent.StalePainted, key.name)
+            } else {
+                observer.cache(CacheEvent.Fresh, key.name)
+            }
             return Result.success(entry.value as T)
         }
         val keyLock = lock.withLock { keyLocks.getOrPut(key) { Mutex() } }
+        // Busy: another read of the same key is asking the database, and this one will take its answer
+        val waited = keyLock.isLocked
         return keyLock.withLock {
             val cached = lock.withLock { entries[key]?.takeIf { isFresh(it) } }
-            if (cached != null) return@withLock Result.success(cached.value as T)
+            if (cached != null) {
+                observer.cache(if (waited) CacheEvent.Shared else CacheEvent.Fresh, key.name)
+                return@withLock Result.success(cached.value as T)
+            }
+            observer.cache(CacheEvent.Fetched, key.name)
             val startedAt = lock.withLock { generation }
             val result = fetch()
             result.onSuccess { value ->
