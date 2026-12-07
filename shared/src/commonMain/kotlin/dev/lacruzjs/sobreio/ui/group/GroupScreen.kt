@@ -67,7 +67,10 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
+import androidx.compose.runtime.remember
 import org.koin.compose.viewmodel.koinViewModel
+import dev.lacruzjs.sobreio.data.debug.RequestObserver
 import org.koin.core.parameter.parametersOf
 
 @Composable
@@ -94,6 +97,9 @@ fun GroupRoute(
     val summaryState by summaryViewModel.state.collectAsStateWithLifecycle()
     // Saved as the enum's position: it is the one thing the platform savers are sure to handle
     var selectedIndex by rememberSaveable { mutableStateOf(GroupTab.Group.ordinal) }
+    // Debug request log: each tab's requests under its own name (reported while composing, as AppNavigation does)
+    val requestObserver: RequestObserver = koinInject()
+    remember(selectedIndex) { requestObserver.screen("Group · ${GroupTab.entries[selectedIndex].name}") }
     // Every tab change goes through here: a detail open beside the list belongs to the tab being left, so it closes
     fun selectTab(tab: GroupTab) {
         if (tab.ordinal == selectedIndex) return

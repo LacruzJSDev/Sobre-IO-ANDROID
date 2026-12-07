@@ -232,6 +232,19 @@ iniciar sesión con el usuario de demostración y capturar con las herramientas 
 tema el del sistema. El navegador habla con `SUPABASE_URL_IOS` (ver «Abrir y ejecutar en el navegador»), que debe ser
 `http://127.0.0.1:54321`.
 
+## Ver las peticiones a la base de datos
+
+Las compilaciones de depuración (y la web servida en `localhost`) escriben en la consola una línea por cada petición a
+Supabase y un resumen por pantalla: cuántas peticiones, cuánto tardaron, cuánto pesaron y qué contestó la caché. Sirve para
+medir una pantalla antes y después de un cambio (`docs/plan-rendimiento.md`). Las de publicación no escriben nada.
+
+```bash
+adb logcat -s System.out:I | grep --line-buffered sobreio.req
+```
+
+En iOS salen en la consola de Xcode y en la web en la del navegador; se filtran por `sobreio.req`. `CANCEL` es una
+petición que la app dejó de esperar (la pantalla volvió a cargar o se cerró), no un fallo; `ERR`, una sin respuesta.
+
 ## Probar el registro en local
 
 Con la pila local de Supabase en marcha, todos los correos (códigos de confirmación y de recuperación) llegan a

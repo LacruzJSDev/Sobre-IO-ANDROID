@@ -6,6 +6,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.runtime.Composable
+import dev.lacruzjs.sobreio.data.debug.RequestObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,6 +63,12 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
     // Only the first value matters: the saved back stack wins on later compositions and after recreation
     val initial = remember(userId) { initialBackStack(lastGroupStore.get(userId)) }
     val backStack = rememberNavBackStack(NavSavedStateConfiguration, *initial.toTypedArray())
+
+    // Debug request log: the screen on top names the requests that follow (the group shell adds its tab). Reported while
+    // composing, before the screen's ViewModel exists, so its first reads are already under its name.
+    val requestObserver: RequestObserver = koinInject()
+    val top = backStack.lastOrNull()
+    remember(top) { if (top != null) requestObserver.screen(top::class.simpleName ?: "?") }
 
     // The time zone chosen in the picker, waiting for the group form below it to take it. Held here, above both
     // entries, because the form's ViewModel stays alive underneath the picker: the form applies it once and clears it.

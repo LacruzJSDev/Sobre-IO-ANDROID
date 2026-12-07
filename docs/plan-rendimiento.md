@@ -148,4 +148,8 @@ terminar la fase 0.
 
 ## Estado
 
-- Plan escrito el 2026-12-07; nada empezado.
+- Plan escrito el 2026-12-07.
+- Fase 0.3 hecha (2026-12-07): registro de peticiones en debug (`data/debug/`, «Data loading» en `docs/architecture.md`,
+  cómo leerlo en el README). Primera lectura con los datos de demostración, en local: la pestaña Grupo en frío hace unas
+  22 peticiones en ~450 ms, Movimientos 9 en ~440 ms (con `search_movements_count` aparte del resumen), Sobres 6; varias
+  pantallas cancelan y repiten peticiones porque una carga sustituye a otra aún en curso (entra en la fase 1).
