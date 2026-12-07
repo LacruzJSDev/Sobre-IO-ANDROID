@@ -1,0 +1,151 @@
+# Plan de rendimiento: que la app aguante años de movimientos
+
+Revisión del 2026-12-07 sobre `main` (v1.3.0 y #76). El MVP está completo; este plan no añade funciones: hace que la app
+cargue antes, pida menos a la base de datos y siga igual de rápida con miles de movimientos. Cada fase es uno o varios PRs
+pequeños, y nada se optimiza sin medirlo antes y después.
+
+## Lo que hay hoy (con su evidencia)
+
+**Lo que ya está bien:**
+
+- Las listas que crecen ya se paginan al hacer scroll: Movimientos (50 por página, pide la siguiente cerca del final), los
+  movimientos del detalle de cuenta, los movimientos entre sobres y las fechas de un compromiso. Las demás (cuentas,
+  sobres, etiquetas, compromisos, miembros) tienen decenas de filas por naturaleza.
+- `QueryCache` pinta al momento lo que ya se leyó (dos pasadas: caché y luego base de datos) y agrupa dos lecturas iguales
+  en una sola petición.
+- Los detalles de cuenta y de sobre, el Grupo, Cuentas y el formulario de movimiento leen en paralelo (`async`).
+
+**Lo que no escala o hace esperar de más:**
+
+1. **Toda escritura invalida toda la caché** (`cacheEffectOf`: cualquier petición que no sea de lectura) y cada aviso de
+   tiempo real también (`invalidateAll`). Después de apuntar un gasto, todas las pantallas vuelven a pedirlo todo, también
+   lo que no ha cambiado: etiquetas, miembros, nombres de cuentas y sobres, calendario.
+2. **Las pantallas grandes hacen unas 15 peticiones**: el detalle de cuenta, el Grupo y el detalle de sobre leen 14 o 15
+   cosas distintas cada una. Van en paralelo, pero son 15 idas y vueltas que se repiten tras cada invalidación.
+3. **Algunas pantallas leen en serie.** Movimientos espera a grupo, cuentas, sobres, miembros, etiquetas y calendario, uno
+   detrás de otro, antes de pedir la primera página: seis idas y vueltas antes de ver una fila. Sobres, el detalle de
+   compromiso, los compromisos de una cuenta, Etiquetas y los ajustes del grupo tampoco usan `async`.
+4. **Nada se precarga.** Las etiquetas, los miembros y el calendario se piden en cada pantalla que los usa; caducan a los
+   30 s como las cifras, aunque casi nunca cambian.
+5. **La paginación de la base de datos es por `OFFSET`.** `search_movements` llama a `private.movements_filtered`
+   (SQL con `SET search_path`, que impide que Postgres la integre en la consulta): cada página calcula y ordena el conjunto
+   filtrado entero y luego salta las filas anteriores. La página 20 cuesta lo que las 20 juntas.
+6. **Cada filtro recorre el conjunto tres veces**: la página, `search_movements_count` y `search_movements_summary`, que
+   ya devuelve el mismo `count(*)`.
+7. **Los saldos se calculan desde el principio.** `account_balances`, `envelope_balances` y `*_balance_at` suman todo el
+   histórico en cada lectura; el Grupo y Sobres lo hacen por cada sobre (`CROSS JOIN LATERAL envelope_balance_at`). Con
+   unos cientos de movimientos no se nota; con años de datos, crece con cada uno.
+8. **No medimos.** No hay registro de cuántas peticiones hace una pantalla ni de cuánto tardan, ni datos de prueba grandes
+   con los que mirar los planes de las consultas.
+
+## Lo que NO entra (y por qué)
+
+- **Modo sin conexión o caché en disco:** fuera de alcance desde el principio; la caché en memoria basta para pintar al
+  momento.
+- **Partir más las pantallas por partirlas:** los ficheros ya están por debajo de 400 líneas (fase 6 del plan 1.0). Partir
+  ayuda a leer el código, no a cargar antes. Lo que sí ayuda es que una sección que no se ve no lea nada hasta mostrarse
+  (fase 3).
+- **Cambiar cómo se calculan los saldos sin una medición que lo pida:** es el cambio más delicado de la base de datos (las
+  cifras son la razón de ser de la app). Solo entra si la fase 0 muestra que hace falta.
+
+## Fase 0 · Medir (S, primero)
+
+1. **Datos grandes de prueba** en `Sobre-IO-DB`: `tools/demo-seed.sh --big` con 2 años de un hogar muy activo
+   (4 cuentas, 20 sobres, 60 etiquetas, compromisos y unos 15.000 movimientos, muchos con etiquetas). Nunca en el
+   proyecto real.
+2. **Dos entornos de medida**, porque los números de un Mac no son los del servidor:
+   - **Local, tal cual**: la pila de Supabase del Mac, para comparar antes y después de cada cambio.
+   - **Local, como el plan gratuito de Supabase**: el contenedor de Postgres limitado a la instancia más pequeña del plan
+     gratuito (CPU compartida y poca memoria: `docker update --cpus … --memory …` sobre `supabase_db_*`, con los valores
+     que el panel de Supabase muestre para esa instancia al empezar) y la red del emulador con el retardo de una conexión
+     móvil al servidor (`adb emu network delay` / `speed`). Es el entorno que fija los objetivos.
+   - Si los dos locales no bastan, un segundo proyecto gratuito de Supabase solo para medir, con los datos de prueba;
+     nunca el proyecto real.
+3. **Registro de peticiones en debug**: el plugin del cliente HTTP que ya ve cada petición (`cacheInvalidationPlugin`)
+   anota método, RPC o tabla, duración, tamaño y si la caché la sirvió. Un resumen por pantalla en el log de debug.
+4. **Planes de las consultas**: `EXPLAIN ANALYZE` de `search_movements` (página 1 y página 20, con y sin etiqueta),
+   `search_movements_summary`, `envelopes_summary`, `account_forecast` y los saldos, con los datos grandes, en los dos
+   entornos locales. En el proyecto alojado, `pg_stat_statements` para ver las más lentas de verdad.
+5. **Objetivos que se apuntan aquí**, medidos en el entorno «como el plan gratuito»: abrir una pestaña ya visitada sin
+   ninguna petición; abrirla en frío con una sola ronda de peticiones en paralelo; una página de movimientos por debajo de
+   100 ms en la base de datos con los datos de 2 años.
+
+## Fase 1 · Menos idas y vueltas (M, app)
+
+1. **Todas las lecturas de una pantalla en paralelo**, como ya hacen las pantallas grandes. Movimientos pide la primera
+   página a la vez que los nombres. Lo mismo en Sobres, el detalle de compromiso, los compromisos de una cuenta, Etiquetas
+   y los ajustes del grupo.
+2. **Precargar el catálogo del grupo al abrirlo**: `GroupViewModel` pide cuentas, sobres, etiquetas, miembros y el
+   contexto de fechas a la `QueryCache` en cuanto se abre el grupo, sin esperar a ninguna pantalla. Así el formulario,
+   los filtros y las listas abren siempre desde memoria.
+3. **Invalidar por ámbito en lugar de todo**: `cacheEffectOf` pasa a devolver qué ámbitos cambian (movimientos y saldos,
+   catálogo, compromisos, ajustes) según la RPC o la tabla escrita, y cada clave de la caché declara su ámbito. Un gasto
+   nuevo deja intactos etiquetas, miembros y calendario. Si una escritura no está en el mapa, se invalida todo, como hoy,
+   para no mostrar nunca datos viejos por olvido.
+4. **Caducidad por ámbito**: el catálogo dura 5 min porque sus cambios llegan por la invalidación y el
+   tiempo real; las cifras siguen en 30 s.
+5. **Tiempo real con ámbito**: el aviso de la base de datos (D-55) dice qué tabla cambió, y la app invalida solo ese ámbito
+   (necesita un PR pequeño en `Sobre-IO-DB`).
+
+## Fase 2 · Una base de datos que escala (M, `Sobre-IO-DB` + app)
+
+1. **Paginación por cursor**: `search_movements` recibe la última fila vista (`date`, `created_at`, `id`) en lugar de
+   `p_offset` y filtra `WHERE (date, created_at, id) < cursor`. Cada página cuesta lo mismo, sea la primera o la
+   centésima, y una fila borrada o nueva no descoloca las páginas siguientes. La app guarda el cursor en vez de `fetched`.
+2. **Que Postgres pueda integrar `movements_filtered`** (quitar `SET search_path` o fijarlo de otra forma) o escribir la
+   consulta de la página directamente, para que el `LIMIT` y el orden usen los índices (`idx_transactions_group_date` y
+   compañía). Lo confirma el `EXPLAIN` de la fase 0.
+3. **Una pasada menos por filtro**: la app toma el total de `search_movements_summary` y deja de llamar a
+   `search_movements_count`.
+4. **Índices que digan los planes**: por ejemplo, `(group_id, date DESC, created_at DESC, id)` para la página, y `pg_trgm`
+   sobre `notes` si la búsqueda por texto es lenta.
+5. **Saldos (solo si la medición lo pide, L)**: guardar el saldo de cada cuenta y sobre al cierre de cada periodo y sumar solo
+   desde ahí. Con tests que comparen, para todos los datos de prueba, el saldo nuevo con el calculado desde cero.
+
+## Fase 3 · Pantallas grandes más ligeras (M, app, después de medir)
+
+1. **Leer al mostrar**: lo que no se ve al abrir (la gráfica ampliada, una sección plegada, el informe) se pide cuando
+   aparece, no al abrir la pantalla.
+2. **Una RPC por pantalla, solo donde la medición lo justifique**: el detalle de cuenta o el Grupo podrían pedir una sola
+   respuesta con todo lo que pintan. Una ida y vuelta en lugar de 15 a cambio de una función más en la base de datos;
+   se decide con los números de la fase 0 (con HTTP/2, 15 peticiones en paralelo pueden bastar).
+
+## Fase 4 · Arranque y fluidez (S–M)
+
+1. **Baseline Profiles en Android** (módulo `:baselineprofile` con Macrobenchmark): el arranque en frío y el primer scroll
+   van compilados de antemano. Suele ser la mejora más barata para el arranque.
+2. **Informes de estabilidad del compilador de Compose**: buscar estados inestables que recomponen listas enteras, y
+   `contentType` en las `LazyColumn` con filas de varios tipos (cabecera del día, fila, tarjeta de totales).
+3. **Web**: medir la primera carga (unos 19 MB de wasm, 6 MB comprimidos) y la de una visita con el service worker; ver si
+   se puede repartir el código o precargar el wasm desde el HTML.
+
+## Fase 5 · Que no vuelva a pasar (S, repartida)
+
+1. **Tests que cuentan peticiones**: los fakes ya cuentan llamadas. Por ejemplo, «abrir Movimientos con la caché caliente
+   no pide nada» o «un gasto nuevo no vuelve a pedir las etiquetas».
+2. **Reglas en `AGENTS.md`**: lecturas de una pantalla en paralelo, el catálogo del grupo se lee de la precarga, ninguna
+   lista nueva pagina por `OFFSET`, una lectura nueva declara su ámbito de caché.
+
+## Orden y paralelismo
+
+```
+Fase 0 (medir) ──┬─> Fase 1 (app: paralelo, precarga, invalidación por ámbito) ──┐
+                 ├─> Fase 2 (BD: cursor, una pasada menos, índices) ────────────┼─> Fase 5 (tests y reglas)
+                 └─> Fase 3 (pantallas grandes, según los números) ──────────────┘
+Fase 4 (Baseline Profiles, Compose, web) ── independiente
+```
+
+Las fases 1.1 (lecturas en paralelo) y 2.3 (sin `search_movements_count`) son pequeñas y seguras: pueden ir antes de
+terminar la fase 0.
+
+## Decisiones (2026-12-07)
+
+1. **Datos de prueba:** 2 años de un hogar muy activo (unos 15.000 movimientos).
+2. **Caducidad del catálogo** (cuentas, sobres, etiquetas, miembros, calendario): 5 min.
+3. **Saldos guardados por periodo** (fase 2.5): solo si la medición lo pide.
+4. **Dónde se mide:** en local tal cual y en local limitado como el plan gratuito de Supabase (CPU, memoria y retardo de
+   red); los objetivos valen para este segundo.
+
+## Estado
+
+- Plan escrito el 2026-12-07; nada empezado.
