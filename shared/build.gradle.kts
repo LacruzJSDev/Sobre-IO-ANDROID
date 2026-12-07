@@ -166,3 +166,10 @@ compose.resources {
     publicResClass = false
     generateResClass = always
 }
+
+// The service worker names its cache after the release, so a new release drops the previous one (see "Web" in docs/architecture.md)
+tasks.named<ProcessResources>("wasmJsProcessResources") {
+    val version = providers.gradleProperty("sobreio.version")
+    inputs.property("sobreioVersion", version)
+    filesMatching("sw.js") { filter { line -> line.replace("__VERSION__", version.get()) } }
+}

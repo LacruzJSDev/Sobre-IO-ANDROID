@@ -239,4 +239,15 @@ What every screen relies on. The screens themselves are described in `docs/featu
   tail-call into its wasm and the JIT hands them NaN floats. `shared/webpack.config.d/skiko-no-tail-call.js` rewrites
   each wrapper of `skiko.mjs` so the call sits in a `try` (not a tail call) and fails the build when no wrapper is found
   or one survives minification. Remove it once Safari ships the WebKit fix (Safari Technology Preview 255 has it).
+- Installable (PWA): `index.html` links `manifest.webmanifest` (scope and `start_url` `/app/`, `standalone`, paper `#ffffff`),
+  the PNG icons in `icons/` (192 and 512, maskable variants with the icon at 80%, `apple-touch-icon` 180; regenerated from the
+  brand SVG by `tools/web-icons.sh`) and the iOS meta tags. `pwa.js` (a same-origin file: the CSP of `/app/` allows only the
+  hash of the WasmGC check inline) registers `sw.js` and keeps the `beforeinstallprompt` event in `window.sobreioPwa`.
+  `sw.js` never touches other origins (Supabase) or non-GET requests; the shell is network first (a release shows up at
+  once, the cache only answers offline) and `.wasm` files, named by content, are cache first. Its cache is named
+  `sobreio-<sobreio.version>` (the token is replaced in `wasmJsProcessResources`), so a release deletes the old cache.
+  `InstallAppNotice` (`ui/install`, shown under the Groups header) is the in-app offer: `expect fun rememberInstallApp()`
+  is null on Android and iOS; in the browser it is `Native` (Chrome and Edge, calls the kept prompt) or `IosInstructions`
+  (Share, Add to Home Screen, since Safari has no API), never when running `standalone` and not after the user dismissed it
+  (`localStorage` key `sobreio.install.dismissed`).
 - The bundle is two `.wasm` files (Skia and the app, about 19 MB, 6 MB compressed) and about 1.3 MB of JS.

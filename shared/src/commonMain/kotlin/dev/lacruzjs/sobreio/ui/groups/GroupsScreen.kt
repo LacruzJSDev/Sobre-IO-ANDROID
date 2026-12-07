@@ -35,6 +35,7 @@ import dev.lacruzjs.sobreio.ui.components.EmptyState
 import dev.lacruzjs.sobreio.ui.components.ScreenHeader
 import dev.lacruzjs.sobreio.ui.components.UndoSnackbarHost
 import dev.lacruzjs.sobreio.ui.error.messageRes
+import dev.lacruzjs.sobreio.ui.install.InstallAppNotice
 import dev.lacruzjs.sobreio.ui.theme.SobreioTheme
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
@@ -91,6 +92,7 @@ fun GroupsScreen(
                     )
                 },
             )
+            InstallAppNotice()
             // The list is the only part that scrolls
             Box(
                 modifier = Modifier

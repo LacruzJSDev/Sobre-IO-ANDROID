@@ -196,6 +196,8 @@ Pantallas: `groups`, `group`, `group-scrolled`, `review`, `accounts`, `account-d
 Variables: `OUT`, `DEVICES` (`"phone tablet"`), `LANGS` (`"es en"`), `MODES` (`"light dark"`); `--no-build` reutiliza la APK. Para
 copiarlas a la web: `cp -R build/screenshots/es/. ../Sobre-IO-WEB/src/assets/screens/es/` (y `en`).
 
+La web es instalable (manifiesto, iconos y service worker en `shared/src/wasmJsMain/resources`); los iconos PNG se regeneran con `tools/web-icons.sh`.
+
 Navegador (el diseño ancho de la web, sin script): `./gradlew :shared:wasmJsBrowserDevelopmentRun` (o servir la carpeta
 construida con `:shared:wasmJsBrowserDistribution`), abrir la URL que imprime en Chrome con una ventana de, por ejemplo, 1440×900,
 iniciar sesión con el usuario de demostración y capturar con las herramientas del navegador; el idioma es el del navegador y el

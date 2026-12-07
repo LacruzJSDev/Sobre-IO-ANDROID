@@ -1036,4 +1036,10 @@
     <string name="profile_download_data_note">Un archivo JSON con tu perfil y todo lo de tus grupos, para guardarlo o llevarlo a otro sitio.</string>
     <string name="profile_data_file_name">sobre-io-datos-%1$s.json</string>
     <string name="error_fz025_legal_version">Hay una versión más reciente de estos documentos. Léela y acéptala para seguir.</string>
+    <string name="install_title">Instala Sobre-IO</string>
+    <string name="install_body">Añádela a tu pantalla de inicio para abrirla como cualquier otra app, a pantalla completa y con su propio icono.</string>
+    <string name="install_action">Instalar la app</string>
+    <string name="install_not_now">Ahora no</string>
+    <string name="install_ios_body">En Safari, toca el botón Compartir y después «Añadir a la pantalla de inicio» para abrir Sobre-IO como cualquier otra app.</string>
+    <string name="install_ios_got_it">Entendido</string>
 </resources>
