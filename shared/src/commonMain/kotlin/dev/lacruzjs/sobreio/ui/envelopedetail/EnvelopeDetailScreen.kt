@@ -251,6 +251,7 @@ private fun PeriodSection(period: EnvelopePeriod, currencyCode: String) {
     StatCard(
         title = stringResource(Res.string.envelope_detail_section_period),
         info = listOf(Res.string.info_envelope_period_1, Res.string.info_envelope_period_2),
+        infoHelpAnchor = "periodos",
         currencyCode = currencyCode,
         rows = listOf(
             StatRow(stringResource(Res.string.envelope_detail_brought), period.openingCents, MoneyRole.Balance),

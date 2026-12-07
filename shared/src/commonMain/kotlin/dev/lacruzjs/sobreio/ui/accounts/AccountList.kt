@@ -226,6 +226,7 @@ private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Uni
                     text = stringResource(Res.string.accounts_total),
                     infoTitle = stringResource(Res.string.accounts_total),
                     paragraphs = listOf(Res.string.info_accounts_total_1, Res.string.info_accounts_total_2),
+                    helpAnchor = "cuentas-y-sobres",
                     modifier = Modifier.weight(1f),
                 )
                 if (showChart) {

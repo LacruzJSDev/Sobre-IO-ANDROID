@@ -10,6 +10,7 @@ import dev.lacruzjs.sobreio.data.repository.EnvelopeRepository
 import dev.lacruzjs.sobreio.data.repository.EnvelopeTransferRepository
 import dev.lacruzjs.sobreio.data.repository.GroupRepository
 import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
+import dev.lacruzjs.sobreio.data.repository.AppLinksRepository
 import dev.lacruzjs.sobreio.data.repository.LegalRepository
 import dev.lacruzjs.sobreio.data.repository.MemberRepository
 import dev.lacruzjs.sobreio.data.repository.MovementFormRepository
@@ -184,4 +185,9 @@ class CachedCalendarRepository(private val remote: CalendarRepository, private v
 class CachedLegalRepository(private val remote: LegalRepository, private val cache: QueryCache) : LegalRepository by remote {
     override suspend fun getDocumentsInForce() = cache.get("legal.inForce") { remote.getDocumentsInForce() }
     override suspend fun getStatus() = cache.get("legal.status") { remote.getStatus() }
+}
+
+/** The website addresses; they only change with a migration, so the cache (cleared on sign-in) is plenty (D-60). */
+class CachedAppLinksRepository(private val remote: AppLinksRepository, private val cache: QueryCache) : AppLinksRepository by remote {
+    override suspend fun getFaq() = cache.get("appLinks.faq") { remote.getFaq() }
 }

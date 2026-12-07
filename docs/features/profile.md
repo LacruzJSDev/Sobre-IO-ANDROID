@@ -6,7 +6,11 @@ The user's name, the accessibility switch, the terms and privacy and "Download m
 
 - Profile: the name is a field with a Save button (not blank, at most 100); `AuthRepository.updateDisplayName` updates
   `profiles.display_name` (what other members see) and the session's `name` metadata (what the app shows), and the
-  screen shows the saved name at once. The email is read-only. After the accessibility section, "Privacy and your data": the two legal documents and
+  screen shows the saved name at once. The email is read-only. After the accessibility section, "Help" (only when the help address is known): one tile, "Frequently asked questions", that
+  opens the FAQ page of the website in the language of the configuration (`ProfileEvent.OpenDocument`, the Route opens it).
+  The address is not in the screen's state: `ProfileRoute` reads it from `LocalHelpLinks` (see "Help texts" in
+  [architecture](../architecture.md)) and passes `faqUrl` to the screen, so without a published link the section is absent.
+  Then "Privacy and your data": the two legal documents and
   "Download my data" (see [legal](legal.md)). At the very bottom a `DestructiveButton` "Delete account"
   pushes `DeleteAccount` (the column scrolls), and under it, centred and muted, "Version X.Y.Z": `ProfileRoute` passes
   `AppConfig.APP_VERSION` (generated from `sobreio.version` in `gradle.properties`, the same value as the Android

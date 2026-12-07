@@ -15,6 +15,10 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.intl.Locale
 import dev.lacruzjs.sobreio.domain.model.LegalDocumentStatus
 import dev.lacruzjs.sobreio.generated.resources.legal_privacy
+import dev.lacruzjs.sobreio.generated.resources.profile_faq
+import dev.lacruzjs.sobreio.generated.resources.profile_faq_note
+import dev.lacruzjs.sobreio.generated.resources.profile_help_section
+import dev.lacruzjs.sobreio.ui.help.LocalHelpLinks
 import dev.lacruzjs.sobreio.generated.resources.legal_terms
 import dev.lacruzjs.sobreio.generated.resources.profile_data_file_name
 import dev.lacruzjs.sobreio.generated.resources.profile_download_data
@@ -81,6 +85,7 @@ fun ProfileRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val uriHandler = LocalUriHandler.current
+    val languageTag = Locale.current.toLanguageTag()
     val saveFile = rememberTextFileSaver(mimeType = "application/json") { result ->
         viewModel.onEvent(ProfileEvent.DataFileHandled(result))
     }
@@ -92,7 +97,8 @@ fun ProfileRoute(
     ProfileScreen(
         state = state,
         appVersion = AppConfig.APP_VERSION,
-        languageTag = Locale.current.toLanguageTag(),
+        languageTag = languageTag,
+        faqUrl = LocalHelpLinks.current.faqUrl(languageTag),
         onEvent = { event ->
             when (event) {
                 ProfileEvent.BackClicked -> onBack()
@@ -113,6 +119,8 @@ fun ProfileScreen(
     /** The installed version (sobreio.version), so a reported problem can be tied to a release. */
     appVersion: String = "",
     languageTag: String = "en",
+    /** The help page in the app's language (D-60); null while unknown, and then the Help section is hidden. */
+    faqUrl: String? = null,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.contentMaxWidth(ContentWidth.Form)) {
@@ -171,6 +179,14 @@ fun ProfileScreen(
                             checked = state.colorBlindSafe,
                             onCheckedChange = { onEvent(ProfileEvent.ColorBlindSafeChanged(it)) },
                         )
+                    }
+                }
+                if (faqUrl != null) {
+                    FormSection(title = stringResource(Res.string.profile_help_section)) {
+                        LegalDocumentTile(
+                            label = stringResource(Res.string.profile_faq),
+                            note = stringResource(Res.string.profile_faq_note),
+                        ) { onEvent(ProfileEvent.OpenDocument(faqUrl)) }
                     }
                 }
                 FormSection(title = stringResource(Res.string.profile_privacy_section)) {

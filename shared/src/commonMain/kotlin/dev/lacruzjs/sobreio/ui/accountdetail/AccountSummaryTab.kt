@@ -193,6 +193,7 @@ private fun ForecastSection(
     StatCard(
         title = stringResource(Res.string.detail_section_forecast),
         info = listOf(Res.string.info_forecast_1, Res.string.info_forecast_2),
+        infoHelpAnchor = "recibos-y-compromisos",
         currencyCode = state.currencyCode,
         rows = listOf(
             StatRow(stringResource(Res.string.forecast_scheduled_in), scheduledIn, MoneyRole.Flow),

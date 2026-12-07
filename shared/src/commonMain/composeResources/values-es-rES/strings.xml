@@ -1026,6 +1026,10 @@
     <string name="legal_accept_label">Los he leído y los acepto</string>
     <string name="legal_gate_sign_out_note">Si no los aceptas, cierra la sesión. Para borrar tu cuenta sin aceptarlos, escribe al contacto de la política de privacidad.</string>
     <string name="sign_up_legal_notice">Para usar Sobre-IO aceptarás sus términos de uso y su política de privacidad:</string>
+    <string name="profile_help_section">Ayuda</string>
+    <string name="profile_faq">Preguntas frecuentes</string>
+    <string name="profile_faq_note">Respuestas sobre sobres, periodos, importar y más, en nuestra web</string>
+    <string name="info_more_in_help">Más en la ayuda</string>
     <string name="profile_privacy_section">Privacidad y tus datos</string>
     <string name="profile_legal_accepted_on">Aceptados el %1$s</string>
     <string name="profile_download_data">Descargar mis datos</string>

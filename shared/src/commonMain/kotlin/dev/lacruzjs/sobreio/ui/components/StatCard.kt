@@ -43,6 +43,8 @@ fun StatCard(
     warning: String? = null,
     /** Paragraphs of the ⓘ next to [title] that explains the card; none, no ⓘ. */
     info: List<StringResource> = emptyList(),
+    /** The help question the ⓘ links to (see [InfoButton]). */
+    infoHelpAnchor: String? = null,
 ) {
     Column(
         modifier = modifier
@@ -55,7 +57,7 @@ fun StatCard(
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(text = title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (info.isNotEmpty()) InfoButton(title = title, paragraphs = info)
+                if (info.isNotEmpty()) InfoButton(title = title, paragraphs = info, helpAnchor = infoHelpAnchor)
             }
         }
         rows.forEachIndexed { index, row ->

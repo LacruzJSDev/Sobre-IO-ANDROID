@@ -203,6 +203,17 @@ What every screen relies on. The screens themselves are described in `docs/featu
   `FlatBottomSheet` with string-resource paragraphs; `HeroLabelWithInfo` puts one after a hero label in the card's colours, and
   `StatCard(info = …)` after its title. Used for really free today, free to distribute, total in accounts, the account forecast,
   an envelope's "This period" and "Really free" (`info_*` strings).
+- Help link (D-60): the app holds no website address. `AppLinksRepository.getFaq()` reads the `app_links` row `faq`
+  (`url_es`, `url_en`; `SupabaseAppLinksRepository`, cached by `CachedAppLinksRepository`; it is a table read, so it needs no
+  `READ_ONLY_RPCS` entry) and `HelpLinksProvider` (installed in `NavigationWrapper` around `AppNavigation`, so only with a session;
+  `HelpLinksViewModel`, keyed by user) offers it through `LocalHelpLinks`. `HelpLinks.faqUrl(languageTag, anchor)` picks the
+  language (Spanish for any Spanish locale) and appends `#anchor`; a failed read or a database without the table leaves it
+  null and every help entry hides. `InfoButton(helpAnchor = …)`, `HeroLabelWithInfo(helpAnchor = …)` and
+  `StatCard(infoHelpAnchor = …)` add a "More in the help" button to the sheet when the link is known. The anchors are the
+  slugs of the questions in `Sobre-IO-WEB` (`src/content/faq/`, the same in both languages, never renamed) and are wired only
+  where the question is about that figure: really free today `libre-de-verdad`, free to distribute `sin-asignar`, total in accounts
+  `cuentas-y-sobres`, account forecast `recibos-y-compromisos`, envelope period `periodos`; the envelope's "Really free" has no
+  matching question and no link. Profile has the "Frequently asked questions" tile ([profile](features/profile.md)).
 
 ## Continuous integration
 
