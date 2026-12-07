@@ -22,6 +22,11 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 - El formulario de un movimiento ya no espera a tus etiquetas ni a tus otros grupos la primera vez que lo abres:
   se abre al momento y los añade en cuanto llegan (#72).
 
+### Arreglos
+
+- En Android, la copia de seguridad y el paso a un móvil nuevo ya no se llevan tu sesión: la app nueva te pide entrar
+  otra vez en lugar de compartir la sesión con el móvil antiguo (#75).
+
 ## [1.3.0] · 2026-12-07
 
 ### Novedades

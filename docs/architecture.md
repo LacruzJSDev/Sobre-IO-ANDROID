@@ -63,6 +63,11 @@ What every screen relies on. The screens themselves are described in `docs/featu
 - Debug builds of the Android app allow cleartext HTTP only to `10.0.2.2`, `localhost` and `127.0.0.1`
   (`app/src/debug/res/xml/network_security_config.xml`); release builds are HTTPS only. The iOS app allows local
   networking (`NSAllowsLocalNetworking`).
+- Android backup: the default SharedPreferences file (`dev.lacruzjs.sobreio_preferences.xml`) holds the Supabase session
+  next to our own stores (supabase-kt and multiplatform-settings both use `Settings()`), so `data_extraction_rules.xml`
+  (cloud backup and device transfer) and `backup_rules.xml` (Android 11 and older) leave it out: a restored or
+  transferred app starts signed out instead of sharing a refresh token that Supabase rotates. A new store that should
+  survive a restore needs its own `Settings` file.
 
 ## Data loading
 
