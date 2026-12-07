@@ -56,9 +56,9 @@ Desde la terminal:
     ./gradlew :shared:testAndroidHostTest  # pruebas unitarias
     ./gradlew :app:lintDebug               # lint de Android
 
-En GitHub, cada pull request compila la app Android y la web, pasa las pruebas y el lint de forma automática (iOS no se
-compila en la integración continua: necesita un runner de macOS con Xcode); `main` no acepta cambios
-si esa comprobación falla. Las versiones entregadas se publican como *releases* con la APK adjunta (ver «Versiones»).
+En GitHub, cada pull request compila la app Android y la web, pasa las pruebas y el lint de forma automática, y en un
+runner de macOS compila el código compartido para iOS (el proyecto de Xcode no se compila: necesita firma); `main` no
+acepta cambios si esa comprobación falla. Las versiones entregadas se publican como *releases* con la APK adjunta (ver «Versiones»).
 
 Para instalarla en el móvil de pruebas sin Android Studio basta con copiar la APK y abrirla (hay que permitir
 instalar aplicaciones de origen desconocido).
