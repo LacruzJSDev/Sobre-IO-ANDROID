@@ -1,12 +1,13 @@
-# Sobre-IO · app Android e iOS
+# Sobre-IO · app Android, iOS y web
 
-Cliente de Sobre-IO para Android (móvil, tablet y plegable) y para iOS, hecho con Kotlin Multiplatform y Compose
+Cliente de Sobre-IO para Android (móvil, tablet y plegable), iOS y el navegador, hecho con Kotlin Multiplatform y Compose
 Multiplatform: la interfaz, los ViewModels, los repositorios y los modelos se escriben una sola vez en el módulo
 `shared`. Todas las reglas del dinero están en la base de datos de Supabase (repositorio `Sobre-IO-DB`); la app muestra
 los datos y llama a su API.
 
-Estructura: `shared/` (todo el código compartido y los recursos), `app/` (la aplicación Android, solo el cascarón) e
-`iosApp/` (el proyecto de Xcode, solo el cascarón).
+Estructura: `shared/` (todo el código compartido y los recursos; su target `wasmJs` es además la app web, con su
+cascarón en `shared/src/wasmJsMain`), `app/` (la aplicación Android, solo el cascarón) e `iosApp/` (el proyecto de Xcode,
+solo el cascarón).
 
 Normas para agentes de IA (en inglés): [AGENTS.md](AGENTS.md). El código, los comentarios y los commits van en
 inglés. La app está en inglés y en español: cada texto que ve el usuario es un recurso con la misma clave en
@@ -16,13 +17,19 @@ está a mano en `app/src/main/res/xml/locales_config.xml`); en iOS se usa el idi
 
 ## Estado
 
-Versión **1.0.0** publicada el 2026-11-26: todo lo que pedía el [plan 1.0](docs/plan-1.0.md). Qué trae cada versión está
-en [CHANGELOG.md](CHANGELOG.md); la APK firmada de cada una, en las *releases* de GitHub.
+Versión **1.3.0** publicada el 2026-12-07. Qué trae cada versión está en [CHANGELOG.md](CHANGELOG.md); la APK firmada y
+el zip de la web de cada una, en las *releases* de GitHub. Los planes ya cumplidos (1.0, 1.1 y el orden del código) están
+en [docs/historico](docs/historico/).
 
-En resumen: alta con correo y código de 6 dígitos o con Google (Android e iOS); grupos compartidos con invitaciones y
-papeles; las pestañas Grupo, Cuentas, Sobres y Movimientos; compromisos y su revisión; importación de extractos del banco
-en CSV; exportación de un periodo; informes por filtro y etiqueta; tiempo real entre miembros; tablet y plegable con dos
-columnas; español e inglés, modo oscuro y colores para daltonismo.
+En resumen: alta con correo y código de 6 dígitos o con Google (Android e iOS); aceptación de los términos y la
+privacidad y descarga de todos mis datos; grupos compartidos con invitaciones y papeles; las pestañas Grupo, Cuentas,
+Sobres y Movimientos; compromisos, la lista de próximos movimientos y su revisión; importación de extractos del banco en
+CSV; exportación de un periodo; informes por filtro y etiqueta; historial de cambios de un movimiento; gráficas que miran
+varios periodos hacia delante; tiempo real entre miembros; tablet y plegable con dos columnas; ayuda enlazada a las
+preguntas frecuentes de la web; español e inglés, modo oscuro y colores para daltonismo. La app web (en `/app/` de
+`Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio.
+
+Pendiente: Google en la web (la redirección OAuth de Supabase) y el dominio y correo propios.
 
 Paquete e identificador de la aplicación: `dev.lacruzjs.sobreio`.
 
@@ -33,6 +40,8 @@ Paquete e identificador de la aplicación: `dev.lacruzjs.sobreio`.
   de Android Studio.
 - Para iOS: un Mac con **Xcode** instalado (la app y el simulador no se pueden compilar sin él) y, solo si se cambia
   `iosApp/project.yml`, XcodeGen (`brew install xcodegen`).
+- Para la web: nada más, Gradle descarga Node.js, Yarn y Binaryen. Funciona en navegadores con WasmGC: Chrome y Edge
+  119+, Firefox 120+ y Safari 18.2+.
 - Para trabajar contra la base de datos local: la pila de Supabase en marcha (ver `Sobre-IO-DB/README.md`).
 
 ## Abrir y ejecutar
@@ -47,7 +56,7 @@ Desde la terminal:
     ./gradlew :shared:testAndroidHostTest  # pruebas unitarias
     ./gradlew :app:lintDebug               # lint de Android
 
-En GitHub, cada pull request compila la app Android, pasa las pruebas y el lint de forma automática (iOS no se
+En GitHub, cada pull request compila la app Android y la web, pasa las pruebas y el lint de forma automática (iOS no se
 compila en la integración continua: necesita un runner de macOS con Xcode); `main` no acepta cambios
 si esa comprobación falla. Las versiones entregadas se publican como *releases* con la APK adjunta (ver «Versiones»).
 
@@ -94,7 +103,9 @@ añaden nada.
        gh release create vX.Y.Z sobre-io-X.Y.Z.apk --title "Sobre-IO X.Y.Z" --notes "$(tools/release-notes.sh X.Y.Z)"
 
 5. Si el proyecto alojado de Supabase se actualizó para esta entrega, `Sobre-IO-DB` lleva el mismo tag.
-6. iOS no se adjunta: se instala desde Xcode con la configuración *Release*.
+6. Al publicarse la Release, `web-release.yml` adjunta el zip de la web (`sobre-io-web-X.Y.Z.zip`), que se despliega en
+   `Sobre-IO-WEB`.
+7. iOS no se adjunta: se instala desde Xcode con la configuración *Release*.
 
 Un tag publicado no se mueve ni se borra nunca; si algo sale mal, se publica la versión siguiente.
 
@@ -152,6 +163,22 @@ local (`NSAllowsLocalNetworking` en el `Info.plist`). Un iPhone físico no ve el
 `SUPABASE_URL_IOS` la IP del Mac en la red local (por ejemplo `http://192.168.1.20:54321`; la pila de Supabase tiene que
 aceptar conexiones de la red) o usar el proyecto alojado con HTTPS.
 
+## Abrir y ejecutar en el navegador
+
+La app web es el ejecutable `wasmJs` del módulo `shared`:
+
+    ./gradlew :shared:wasmJsBrowserDevelopmentRun     # servidor de desarrollo; abre la URL que imprime
+    ./gradlew :shared:wasmJsBrowserDistribution       # versión final en shared/build/dist/wasmJs/productionExecutable
+
+El navegador usa la misma dirección que el simulador de iOS (`SUPABASE_URL_IOS`, o `SUPABASE_URL` cambiando `10.0.2.2` por
+`127.0.0.1`). La versión final se sirve bajo `/app/` (la sirve `Sobre-IO-WEB`). Al publicar una Release, el workflow
+`web-release.yml` la compila con las variables del repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` y adjunta
+`sobre-io-web-X.Y.Z.zip`. Es instalable (manifiesto, iconos y service worker en `shared/src/wasmJsMain/resources`; los
+iconos PNG se regeneran con `tools/web-icons.sh`). Los detalles, en la sección «Web» de
+[docs/architecture.md](docs/architecture.md).
+
+Después de cambiar un paquete npm de la web: `./gradlew kotlinWasmUpgradeYarnLock`.
+
 ## Conectar con Supabase
 
 La app lee la conexión de `local.properties`, que no se sube a git. Después de cambiarlo hay que volver a compilar:
@@ -196,12 +223,11 @@ Pantallas: `groups`, `group`, `group-scrolled`, `review`, `accounts`, `account-d
 Variables: `OUT`, `DEVICES` (`"phone tablet"`), `LANGS` (`"es en"`), `MODES` (`"light dark"`); `--no-build` reutiliza la APK. Para
 copiarlas a la web: `cp -R build/screenshots/es/. ../Sobre-IO-WEB/src/assets/screens/es/` (y `en`).
 
-La web es instalable (manifiesto, iconos y service worker en `shared/src/wasmJsMain/resources`); los iconos PNG se regeneran con `tools/web-icons.sh`.
-
 Navegador (el diseño ancho de la web, sin script): `./gradlew :shared:wasmJsBrowserDevelopmentRun` (o servir la carpeta
 construida con `:shared:wasmJsBrowserDistribution`), abrir la URL que imprime en Chrome con una ventana de, por ejemplo, 1440×900,
 iniciar sesión con el usuario de demostración y capturar con las herramientas del navegador; el idioma es el del navegador y el
-tema el del sistema. El navegador habla con `http://127.0.0.1:54321`, así que `SUPABASE_URL` debe ser esa.
+tema el del sistema. El navegador habla con `SUPABASE_URL_IOS` (ver «Abrir y ejecutar en el navegador»), que debe ser
+`http://127.0.0.1:54321`.
 
 ## Probar el registro en local
 

@@ -22,7 +22,7 @@ Human documentation (Spanish): [README.md](README.md).
 | Local storage | `com.russhwolf:multiplatform-settings-no-arg` 1.3 (last group per user, last account, bank CSV formats per account); `kotlinx-datetime` 0.8 (device time zone; in the browser it only knows UTC and "SYSTEM", so the web adds the npm package `@js-joda/timezone` 2.3.0, version `jsJodaTimezone` in the catalog) |
 | Files | Android: `androidx.activity:activity-compose` (in `:shared` androidMain) for the system document picker; iOS: `UIDocumentPickerViewController` from Kotlin (no Swift); web: an `<input type="file">` and a download link, through `js()` |
 | Tests | `kotlin.test`, `kotlinx-coroutines-test` (`testing/MainDispatcherTest`), run as Android host tests |
-| Build | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, AGP 9.4 (`com.android.kotlin.multiplatform.library` for `:shared`), Java 11; iOS project generated with XcodeGen; the web build downloads Node.js, Yarn and Binaryen from the repositories declared in `settings.gradle.kts` (the root `build.gradle.kts` stops the Kotlin plugins adding their own) and locks npm packages in `kotlin-js-store/wasm/yarn.lock` |
+| Build | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, AGP 9.5 (`com.android.kotlin.multiplatform.library` for `:shared`), Java 11; iOS project generated with XcodeGen; the web build downloads Node.js, Yarn and Binaryen from the repositories declared in `settings.gradle.kts` (the root `build.gradle.kts` stops the Kotlin plugins adding their own) and locks npm packages in `kotlin-js-store/wasm/yarn.lock` |
 
 No Room, no offline cache, no custom server. The Ktor version must match the one `supabase-kt` is built against.
 
@@ -34,9 +34,11 @@ No Room, no offline cache, no custom server. The Ktor version must match the one
   `Sobre-IO-WEB` serves it at `/app/`.
 - Features: sign-in (email and password with 6-digit codes, Google on Android and iOS); Groups (create, join with a code,
   archive, delete, leave); the group shell with the Group, Accounts, Envelopes and Movements tabs; account, envelope and
-  commitment details; commitments, movements, moves between envelopes and the bank import; group settings with members,
-  invitations and tags; profile and account deletion; accepting the terms and privacy policy and downloading all of
-  one's data. Root navigation follows the session (`SessionViewModel`), with the legal gate between the session and the app.
+  commitment details; commitments, the next movements list and its review, movements, moves between envelopes and the bank
+  import; reports by filter and tag, exporting a period to CSV and a movement's change history; charts that look several
+  periods ahead; realtime between members; group settings with members, invitations and tags; profile and account
+  deletion; help linked to the website's FAQ; accepting the terms and privacy policy and downloading all of one's data.
+  The web app is installable (PWA). Pending: Google sign-in on the web. Root navigation follows the session (`SessionViewModel`), with the legal gate between the session and the app.
 
 What the app does and how, in more detail, lives next to this file and follows the same rule (keep it true, change it
 in the same commit as the code):
@@ -75,8 +77,9 @@ app/                          Android application only: MainActivity, SobreioApp
 iosApp/                       project.yml (XcodeGen) + generated iosApp.xcodeproj + SwiftUI shell (iOSApp.swift, ContentView.swift)
 ```
 
-Features follow the product navigation: `auth`, `groups`, `group` (shell), `groupsummary`, `groupreview`, `groupsettings`, `tags`, `groupform` / `accountform` / `envelopeform` / `timezone`, `profile` / `deleteaccount`, `accounts`, `envelopes`, `envelopedetail`, `envelopetransfers`, `movements`, `bankimport`,
-plus `movementform` (the new / edit movement form) and `legal` (the acceptance gate).
+Features follow the product navigation: `auth`, `groups`, `group` (shell), `groupsummary`, `groupreview`, `groupsettings`, `tags`, `groupform` / `accountform` / `envelopeform` / `timezone`, `profile` / `deleteaccount`, `accounts`, `accountdetail`, `envelopes`, `envelopedetail`, `envelopetransfers`, `commitments` / `commitmentdetail` / `commitmentform`, `movements`, `history` (a movement's change history), `export`, `bankimport`,
+plus `movementform` (the new / edit movement form), `legal` (the acceptance gate), `help` (links to the FAQ) and `install` (the web app's install notice).
+Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, `loading`, `undo`, `realtime`, `session`.
 
 ## Rules
 
