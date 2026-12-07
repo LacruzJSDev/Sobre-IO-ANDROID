@@ -31,6 +31,8 @@ preguntas frecuentes de la web; español e inglés, modo oscuro y colores para d
 
 Pendiente: Google en la web (la redirección OAuth de Supabase) y el dominio y correo propios.
 
+Plan en curso: [rendimiento](docs/plan-rendimiento.md), que la app aguante años de movimientos y cargue antes.
+
 Paquete e identificador de la aplicación: `dev.lacruzjs.sobreio`.
 
 ## Requisitos
