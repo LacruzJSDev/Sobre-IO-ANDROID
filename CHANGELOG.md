@@ -21,7 +21,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 - **Ayuda dentro de la app:** en Perfil, «Ayuda» abre las preguntas frecuentes de la web, y los botones ⓘ de las cifras
   (libre de verdad, sin asignar, total de cuentas, previsión y periodo del sobre) llevan con «Más en la ayuda» a la
-  pregunta que las explica (#PRNUM).
+  pregunta que las explica (#68).
 
 ### Mejoras
 
