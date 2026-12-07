@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -22,7 +23,8 @@ data class QueryKey(val name: String, val args: List<Any?>)
 /**
  * The app's memory of the last answer to every read, so a screen shown again paints at once instead of a spinner.
  *
- * - A value younger than [maxAge] and not invalidated since is **fresh**: [get] returns it without asking the database.
+ * - A value younger than [maxAge] ([catalogMaxAge] for the reads in [catalog]) and not invalidated since is **fresh**:
+ *   [get] returns it without asking the database.
  * - Any write (seen by [cacheInvalidationPlugin] on the HTTP client) or a realtime change **invalidates** everything:
  *   values stay, so a screen can still paint them, but the next [get] asks the database.
  * - A change of user **clears** everything: nothing of one account is ever shown to another.
@@ -36,6 +38,8 @@ data class QueryKey(val name: String, val args: List<Any?>)
  */
 class QueryCache(
     private val maxAge: Duration = DEFAULT_MAX_AGE,
+    private val catalogMaxAge: Duration = CATALOG_MAX_AGE,
+    private val catalog: Set<String> = CATALOG,
     private val timeSource: TimeSource = TimeSource.Monotonic,
     private val observer: RequestObserver = RequestObserver.None,
 ) {
@@ -57,7 +61,7 @@ class QueryCache(
     @Suppress("UNCHECKED_CAST")
     suspend fun <T> get(key: QueryKey, fetch: suspend () -> Result<T>): Result<T> {
         currentCoroutineContext()[CacheOnlyPass]?.let { pass ->
-            val (entry, fresh) = lock.withLock { entries[key]?.let { it to isFresh(it) } } ?: run {
+            val (entry, fresh) = lock.withLock { entries[key]?.let { it to isFresh(key, it) } } ?: run {
                 observer.cache(CacheEvent.Missing, key.name)
                 throw NotCachedException()
             }
@@ -73,7 +77,7 @@ class QueryCache(
         // Busy: another read of the same key is asking the database, and this one will take its answer
         val waited = keyLock.isLocked
         return keyLock.withLock {
-            val cached = lock.withLock { entries[key]?.takeIf { isFresh(it) } }
+            val cached = lock.withLock { entries[key]?.takeIf { isFresh(key, it) } }
             if (cached != null) {
                 observer.cache(if (waited) CacheEvent.Shared else CacheEvent.Fresh, key.name)
                 return@withLock Result.success(cached.value as T)
@@ -92,6 +96,7 @@ class QueryCache(
     /** Every value becomes stale; they stay to be painted while the screen reads again. */
     suspend fun invalidateAll() {
         lock.withLock { generation++ }
+        DataVersion.bump()
         _invalidations.tryEmit(Unit)
     }
 
@@ -101,14 +106,27 @@ class QueryCache(
             generation++
             entries.clear()
         }
+        DataVersion.bump()
         _invalidations.tryEmit(Unit)
     }
 
-    private fun isFresh(entry: Entry): Boolean = entry.generation == generation && entry.storedAt.elapsedNow() < maxAge
+    private fun isFresh(key: QueryKey, entry: Entry): Boolean =
+        entry.generation == generation && entry.storedAt.elapsedNow() < (if (key.name in catalog) catalogMaxAge else maxAge)
 
     companion object {
         /** Decided 2026-11-18: a value is trusted for 30 s; writes and realtime changes invalidate it earlier. */
         val DEFAULT_MAX_AGE: Duration = 30.seconds
+
+        /**
+         * The group's catalog (plan de rendimiento, phase 1): what only changes when someone edits it, and every edit
+         * reaches the cache at once (a write of this app, or a realtime notice of another member's). Five minutes spare
+         * reading it again on every screen. Accounts and envelopes are not in it: their rows carry balances. Nor is
+         * today's date or the current period, which change at midnight on their own.
+         */
+        val CATALOG_MAX_AGE: Duration = 5.minutes
+
+        /** The reads that belong to the catalog, by the names `CachedRepositories.kt` gives them. */
+        val CATALOG: Set<String> = setOf("groups", "group", "members", "tags", "legal.inForce", "appLinks.faq")
     }
 }
 

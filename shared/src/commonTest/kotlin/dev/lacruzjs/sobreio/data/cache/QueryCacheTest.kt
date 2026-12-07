@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TestTimeSource
 
@@ -36,6 +37,28 @@ class QueryCacheTest {
         time += 31.seconds
         assertEquals("b", read("b").getOrThrow())
         assertEquals(2, fetches)
+    }
+
+    @Test
+    fun theCatalogLastsFiveMinutesAndAWriteStillInvalidatesIt() = runTest {
+        var tagFetches = 0
+        suspend fun tags(value: String) = cache.get("tags", "g1") { tagFetches++; Result.success(value) }
+        tags("a")
+        time += 4.minutes
+        assertEquals("a", tags("b").getOrThrow())
+        time += 2.minutes
+        assertEquals("c", tags("c").getOrThrow())
+        cache.invalidateAll()
+        assertEquals("d", tags("d").getOrThrow())
+        assertEquals(3, tagFetches)
+    }
+
+    @Test
+    fun invalidatingBumpsTheDataVersion() = runTest {
+        val before = DataVersion.current
+        cache.invalidateAll()
+        cache.clear()
+        assertEquals(before + 2, DataVersion.current)
     }
 
     @Test

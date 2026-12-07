@@ -97,6 +97,14 @@ What every screen relies on. The screens themselves are described in `docs/featu
   gives that burst's cost: `── Group · Movements: 9 requests in 442 ms, 21.3 KB, slowest …, 1 cancelled; cache …`. Only
   names are written, never ids, filters or answers. Every line starts with `[sobreio.req]` on stdout (logcat `System.out`,
   the Xcode console, the browser console).
+- Fewer round trips (2026-12-07, phase 1 of `docs/plan-rendimiento.md`): a screen is asked to load more than once
+  without new data (its ViewModel from `init`, its Route when shown, the group shell on a tab), and cancelling the
+  running load threw away requests already on their way. `ScreenLoad.start` keeps a running load unless `DataVersion`
+  (bumped by `QueryCache` on every invalidation and clear) moved since it began. Independent reads of one load run at
+  once; only what needs another answer waits for it (Envelopes materializes first). The group's catalog
+  (`QueryCache.CATALOG`: groups, group, members, tags, legal texts, help link) is fresh for 5 min instead of 30 s:
+  writes and realtime notices still invalidate it at once. Accounts and envelopes stay at 30 s (their rows carry
+  balances), and so do today's date and the current period (midnight changes them).
 - Every RPC that only reads is in `READ_ONLY_RPCS` (`data/cache/CacheInvalidation.kt`), among them the ones behind a balance
   on a day, an outlook until a day, the export and the pending match (`account_balance_at`, `envelope_balance_at`,
   `envelope_outlook`, `group_outlook`, `export_period`, `match_pending`): calling them invalidates nothing.

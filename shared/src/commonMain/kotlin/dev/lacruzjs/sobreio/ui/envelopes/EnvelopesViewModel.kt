@@ -22,8 +22,10 @@ import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,7 +83,7 @@ class EnvelopesViewModel(
         undo.commitDetached()
     }
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
 
     init {
         // Painted from the cache before the first frame when the group was seen recently; read when it was not
@@ -89,8 +91,7 @@ class EnvelopesViewModel(
     }
 
     private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the previous screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) { read() }
@@ -100,48 +101,55 @@ class EnvelopesViewModel(
     private suspend fun read() {
         // A new target becomes an assignment of the current period; a failure here must not stop the list
         envelopes.materializeThroughToday(groupId)
-        val list = envelopes.getEnvelopes(groupId)
-        val summary = envelopes.getSummary(groupId)
-        val failure = list.exceptionOrNull() ?: summary.exceptionOrNull()
-        if (failure != null) {
-            // With figures on screen a failed refresh keeps them and says so above the list
-            _state.update {
-                if (it.isLoading) it.copy(isLoading = false, error = failure.asAppError())
-                else it.copy(actionError = failure.asAppError())
+        // The rest at once (plan de rendimiento, phase 1)
+        coroutineScope {
+            // Only draws the bars: without it the rows simply have none
+            launch { envelopes.getProgress(groupId).onSuccess { list -> _state.update { it.copy(progress = list.associateBy { p -> p.envelopeId }) } } }
+            // Only needed to name holders; without them the rows simply show no holder
+            launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
+            // Only tells which targets start in a later period (D-53); without it the rows show their bar as usual
+            launch { calendar.getToday(groupId).onSuccess { day -> _state.update { it.copy(today = day) } } }
+            launch { loadSideColumn() }
+            val listD = async { envelopes.getEnvelopes(groupId) }
+            val summaryD = async { envelopes.getSummary(groupId) }
+            val list = listD.await()
+            val summary = summaryD.await()
+            val failure = list.exceptionOrNull() ?: summary.exceptionOrNull()
+            if (failure != null) {
+                // With figures on screen a failed refresh keeps them and says so above the list
+                _state.update {
+                    if (it.isLoading) it.copy(isLoading = false, error = failure.asAppError())
+                    else it.copy(actionError = failure.asAppError())
+                }
+                return@coroutineScope
             }
-            return
+            val all = list.getOrThrow()
+            val figures = summary.getOrThrow()
+            val (archived, live) = all.partition { e -> e.isArchived }
+            _state.update {
+                it.copy(
+                    envelopes = live.filter { e -> e.kind != EnvelopeKind.System }.sortedByName(),
+                    archivedEnvelopes = archived.filter { e -> e.kind != EnvelopeKind.System }.sortedByName(),
+                    unassigned = live.firstOrNull { e -> e.kind == EnvelopeKind.System },
+                    summary = figures,
+                    isLoading = false,
+                    error = null,
+                )
+            }
         }
-        val all = list.getOrThrow()
-        val figures = summary.getOrThrow()
-        val (archived, live) = all.partition { e -> e.isArchived }
-        _state.update {
-            it.copy(
-                envelopes = live.filter { e -> e.kind != EnvelopeKind.System }.sortedByName(),
-                archivedEnvelopes = archived.filter { e -> e.kind != EnvelopeKind.System }.sortedByName(),
-                unassigned = live.firstOrNull { e -> e.kind == EnvelopeKind.System },
-                summary = figures,
-                isLoading = false,
-                error = null,
-            )
-        }
-        // Only draws the bars: without it the rows simply have none
-        envelopes.getProgress(groupId).onSuccess { list -> _state.update { it.copy(progress = list.associateBy { p -> p.envelopeId }) } }
-        // Only needed to name holders; without them the rows simply show no holder
-        members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } }
-        // Only tells which targets start in a later period (D-53); without it the rows show their bar as usual
-        calendar.getToday(groupId).onSuccess { day -> _state.update { it.copy(today = day) } }
-        loadSideColumn()
     }
 
     /** The wide layout's left column; secondary, a failure leaves that block out. */
-    private suspend fun loadSideColumn() {
-        transfers.getTransfers(groupId, null, 0, LATEST_MOVES).onSuccess { page -> _state.update { it.copy(latestMoves = page.items) } }
-        val today = calendar.getToday(groupId).getOrNull() ?: return
-        val period = calendar.getCurrentPeriod(groupId).getOrNull() ?: return
+    private suspend fun loadSideColumn() = coroutineScope {
+        launch { transfers.getTransfers(groupId, null, 0, LATEST_MOVES).onSuccess { page -> _state.update { it.copy(latestMoves = page.items) } } }
+        val todayD = async { calendar.getToday(groupId).getOrNull() }
+        val periodD = async { calendar.getCurrentPeriod(groupId).getOrNull() }
+        val today = todayD.await() ?: return@coroutineScope
+        val period = periodD.await() ?: return@coroutineScope
         val from = today.plus(1, DateTimeUnit.DAY)
         if (from > period.end) {
             _state.update { it.copy(upcomingPayments = emptyList(), periodEnd = period.end) }
-            return
+            return@coroutineScope
         }
         summary.getUpcoming(groupId, from, period.end).onSuccess { list ->
             val payments = list.filter { it.kind == CommitmentKind.Expense && it.envelopeId != null }.sortedBy { it.dueDate }

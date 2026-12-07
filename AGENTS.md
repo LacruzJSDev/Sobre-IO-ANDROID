@@ -97,7 +97,9 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   (`#FFFFFFFF`), not `@android:color/...`: the Compose parser does not know Android references. UI state holds a
   `StringResource?` for messages; ViewModels still import no Compose UI, only the generated `Res` and the
   `StringResource` type (the same role `R.string` ids had).
-- Loading: every ViewModel that reads loads through `revalidate` (see "Data loading" in `docs/architecture.md`) and every new
+- Loading: a screen's load starts through `ScreenLoad` (`ui/loading/ScreenLoad.kt`), never `job?.cancel()` plus a new
+  launch, and its independent reads run at once (`coroutineScope` with `async` / `launch`), never one after another.
+  Every ViewModel that reads loads through `revalidate` (see "Data loading" in `docs/architecture.md`) and every new
   read a screen needs gets a cached override in `CachedRepositories.kt`; a new read-only RPC goes into `READ_ONLY_RPCS`.
   No full-screen `CircularProgressIndicator`: skeleton for a first load, `isRefreshing` on the header for the rest.
 - Shared pieces live in `ui/components` or `ui/validation`, never inside one screen's package for others to import:

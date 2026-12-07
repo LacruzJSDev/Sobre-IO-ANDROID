@@ -15,6 +15,7 @@ import dev.lacruzjs.sobreio.generated.resources.transfer_deleted
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoMessage
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -107,7 +108,7 @@ class EnvelopeTransfersViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
     private var loadMoreJob: Job? = null
     private var hasLoaded = false
 
@@ -149,9 +150,9 @@ class EnvelopeTransfersViewModel(
 
     private fun load(showSpinner: Boolean) {
         if (showSpinner) _state.update { it.copy(isLoading = true, error = null) }
-        loadJob?.cancel()
-        loadMoreJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
+            // A new first page replaces the pages after it
+            loadMoreJob?.cancel()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
                 val failure = loadAll()
                 if (failure != null) {

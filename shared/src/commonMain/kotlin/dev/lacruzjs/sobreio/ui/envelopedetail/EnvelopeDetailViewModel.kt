@@ -21,6 +21,7 @@ import dev.lacruzjs.sobreio.domain.model.FundingCommitment
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.hasSeveralMembers
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -56,7 +57,7 @@ class EnvelopeDetailViewModel(
     private val _state = MutableStateFlow(EnvelopeDetailUiState())
     val state: StateFlow<EnvelopeDetailUiState> = _state.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
     private var hasLoaded = false
 
     private var zone: TimeZone = TimeZone.UTC
@@ -111,8 +112,7 @@ class EnvelopeDetailViewModel(
 
     private fun load(showSpinner: Boolean) {
         if (showSpinner) _state.update { it.copy(isLoading = true, error = null) }
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the moves screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {

@@ -16,6 +16,7 @@ import dev.lacruzjs.sobreio.generated.resources.account_reopened
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -78,7 +79,7 @@ class AccountsViewModel(
         undo.commitDetached()
     }
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
 
     init {
         // Painted from the cache before the first frame when the group was seen recently; read when it was not
@@ -86,17 +87,25 @@ class AccountsViewModel(
     }
 
     private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the previous screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) { read() }
         }
     }
 
-    private suspend fun read() {
-        val list = accounts.getAccounts(groupId)
-        val summary = accounts.getSummary(groupId)
+    /** Everything at once (plan de rendimiento, phase 1): the list and its figures, and each secondary block on its own. */
+    private suspend fun read() = coroutineScope {
+        // Each row's end of period; without it the rows simply leave that line out
+        launch { detail.getForecasts(groupId).onSuccess { map -> _state.update { it.copy(forecasts = map) } } }
+        launch { loadBalanceSeries() }
+        launch { loadOutlook() }
+        // Only needed to name holders; without them the rows simply show no holder
+        launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
+        val listD = async { accounts.getAccounts(groupId) }
+        val summaryD = async { accounts.getSummary(groupId) }
+        val list = listD.await()
+        val summary = summaryD.await()
         val failure = list.exceptionOrNull() ?: summary.exceptionOrNull()
         if (failure != null) {
             // With figures on screen a failed refresh keeps them and says so above the list
@@ -104,7 +113,7 @@ class AccountsViewModel(
                 if (it.isLoading) it.copy(isLoading = false, error = failure.asAppError())
                 else it.copy(actionError = failure.asAppError())
             }
-            return
+            return@coroutineScope
         }
         val (archived, live) = list.getOrThrow().partition { it.isArchived }
         val figures = summary.getOrThrow()
@@ -119,12 +128,6 @@ class AccountsViewModel(
                 error = null,
             )
         }
-        // Each row's end of period; without it the rows simply leave that line out
-        detail.getForecasts(groupId).onSuccess { map -> _state.update { it.copy(forecasts = map) } }
-        loadBalanceSeries()
-        loadOutlook()
-        // Only needed to name holders; without them the rows simply show no holder
-        members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } }
     }
 
     /**
@@ -136,13 +139,15 @@ class AccountsViewModel(
         val current = _state.value
         val past = current.pastRange
         val ahead = current.aheadRange
-        val today = calendar.getToday(groupId).getOrNull() ?: return
-        val (historyStart, periods) = coroutineScope {
+        val (today, historyStart, periods) = coroutineScope {
+            val todayD = async { calendar.getToday(groupId).getOrNull() }
             val start = async { accounts.getHistoryStart(groupId) }
             val periods = async { calendar.getPeriodCalendar(groupId, calendarBefore(past), calendarAfter(ahead)) }
+            val day = todayD.await() ?: return@coroutineScope Triple(null, null, emptyList())
             // Without the answer the chart looks the whole range back, as it used to; null only means "no money yet"
-            start.await().getOrElse { today.minus(past.months, DateTimeUnit.MONTH) } to periods.await().getOrDefault(emptyList())
+            Triple(day, start.await().getOrElse { day.minus(past.months, DateTimeUnit.MONTH) }, periods.await().getOrDefault(emptyList()))
         }
+        if (today == null) return
         val window = chartWindow(today, past, historyStart, periods)
         val (series, projection) = coroutineScope {
             val series = async { accounts.getBalanceSeries(groupId, window.from, today, CHART_POINTS) }
@@ -178,14 +183,16 @@ class AccountsViewModel(
      * The wide layout's left column: what the plan suggests moving and what is due in the accounts until the end of the
      * period. Secondary: a failure leaves that block out.
      */
-    private suspend fun loadOutlook() {
-        summary.getTransferPlan(groupId).onSuccess { list -> _state.update { it.copy(plan = list) } }
-        val today = calendar.getToday(groupId).getOrNull() ?: return
-        val period = calendar.getCurrentPeriod(groupId).getOrNull() ?: return
+    private suspend fun loadOutlook() = coroutineScope {
+        launch { summary.getTransferPlan(groupId).onSuccess { list -> _state.update { it.copy(plan = list) } } }
+        val todayD = async { calendar.getToday(groupId).getOrNull() }
+        val periodD = async { calendar.getCurrentPeriod(groupId).getOrNull() }
+        val today = todayD.await() ?: return@coroutineScope
+        val period = periodD.await() ?: return@coroutineScope
         val from = today.plus(1, DateTimeUnit.DAY)
         if (from > period.end) {
             _state.update { it.copy(upcoming = emptyList(), periodEnd = period.end) }
-            return
+            return@coroutineScope
         }
         summary.getUpcoming(groupId, from, period.end).onSuccess { list ->
             _state.update { it.copy(upcoming = list.sortedBy { o -> o.dueDate }, periodEnd = period.end) }

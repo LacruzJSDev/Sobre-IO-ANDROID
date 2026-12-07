@@ -14,8 +14,10 @@ import dev.lacruzjs.sobreio.generated.resources.commitment_deleted
 import dev.lacruzjs.sobreio.generated.resources.commitment_reopened
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,7 +50,7 @@ class AccountCommitmentsViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
 
     fun onEvent(event: CommitmentsEvent) {
         when (event) {
@@ -77,17 +79,20 @@ class AccountCommitmentsViewModel(
     }
 
     private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) { read() }
         }
     }
 
     private suspend fun read() {
         run {
-            val groupResult = groups.getGroup(groupId)
-            val todayResult = calendar.getToday(groupId)
-            val listResult = commitments.getAccountCommitments(accountId)
+            // At once (plan de rendimiento, phase 1)
+            val (groupResult, todayResult, listResult) = coroutineScope {
+                val groupD = async { groups.getGroup(groupId) }
+                val todayD = async { calendar.getToday(groupId) }
+                val listD = async { commitments.getAccountCommitments(accountId) }
+                Triple(groupD.await(), todayD.await(), listD.await())
+            }
             val failure = groupResult.exceptionOrNull() ?: todayResult.exceptionOrNull() ?: listResult.exceptionOrNull()
             if (failure != null) {
                 _state.update {

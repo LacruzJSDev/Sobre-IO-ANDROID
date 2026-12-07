@@ -20,9 +20,9 @@ import dev.lacruzjs.sobreio.ui.format.formatMoneyInput
 import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.validation.validatePositiveAmount
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,7 +57,7 @@ class GroupReviewViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
     private var today: LocalDate? = null
     private var hasLoaded = false
 
@@ -97,8 +97,7 @@ class GroupReviewViewModel(
     }
 
     private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
                 val reads = coroutineScope {
                     val groupD = async { groups.getGroup(groupId) }

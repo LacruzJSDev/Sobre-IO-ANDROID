@@ -25,6 +25,7 @@ import dev.lacruzjs.sobreio.domain.model.TransferHint
 import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 import dev.lacruzjs.sobreio.domain.model.shortfallDate
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
+import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -56,7 +57,7 @@ class GroupSummaryViewModel(
     private val _state = MutableStateFlow(GroupSummaryUiState())
     val state: StateFlow<GroupSummaryUiState> = _state.asStateFlow()
 
-    private var loadJob: Job? = null
+    private val loads = ScreenLoad(viewModelScope)
 
     fun onEvent(event: GroupSummaryEvent) {
         when (event) {
@@ -94,8 +95,7 @@ class GroupSummaryViewModel(
     }
 
     private fun load() {
-        loadJob?.cancel()
-        loadJob = viewModelScope.launch {
+        loads.start {
             // A delete made final as the previous screen closed is written before reading
             PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) { read() }

@@ -203,3 +203,17 @@ terminar la fase 0.
      prioridad dentro de la fase 2; `search_movements_count` sigue sobrando.
   4. **Objetivos** (en este entorno): abrir el Grupo en frío en menos de 1 s y sin peticiones repetidas; una pestaña ya
      vista, sin peticiones; la primera página de Movimientos en menos de 500 ms; cada página más en menos de 200 ms.
+- Fase 1, primera parte hecha (2026-12-07): `ScreenLoad` (una carga en curso no se cancela si los datos no han cambiado),
+  lecturas a la vez en Movimientos, Cuentas, Sobres, Etiquetas, ajustes del grupo y compromisos, y el catálogo del grupo
+  5 min. Misma vuelta en frío en el entorno «como el plan gratuito»:
+
+  | Pantalla | Antes | Ahora |
+  | --- | --- | --- |
+  | Grupo, en frío | 28 peticiones (10 repetidas), 3,4 s | 18, ninguna repetida, 1,4–1,9 s (mediana 1,8 s de 3) |
+  | Cuentas | 10, 1,1 s | 9, 0,6 s |
+  | Sobres | 4, 0,7 s | 3, 0,4 s |
+  | Movimientos | 13 en fila, 1,7 s | 11 a la vez, 0,4 s |
+
+  Movimientos ya cumple el objetivo. El Grupo no: con media CPU lo que queda es el trabajo de la base
+  (`envelope_progress` y `group_outlook_current` llegan a 1–1,8 s cuando compiten con las otras 16), que es la fase 2.
+  Pendiente de la fase 1: precargar el catálogo al abrir el grupo, la invalidación y el tiempo real por ámbito.
