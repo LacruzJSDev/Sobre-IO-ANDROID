@@ -1,19 +1,17 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+   Android 12+ backup and device transfer. The default SharedPreferences file holds the Supabase session (its refresh
+   token) next to the app's own preferences (multiplatform-settings `Settings()` and supabase-kt both use
+   "<applicationId>_preferences"). A restored copy would sign in on another device with the same refresh token, which
+   Supabase rotates: the first refresh on one device ends the session on the other. So the file is left out of both,
+   and a restored or transferred app starts signed out. The other preferences (last group and account, bank CSV formats,
+   colour-blind palette) are per device and cheap to set again. Older devices read backup_rules.xml.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <exclude domain="sharedpref" path="dev.lacruzjs.sobreio_preferences.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <exclude domain="sharedpref" path="dev.lacruzjs.sobreio_preferences.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>
