@@ -188,7 +188,13 @@ class MovementsViewModel(
                 fetched = page.items.size
                 serverTotal = page.total
                 _state.update {
-                    it.copy(items = page.items, hasMore = fetched < serverTotal, isLoading = false, error = null)
+                    it.copy(
+                        items = page.items,
+                        shownFilter = filter,
+                        hasMore = fetched < serverTotal,
+                        isLoading = false,
+                        error = null,
+                    )
                 }
             }
             .onFailure { e ->
@@ -214,7 +220,8 @@ class MovementsViewModel(
 
     private fun loadMore() {
         val current = _state.value
-        if (current.isLoading || current.isLoadingMore || !current.hasMore) return
+        // While a new filter's first page is on its way the rows (and the offset) are the old filter's
+        if (current.isLoading || current.isLoadingMore || !current.hasMore || !current.rowsMatchFilter) return
         val request = generation
         _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         viewModelScope.launch {
@@ -241,7 +248,15 @@ class MovementsViewModel(
         // A hidden row would come back with the new page: its delete must be final first
         undo.commit()
         _state.update {
-            it.copy(filter = filter, datePreset = datePreset, sheet = MovementsSheet.None, customRangeOpen = false)
+            it.copy(
+                filter = filter,
+                datePreset = datePreset,
+                sheet = MovementsSheet.None,
+                customRangeOpen = false,
+                // The totals of the previous filter must not sit next to this one's rows; its own follow its first page
+                totals = if (filter == it.filter) it.totals else null,
+                report = if (filter == it.filter) it.report else null,
+            )
         }
         reloadPage()
     }

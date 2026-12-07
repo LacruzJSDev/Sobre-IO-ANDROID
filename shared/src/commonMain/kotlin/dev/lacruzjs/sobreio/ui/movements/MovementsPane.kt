@@ -119,7 +119,9 @@ private fun MovementRows(
 
         when {
             state.isLoading && state.items.isEmpty() -> ListSkeleton(withHero = false, rows = 8)
-            state.error != null && state.items.isEmpty() -> EmptyState(message = stringResource(state.error.messageRes())) {
+            // A filter was just chosen: its first page is not here yet, and the rows on screen answer another filter
+            !state.rowsMatchFilter && state.error == null -> ListSkeleton(withHero = false, rows = 8)
+            state.error != null && (state.items.isEmpty() || !state.rowsMatchFilter) -> EmptyState(message = stringResource(state.error.messageRes())) {
                 TextButton(onClick = { onEvent(MovementsEvent.Refresh) }) { Text(stringResource(Res.string.action_retry)) }
             }
             state.items.isEmpty() -> if (state.hasActiveFilters) {
