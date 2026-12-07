@@ -25,7 +25,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 ### Arreglos
 
 - En Android, la copia de seguridad y el paso a un móvil nuevo ya no se llevan tu sesión: la app nueva te pide entrar
-  otra vez en lugar de compartir la sesión con el móvil antiguo (#PR).
+  otra vez en lugar de compartir la sesión con el móvil antiguo (#75).
 
 ## [1.3.0] · 2026-12-07
 
