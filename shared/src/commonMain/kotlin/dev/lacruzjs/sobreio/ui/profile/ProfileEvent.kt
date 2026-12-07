@@ -13,7 +13,7 @@ sealed interface ProfileEvent {
     data object SaveClicked : ProfileEvent
     data class ColorBlindSafeChanged(val enabled: Boolean) : ProfileEvent
 
-    /** Handled by the Route: opens a legal document in the browser. */
+    /** Handled by the Route: opens a legal document or the help in the browser. */
     data class OpenDocument(val url: String) : ProfileEvent
 
     data object DownloadDataClicked : ProfileEvent

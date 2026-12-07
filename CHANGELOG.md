@@ -17,6 +17,12 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+### Novedades
+
+- **Ayuda dentro de la app:** en Perfil, «Ayuda» abre las preguntas frecuentes de la web, y los botones ⓘ de las cifras
+  (libre de verdad, sin asignar, total de cuentas, previsión y periodo del sobre) llevan con «Más en la ayuda» a la
+  pregunta que las explica (#68).
+
 ### Mejoras
 
 - **Gráficas que miran más adelante:** la del Grupo, la del total de Cuentas y la del detalle de una cuenta enseñan la
@@ -29,7 +35,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 - El último día del periodo la gráfica del Grupo y la previsión de una cuenta ya no se quedan vacías (#65).
 
-**Base de datos:** necesita las migraciones `d59_chart_horizon` (Sobre-IO-DB #23) y `d59_free_projection_one_pass` (Sobre-IO-DB #24).
+**Base de datos:** necesita las migraciones `d59_chart_horizon` (Sobre-IO-DB #23) y `d59_free_projection_one_pass` (Sobre-IO-DB #24), y `d60_app_links` (Sobre-IO-DB #27) para el enlace a la ayuda (sin ella la app funciona igual, solo oculta la ayuda).
 
 ## [1.2.0] · 2026-11-27
 

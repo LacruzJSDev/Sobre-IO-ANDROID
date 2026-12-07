@@ -103,6 +103,7 @@ internal fun EnvelopesHero(state: EnvelopesUiState, onClick: () -> Unit, modifie
                 text = stringResource(Res.string.envelopes_hero_free),
                 infoTitle = stringResource(Res.string.envelopes_hero_free),
                 paragraphs = listOf(Res.string.info_free_to_distribute_1, Res.string.info_free_to_distribute_2, Res.string.info_free_to_distribute_3),
+                helpAnchor = "sin-asignar",
             )
             HeroFigure(amountCents = summary.unassignedCents, currencyCode = currency)
         }

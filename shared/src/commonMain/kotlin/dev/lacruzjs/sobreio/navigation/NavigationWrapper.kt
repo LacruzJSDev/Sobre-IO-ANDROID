@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lacruzjs.sobreio.domain.model.AuthState
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.ic_sobreio_mark
+import dev.lacruzjs.sobreio.ui.help.HelpLinksProvider
 import dev.lacruzjs.sobreio.ui.legal.LegalGate
 import dev.lacruzjs.sobreio.ui.session.SessionViewModel
 import org.jetbrains.compose.resources.painterResource
@@ -38,7 +39,7 @@ fun NavigationWrapper(
         is AuthState.SignedIn -> LegalGate(
             userId = state.user.id,
             checking = { SessionLoading(modifier) },
-            content = { AppNavigation(userId = state.user.id, modifier = modifier) },
+            content = { HelpLinksProvider(state.user.id) { AppNavigation(userId = state.user.id, modifier = modifier) } },
             modifier = modifier,
         )
     }

@@ -70,6 +70,7 @@ internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, langua
                 text = stringResource(Res.string.group_summary_free_today),
                 infoTitle = stringResource(Res.string.group_summary_free_today),
                 paragraphs = listOf(Res.string.info_free_today_1, Res.string.info_free_today_2, Res.string.info_free_today_3),
+                helpAnchor = "libre-de-verdad",
                 modifier = Modifier.weight(1f),
             )
             state.daysLeft?.let { left ->
