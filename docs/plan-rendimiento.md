@@ -52,7 +52,8 @@ pequeños, y nada se optimiza sin medirlo antes y después.
 
 1. **Datos grandes de prueba** en `Sobre-IO-DB`: `tools/demo-seed.sh --big` con 2 años de un hogar muy activo
    (4 cuentas, 20 sobres, 60 etiquetas, compromisos y unos 15.000 movimientos, muchos con etiquetas). Nunca en el
-   proyecto real.
+   proyecto real. Hecho: el grupo «Casa grande» de los usuarios de demostración (README de `Sobre-IO-DB`, «Datos de
+   demostración»).
 2. **Dos entornos de medida**, porque los números de un Mac no son los del servidor:
    - **Local, tal cual**: la pila de Supabase del Mac, para comparar antes y después de cada cambio.
    - **Local, como el plan gratuito de Supabase**: el contenedor de Postgres limitado a la instancia más pequeña del plan
@@ -153,3 +154,18 @@ terminar la fase 0.
   cómo leerlo en el README). Primera lectura con los datos de demostración, en local: la pestaña Grupo en frío hace unas
   22 peticiones en ~450 ms, Movimientos 9 en ~440 ms (con `search_movements_count` aparte del resumen), Sobres 6; varias
   pantallas cancelan y repiten peticiones porque una carga sustituye a otra aún en curso (entra en la fase 1).
+- Fase 0.1 hecha (2026-12-07): `tools/demo-seed.sh --big` en `Sobre-IO-DB` crea «Casa grande» (14.955 movimientos, 14.530
+  etiquetas puestas, 2 años) en unos 15 s. Primera medida con la app de debug en el emulador contra la pila local, sin
+  limitar (en frío, cada pestaña una vez):
+
+  | Pantalla | Peticiones | Tiempo | Tamaño | Notas |
+  | --- | --- | --- | --- | --- |
+  | Grupo | 27 | 623 ms | 19 KB | 10 canceladas y repetidas al entrar; la más lenta `envelope_progress` 235 ms |
+  | Cuentas | 10 | 374 ms | 5 KB | `group_balance_series` 108 ms |
+  | Sobres | 4 | 309 ms | 2 KB | `materialize_through_today` cancelada y repetida |
+  | Movimientos | 8 | 346 ms | 29 KB | `search_movements_summary` 120 ms, el resumen de todo el historial; etiquetas 7,9 KB |
+  | Movimientos, cada página más | 1 | 40–65 ms | 21 KB | páginas 2 a 5; las profundas, en el `EXPLAIN` de la fase 0.4 |
+
+  Con 15.000 movimientos en local la base aún contesta rápido: lo que más pesa hoy son las idas y vueltas (27 peticiones
+  y 10 repetidas al abrir el grupo), que es la fase 1. Falta la medida «como el plan gratuito» (fase 0.2), que es la que
+  fija los objetivos.
