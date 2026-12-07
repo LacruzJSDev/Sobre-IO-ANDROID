@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import dev.lacruzjs.sobreio.domain.model.StoredTransaction
 import dev.lacruzjs.sobreio.domain.model.StoredTransfer
+import dev.lacruzjs.sobreio.ui.loading.orIfNotCached
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -309,8 +310,9 @@ class MovementFormViewModel(
         val todayRead = readAsync { calendar.getToday(groupId) }
         val accountsRead = readAsync { accounts.getAccounts(groupId) }
         val envelopesRead = readAsync { envelopes.getEnvelopes(groupId) }
-        val tagsRead = readAsync { tags.getTags(groupId) }
-        val groupsRead = readAsync { groups.getGroups() }
+        // Only decoration: missing from memory (the tags are read by few screens), they must not hold back the form
+        val tagsRead = readAsync { orIfNotCached(Result.success(emptyList())) { tags.getTags(groupId) } }
+        val groupsRead = readAsync { orIfNotCached(Result.success(emptyList())) { groups.getGroups() } }
         val id = movementId
         val transactionRead = if (id != null && source == MovementSource.Transaction.name) readAsync { form.getTransaction(id) } else null
         val tagIdsRead = if (id != null && transactionRead != null) readAsync { form.getTagIds(id) } else null

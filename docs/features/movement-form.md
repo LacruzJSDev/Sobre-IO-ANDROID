@@ -26,7 +26,7 @@ Create and edit an expense, an income or a transfer.
 - Loading: through `revalidate`, with every read (group, today, accounts, envelopes, tags, other groups and, when editing, the
   stored row and its tags) started at once (`async(UNDISPATCHED)`, so the cache-only pass never suspends). What the tabs left in
   memory fills the form before its first frame, even when stale; the `FormSkeleton` shows only when something is not in memory,
-  for one round trip. The database pass refills the whole form until the user's first event (an edit form never keeps an old copy
+  for one round trip. Tags and the other groups only decorate the form: missing from memory they never hold it back (`orIfNotCached`), the form opens without them and the database pass fills them. The database pass refills the whole form until the user's first event (an edit form never keeps an old copy
   of the movement); after it, it only refreshes currency, today, tags and groups, and the accounts and envelopes when creating,
   never what was typed or chosen. A failed refresh keeps the form on screen; only a first load with nothing to show shows the error.
 - Pending match (`match_pending`): while
