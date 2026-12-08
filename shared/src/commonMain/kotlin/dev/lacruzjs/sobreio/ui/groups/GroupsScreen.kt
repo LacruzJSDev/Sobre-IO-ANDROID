@@ -1,4 +1,5 @@
 package dev.lacruzjs.sobreio.ui.groups
+import dev.lacruzjs.sobreio.ui.components.ReportDrawnWhen
 import dev.lacruzjs.sobreio.ui.components.ListSkeleton
 import dev.lacruzjs.sobreio.ui.components.contentMaxWidth
 
@@ -80,6 +81,8 @@ fun GroupsScreen(
     onEvent: (GroupsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A launch without a last group ends on this list, once it is read
+    ReportDrawnWhen { !state.isLoading }
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().contentMaxWidth()) {
             ScreenHeader(

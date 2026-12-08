@@ -127,8 +127,8 @@ internal fun MovementList(
             }
         }
         state.sections.forEach { section ->
-            item(key = "day-${section.date}") { DayHeader(section, languageTag) }
-            items(section.movements, key = { "${it.id}-${it.accountId}" }) { movement ->
+            item(key = "day-${section.date}", contentType = "day") { DayHeader(section, languageTag) }
+            items(section.movements, key = { "${it.id}-${it.accountId}" }, contentType = { "movement" }) { movement ->
                 val row: @Composable () -> Unit = { MovementRow(movement, state, languageTag) }
                 val actions = listOfNotNull(
                     if (movement.canEdit) editAction { onEvent(MovementsEvent.EditClicked(movement.id, movement.source)) } else null,

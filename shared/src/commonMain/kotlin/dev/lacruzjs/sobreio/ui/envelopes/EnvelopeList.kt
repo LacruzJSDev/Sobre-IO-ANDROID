@@ -110,10 +110,10 @@ private fun EnvelopeRows(
     val languageTag = Locale.current.toLanguageTag()
 
     val section: LazyListScope.(EnvelopePurpose, List<Envelope>) -> Unit = { purpose, list ->
-        item(key = "section-$purpose") {
+        item(key = "section-$purpose", contentType = "title") {
             ListSectionTitle(stringResource(purpose.labelRes()))
         }
-        items(list, key = { it.id }) { envelope ->
+        items(list, key = { it.id }, contentType = { "envelope" }) { envelope ->
             val actions = buildList {
                 add(assignAction { onEvent(EnvelopesEvent.AssignClicked(envelope.id)) })
                 if (state.canEdit) {
@@ -170,7 +170,7 @@ private fun EnvelopeRows(
         }
         state.sections.forEach { (purpose, list) -> section(purpose, list) }
         if (state.archivedEnvelopes.isNotEmpty()) {
-            item(key = "archived-title") {
+            item(key = "archived-title", contentType = "title") {
                 Text(
                     text = stringResource(Res.string.groups_archived_title, state.archivedEnvelopes.size),
                     style = MaterialTheme.typography.titleSmall,
@@ -182,7 +182,7 @@ private fun EnvelopeRows(
                 )
             }
             if (archivedExpanded) {
-                items(state.archivedEnvelopes, key = { "archived-${it.id}" }) { envelope ->
+                items(state.archivedEnvelopes, key = { "archived-${it.id}" }, contentType = { "envelope" }) { envelope ->
                     val row: @Composable () -> Unit = { EnvelopeRow(envelope, state, languageTag) }
                     if (state.canEdit) {
                         SwipeActionsRow(

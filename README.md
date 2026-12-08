@@ -249,6 +249,37 @@ Para medir como si la base fuera la del plan gratuito de Supabase (media CPU y u
 las consultas una a una con los datos grandes de prueba (`tools/demo-seed.sh --big` en `Sobre-IO-DB`), `tools/perf/`; cómo se
 monta, en la fase 0 de `docs/plan-rendimiento.md`.
 
+## Perfil de arranque
+
+La app de Android lleva un perfil de arranque (*Baseline Profile*, `app/src/release/generated/baselineProfiles/`): la lista del
+código que corre al abrirla y en el primer minuto, que el móvil compila de antemano al instalarla, en lugar de interpretarlo
+las primeras veces. Lo genera el módulo `:baselineprofile` recorriendo la app en un emulador: abrir, entrar en «Casa grande»,
+pasar por las cuatro pestañas y bajar por las listas. Se vuelve a generar cuando cambian mucho las pantallas del arranque
+(no hace falta en cada cambio: un perfil algo viejo sigue sirviendo para casi todo).
+
+1. En `Sobre-IO-DB`: `supabase start` y `tools/demo-seed.sh --big` (el recorrido busca el grupo «Casa grande»).
+2. En `local.properties`, la conexión local (ver «Conectar con Supabase»): `SUPABASE_URL=http://127.0.0.1:54321` y la clave
+   publicable de `supabase status`. Vuelve a dejarlo como estaba al terminar.
+3. Un emulador en marcha (por ejemplo `sobreio-shots-phone`, de «Capturas para la web») y `adb reverse tcp:54321 tcp:54321`.
+4. Generar el perfil (tarda unos 20 minutos; reinstala la app, así que la prueba entra sola con el usuario de demostración):
+
+   ```bash
+   ./gradlew :app:generateReleaseBaselineProfile -Pandroid.testInstrumentationRunnerArguments.sobreioEmail="$DEMO_EMAIL" -Pandroid.testInstrumentationRunnerArguments.sobreioPassword="$DEMO_PASSWORD"
+   ```
+
+5. Medir el arranque en frío sin perfil y con él (`timeToInitialDisplayMs` y `timeToFullDisplayMs`, este último hasta que la
+   pestaña Grupo enseña sus cifras), con los mismos dos argumentos:
+
+   ```bash
+   ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.sobreioEmail="$DEMO_EMAIL" -Pandroid.testInstrumentationRunnerArguments.sobreioPassword="$DEMO_PASSWORD"
+   ```
+
+   Los resultados salen en `baselineprofile/build/outputs/connected_android_test_additional_output/`. En un emulador son
+   orientativos; en un móvil de verdad, más fiables.
+
+`DEMO_EMAIL` y `DEMO_PASSWORD` son los del usuario de demostración de `Sobre-IO-DB` (`tools/demo-seed.sh`): solo existen en la
+pila local y se pasan como argumentos, nunca en el código.
+
 ## Probar el registro en local
 
 Con la pila local de Supabase en marcha, todos los correos (códigos de confirmación y de recuperación) llegan a
