@@ -107,15 +107,17 @@ fun GroupRoute(
         onCloseDetails()
     }
 
-    // Changes made elsewhere in the group are read as they happen (D-55): here the Group tab's figures, which give the
-    // badge; each tab route reads its own while it is on display
-    RefreshOnRemoteChange { summaryViewModel.onEvent(GroupSummaryEvent.Refresh) }
+    // Changes made elsewhere in the group are read as they happen (D-55). Each tab route reads its own while it is on
+    // display (the Group tab too); with another tab open the shell reads only what the Group tab's badge counts, the due
+    // dates to review, not the whole tab (plan de rendimiento, phase 3.1)
+    val groupTabShown = selectedIndex == GroupTab.Group.ordinal
+    RefreshOnRemoteChange { if (!groupTabShown) summaryViewModel.onEvent(GroupSummaryEvent.RefreshPending) }
 
     // Back from the group settings: the group may have been renamed, archived or left
     LaunchedEffect(Unit) {
         viewModel.onEvent(GroupEvent.Refresh)
         // The badge of the Group tab counts the due dates to review, whichever tab is open
-        summaryViewModel.onEvent(GroupSummaryEvent.Refresh)
+        if (!groupTabShown) summaryViewModel.onEvent(GroupSummaryEvent.RefreshPending)
     }
 
     if (state.navigateBack) {

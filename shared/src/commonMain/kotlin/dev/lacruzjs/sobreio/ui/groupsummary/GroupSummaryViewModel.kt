@@ -64,6 +64,7 @@ class GroupSummaryViewModel(
             is GroupSummaryEvent.GroupLoaded ->
                 _state.update { it.copy(currencyCode = event.currencyCode, canRecord = event.canRecord) }
             GroupSummaryEvent.Refresh -> load()
+            GroupSummaryEvent.RefreshPending -> refreshPending()
             is GroupSummaryEvent.LookAheadSelected -> lookAhead(event.day)
             GroupSummaryEvent.LookAheadCleared -> _state.update { it.copy(lookAheadDay = null, lookAhead = null) }
             is GroupSummaryEvent.AheadRangeSelected -> selectAhead(event.range)
@@ -102,9 +103,16 @@ class GroupSummaryViewModel(
         }
     }
 
+    /**
+     * Two steps (plan de rendimiento, phase 3.1). What the top of the tab shows (the hero, the next movements, the
+     * warnings) is read at once and painted; the next movements ask as soon as today's date is in, not after the rest.
+     * Then what sits below the fold (spending per envelope, the flows of the last periods), so it does not compete for
+     * the database with what is on screen. It used to take three rounds one after another before anything was painted.
+     */
     private suspend fun read() {
-        val reads = coroutineScope {
+        val top = coroutineScope {
             val todayD = async { calendar.getToday(groupId) }
+            val upcomingD = async { todayD.await().map { day -> readUpcoming(day) } }
             val outlookD = async { summary.getOutlook(groupId) }
             val pendingD = async { summary.getPending(groupId) }
             val accountsD = async { accounts.getAccounts(groupId) }
@@ -112,15 +120,14 @@ class GroupSummaryViewModel(
             val progressD = async { envelopes.getProgress(groupId) }
             val shortfallsD = async { summary.getShortfalls(groupId) }
             val projectionD = async { readProjection(_state.value.aheadRange) }
-            val flowsD = async { summary.getPeriodFlows(groupId, FLOW_PERIODS) }
             val planD = async { summary.getTransferPlan(groupId) }
-            Reads(
+            TopReads(
                 todayD.await(), outlookD.await(), pendingD.await(), accountsD.await(), envelopesD.await(),
-                progressD.await(), shortfallsD.await(), projectionD.await(), flowsD.await(), planD.await(),
+                progressD.await(), shortfallsD.await(), projectionD.await(), planD.await(), upcomingD.await(),
             )
         }
-        val failure = reads.today.exceptionOrNull() ?: reads.outlook.exceptionOrNull() ?: reads.pending.exceptionOrNull()
-            ?: reads.accounts.exceptionOrNull() ?: reads.envelopes.exceptionOrNull()
+        val failure = top.today.exceptionOrNull() ?: top.outlook.exceptionOrNull() ?: top.pending.exceptionOrNull()
+            ?: top.accounts.exceptionOrNull() ?: top.envelopes.exceptionOrNull()
         if (failure != null) {
             _state.update {
                 if (it.outlook == null) it.copy(isLoading = false, error = failure.asAppError())
@@ -128,37 +135,57 @@ class GroupSummaryViewModel(
             }
             return
         }
-        val day = reads.today.getOrThrow()
-        val outlook = reads.outlook.getOrThrow()
-        val accountList = reads.accounts.getOrThrow()
-        val envelopeList = reads.envelopes.getOrThrow()
+        val day = top.today.getOrThrow()
+        val outlook = top.outlook.getOrThrow()
+        val accountList = top.accounts.getOrThrow()
+        val envelopeList = top.envelopes.getOrThrow()
         // Everything below is secondary: a failure leaves that card out instead of the whole tab
-        val upcoming = summary.getUpcoming(groupId, day.plus(1, DateTimeUnit.DAY), day.plus(NEXT_DUE_WINDOW_DAYS, DateTimeUnit.DAY))
-            .getOrDefault(emptyList())
-            .filter { o -> o.isReviewable }
-            .sortedWith(compareBy({ o -> o.dueDate }, { o -> o.name.lowercase() }))
-            .take(GroupSummaryUiState.MAX_NEXT_MOVEMENTS)
-        val spending = summary.getEnvelopeSpending(groupId, outlook.periodStart).getOrDefault(emptyList())
-            .mapNotNull { row -> envelopeList.firstOrNull { it.id == row.envelopeId }?.let { SpendingBar(it, row.spentCents) } }
-            .sortedWith(compareByDescending<SpendingBar> { it.spentCents }.thenBy { it.envelope.name.lowercase() })
-            .take(GroupSummaryUiState.MAX_SPENDING_BARS)
-        val warnings = buildWarnings(outlook, accountList, envelopeList, reads.progress.getOrDefault(emptyList()), reads.shortfalls.getOrDefault(emptyList()), reads.plan.getOrDefault(emptyList()))
+        val warnings = buildWarnings(outlook, accountList, envelopeList, top.progress.getOrDefault(emptyList()), top.shortfalls.getOrDefault(emptyList()), top.plan.getOrDefault(emptyList()))
         _state.update {
             it.copy(
                 outlook = outlook,
                 today = day,
                 // The chart only decorates the tab: if it cannot be read, the last one drawn stays
-                freeProjection = reads.projection.getOrNull()?.points ?: it.freeProjection,
-                periodStarts = reads.projection.getOrNull()?.periodStarts ?: it.periodStarts,
-                pending = reads.pending.getOrThrow().filter { o -> o.isReviewable },
-                upcoming = upcoming,
+                freeProjection = top.projection.getOrNull()?.points ?: it.freeProjection,
+                periodStarts = top.projection.getOrNull()?.periodStarts ?: it.periodStarts,
+                pending = top.pending.getOrThrow().filter { o -> o.isReviewable },
+                upcoming = top.upcoming.getOrDefault(emptyList()),
                 warnings = warnings,
-                spending = spending,
-                flows = reads.flows.getOrDefault(emptyList()),
                 isLoading = false,
                 error = null,
                 actionError = null,
             )
+        }
+
+        val (spendingResult, flowsResult) = coroutineScope {
+            val spendingD = async { summary.getEnvelopeSpending(groupId, outlook.periodStart) }
+            val flowsD = async { summary.getPeriodFlows(groupId, FLOW_PERIODS) }
+            spendingD.await() to flowsD.await()
+        }
+        val spending = spendingResult.getOrDefault(emptyList())
+            .mapNotNull { row -> envelopeList.firstOrNull { it.id == row.envelopeId }?.let { SpendingBar(it, row.spentCents) } }
+            .sortedWith(compareByDescending<SpendingBar> { it.spentCents }.thenBy { it.envelope.name.lowercase() })
+            .take(GroupSummaryUiState.MAX_SPENDING_BARS)
+        _state.update { it.copy(spending = spending, flows = flowsResult.getOrDefault(emptyList())) }
+    }
+
+    /** The reviewable due dates from tomorrow on, the first few: the "Next movements" section. */
+    private suspend fun readUpcoming(day: LocalDate): List<DueOccurrence> =
+        summary.getUpcoming(groupId, day.plus(1, DateTimeUnit.DAY), day.plus(NEXT_DUE_WINDOW_DAYS, DateTimeUnit.DAY))
+            .getOrDefault(emptyList())
+            .filter { o -> o.isReviewable }
+            .sortedWith(compareBy({ o -> o.dueDate }, { o -> o.name.lowercase() }))
+            .take(GroupSummaryUiState.MAX_NEXT_MOVEMENTS)
+
+    /**
+     * Only the due dates to review, for the Group tab's badge while another tab is on display: the rest of the tab is
+     * read when it is shown again (plan de rendimiento, phase 3.1).
+     */
+    private fun refreshPending() {
+        viewModelScope.launch {
+            summary.getPending(groupId).onSuccess { list ->
+                _state.update { it.copy(pending = list.filter { o -> o.isReviewable }) }
+            }
         }
     }
 
@@ -231,7 +258,7 @@ class GroupSummaryViewModel(
         if (outlook.committedShortfallCents > 0) add(GroupWarning.CommitmentsShortfall(outlook.committedShortfallCents))
     }
 
-    private class Reads(
+    private class TopReads(
         val today: Result<LocalDate>,
         val outlook: Result<GroupOutlook>,
         val pending: Result<List<DueOccurrence>>,
@@ -240,8 +267,8 @@ class GroupSummaryViewModel(
         val progress: Result<List<EnvelopeProgress>>,
         val shortfalls: Result<List<AccountShortfall>>,
         val projection: Result<FreeChart>,
-        val flows: Result<List<dev.lacruzjs.sobreio.domain.model.PeriodFlow>>,
         val plan: Result<List<TransferSuggestion>>,
+        val upcoming: Result<List<DueOccurrence>>,
     )
 
     private companion object {

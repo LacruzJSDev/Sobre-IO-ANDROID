@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
+import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -21,8 +23,8 @@ import org.koin.core.parameter.parametersOf
 
 /**
  * The Group tab of the group shell: the summary, with the settings gear in the shell's [header]. Its ViewModel is the
- * same instance the shell reads for the tab's badge (both are kept by the group's entry); the shell also refreshes it,
- * since the badge counts whatever tab is open.
+ * same instance the shell reads for the tab's badge (both are kept by the group's entry). The tab reads itself when shown
+ * and on a remote change; with another tab open the shell asks only for the badge's due dates (`RefreshPending`).
  */
 @Composable
 fun GroupSummaryTabRoute(
@@ -42,6 +44,9 @@ fun GroupSummaryTabRoute(
         viewModel.onEvent(GroupSummaryEvent.GroupLoaded(group.currencyCode, !group.isArchived && !group.isPendingDeletion))
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Read each time the tab is shown and on a change made elsewhere, like every tab; a load still running is kept
+    LaunchedEffect(Unit) { viewModel.onEvent(GroupSummaryEvent.Refresh) }
+    RefreshOnRemoteChange { viewModel.onEvent(GroupSummaryEvent.Refresh) }
 
     header(state.isRefreshing) {
         LabelTooltip(stringResource(Res.string.group_settings_title)) {

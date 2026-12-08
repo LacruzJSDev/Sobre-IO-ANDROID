@@ -269,3 +269,21 @@ terminar la fase 0.
 
   Visto al medir, para la fase 3: un aviso recarga a la vez la pantalla que se ve y la pestaña Grupo (su insignia), que
   sigue viva debajo; con media CPU son 20 peticiones en 2,3 s. Leer solo lo que se ve (3.1) lo reduciría a la mitad.
+- Fase 3.1 hecha (2026-12-08), leer lo que se ve:
+  - **Un aviso solo recarga lo que se ve.** Con otra pestaña a la vista, la carcasa del grupo ya no recarga entera la
+    pestaña Grupo para su insignia: lee solo los vencimientos que cuenta (`RefreshPending`). La pestaña Grupo se lee
+    al mostrarse y con cada aviso, como las demás.
+  - **El Grupo pinta lo de arriba primero.** Antes leía en tres rondas seguidas (diez lecturas, luego los próximos
+    movimientos, luego el gasto por sobre) y pintaba al final. Ahora lee lo de arriba en una ronda (los próximos
+    movimientos salen en cuanto llega la fecha de hoy), pinta, y después lee lo de abajo (gasto por sobre y flujos).
+
+  Medido como el plan gratuito:
+
+  | Caso | Antes | Ahora |
+  | --- | --- | --- |
+  | Grupo en frío: lo de arriba en pantalla | ~660 ms (todo al final) | 500–590 ms |
+  | Grupo en frío: todo | 599–719 ms | 613–693 ms |
+  | Otro miembro apunta un gasto, con Movimientos a la vista | 20 peticiones, 2,3 s | 10, 1,0 s |
+
+  La 3.2 (una RPC por pantalla) no se hace por ahora: con todo en paralelo el Grupo ya cumple el objetivo, y lo que
+  queda es CPU de la base de datos, no idas y vueltas.

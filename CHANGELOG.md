@@ -27,6 +27,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   consulta menos (#83).
 - Cuando alguien del grupo apunta un movimiento, tu app ya no vuelve a pedir el grupo, sus miembros y sus etiquetas, y el
   formulario y los filtros los encuentran ya cargados (#84).
+- La pestaña Grupo enseña antes sus cifras principales, y un movimiento de otra persona del grupo ya no hace que se vuelva a
+  leer la pestaña Grupo mientras miras otra (#85).
 
 ### Arreglos
 
