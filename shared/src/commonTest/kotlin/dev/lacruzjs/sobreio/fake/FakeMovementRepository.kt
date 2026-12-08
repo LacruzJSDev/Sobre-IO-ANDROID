@@ -8,7 +8,7 @@ import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementPage
 
 /** One call of [FakeMovementRepository.search], to check what the ViewModel asked for. */
-data class SearchCall(val filter: MovementFilter, val limit: Int, val offset: Int, val withTotal: Boolean)
+data class SearchCall(val filter: MovementFilter, val limit: Int, val offset: Int)
 
 /**
  * Serves [all] in pages of the requested size, whatever the filter (the database filters, not the app), and records every
@@ -28,11 +28,11 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
         filter: MovementFilter,
         limit: Int,
         offset: Int,
-        withTotal: Boolean,
     ): Result<MovementPage> {
-        searches += SearchCall(filter, limit, offset, withTotal)
+        searches += SearchCall(filter, limit, offset)
         searchResult.onFailure { return Result.failure(it) }
-        return Result.success(MovementPage(all.drop(offset).take(limit), if (withTotal) all.size.toLong() else 0L))
+        val rest = all.drop(offset)
+        return Result.success(MovementPage(rest.take(limit), hasMore = rest.size > limit))
     }
 
     override suspend fun voidMovement(movement: Movement): Result<Unit> {

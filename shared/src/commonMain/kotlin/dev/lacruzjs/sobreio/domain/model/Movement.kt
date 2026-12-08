@@ -66,8 +66,8 @@ data class MovementFilter(
     val hasSearch: Boolean get() = query.isNotBlank()
 }
 
-/** One page of the list, and how many rows the filter matches in all. */
-data class MovementPage(val items: List<Movement>, val total: Long)
+/** One page of the list, and whether the filter matches more rows after it. */
+data class MovementPage(val items: List<Movement>, val hasMore: Boolean)
 
 /** A free label of the group that movements can carry. */
 data class Tag(val id: String, val groupId: String, val name: String, val color: String? = null)

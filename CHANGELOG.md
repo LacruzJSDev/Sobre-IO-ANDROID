@@ -23,6 +23,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   se abre al momento y los añade en cuanto llegan (#72).
 - Abrir un grupo y cambiar de pestaña es bastante más rápido, sobre todo con conexiones lentas: la app ya no pide dos veces
   lo mismo al entrar y Cuentas, Sobres y Movimientos piden sus datos a la vez en lugar de uno detrás de otro (#81).
+- La pestaña Grupo y los filtros de Movimientos tardan menos, también con años de movimientos: cada filtro hace una
+  consulta menos (#83).
 
 ### Arreglos
 

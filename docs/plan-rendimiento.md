@@ -238,3 +238,17 @@ terminar la fase 0.
   arrancando (`legal_status` sola, 2 s).
   Pendiente de la fase 2: `transfer_plan`, quitar `search_movements_count` y, con menos prioridad, el cursor. Del arranque
   en frío se ocupa la fase 4.
+- Fase 2, segunda parte hecha (2026-12-08): `transfer_plan` lee la previsión del grupo una vez en lugar de dos o tres por
+  cuenta (`Sobre-IO-DB` #30, de ~9 ms a ~1,5 ms en «Casa grande», mismas respuestas), y la app deja de llamar a
+  `search_movements_count` (2.3): pide una fila más que la página para saber si hay otra, y el total ya lo da
+  `search_movements_summary`. En el entorno «como el plan gratuito», abriendo desde la lista con la caché caducada:
+
+  | Pantalla | Antes | Ahora |
+  | --- | --- | --- |
+  | Grupo, en frío | 16–17 peticiones, mediana ~840 ms | 16, 635–852 ms (mediana ~660 ms) |
+  | Movimientos | 11 peticiones, 0,4 s | 5–7, 0,36–0,51 s, sin `search_movements_count` |
+
+  Lo que queda del Grupo ya no es una consulta: son 16 lecturas a la vez sobre media CPU (cada una 0,3–0,6 s juntas,
+  1–20 ms solas). Bajarlo más es la fase 3 (leer al mostrar, o una RPC para la pantalla si se decide). Pendiente de la
+  fase 2, sin prisa: el cursor (2.1) y lo que digan los planes (2.2, 2.4). `search_movements_count` sigue en la base de
+  datos para las versiones publicadas de la app; se podrá quitar cuando ninguna la use.

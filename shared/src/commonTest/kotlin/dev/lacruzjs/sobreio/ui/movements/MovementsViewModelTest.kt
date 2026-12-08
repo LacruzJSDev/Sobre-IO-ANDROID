@@ -82,7 +82,7 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertTrue(state.canEdit)
         assertEquals(listOf("Main", "Savings"), state.accounts.map { it.name })
         assertEquals(2, state.members.size)
-        assertEquals(SearchCallOf(MovementsViewModel.PAGE_SIZE, 0, true), ledger.searches.last().let { SearchCallOf(it.limit, it.offset, it.withTotal) })
+        assertEquals(SearchCallOf(MovementsViewModel.PAGE_SIZE, 0), ledger.searches.last().let { SearchCallOf(it.limit, it.offset) })
     }
 
     @Test
@@ -102,7 +102,7 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertFalse(viewModel.state.value.hasActiveFilters)
     }
 
-    private data class SearchCallOf(val limit: Int, val offset: Int, val withTotal: Boolean)
+    private data class SearchCallOf(val limit: Int, val offset: Int)
 
     @Test
     fun anAccountFixedByTheRouteIsAlwaysInTheFilter() {
@@ -243,12 +243,23 @@ class MovementsViewModelTest : MainDispatcherTest() {
         viewModel.onEvent(MovementsEvent.LoadMore)
         assertEquals(100, viewModel.state.value.items.size)
         assertEquals(50, ledger.searches.last().offset)
-        assertFalse(ledger.searches.last().withTotal)
 
         viewModel.onEvent(MovementsEvent.LoadMore)
         assertEquals(120, viewModel.state.value.items.size)
         assertFalse(viewModel.state.value.hasMore)
 
+        val calls = ledger.searches.size
+        viewModel.onEvent(MovementsEvent.LoadMore)
+        assertEquals(calls, ledger.searches.size)
+    }
+
+    @Test
+    fun aFullPageThatIsTheLastEndsTheList() {
+        ledger.all = (1..MovementsViewModel.PAGE_SIZE).map { movement(it) }
+        val viewModel = loaded()
+
+        assertEquals(MovementsViewModel.PAGE_SIZE, viewModel.state.value.items.size)
+        assertFalse(viewModel.state.value.hasMore)
         val calls = ledger.searches.size
         viewModel.onEvent(MovementsEvent.LoadMore)
         assertEquals(calls, ledger.searches.size)

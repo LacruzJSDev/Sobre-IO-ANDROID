@@ -146,8 +146,8 @@ class CachedCommitmentRepository(private val remote: CommitmentRepository, priva
 }
 
 class CachedMovementRepository(private val remote: MovementRepository, private val cache: QueryCache) : MovementRepository by remote {
-    override suspend fun search(groupId: String, filter: MovementFilter, limit: Int, offset: Int, withTotal: Boolean) =
-        cache.get("movements", groupId, filter, limit, offset, withTotal) { remote.search(groupId, filter, limit, offset, withTotal) }
+    override suspend fun search(groupId: String, filter: MovementFilter, limit: Int, offset: Int) =
+        cache.get("movements", groupId, filter, limit, offset) { remote.search(groupId, filter, limit, offset) }
     override suspend fun getTotals(groupId: String, filter: MovementFilter) =
         cache.get("movements.totals", groupId, filter) { remote.getTotals(groupId, filter) }
     override suspend fun getReport(groupId: String, filter: MovementFilter) =

@@ -13,8 +13,8 @@ import dev.lacruzjs.sobreio.domain.model.MovementPage
 interface MovementRepository {
 
     /**
-     * One page of the rows that match [filter], newest first, starting at [offset]. With [withTotal] it also asks
-     * `search_movements_count` for how many rows match in all (the first page does); otherwise [MovementPage.total] is 0.
+     * One page of the rows that match [filter], newest first, starting at [offset]. [MovementPage.hasMore] says whether
+     * more rows follow (it asks for one row more than [limit]; the total is `search_movements_summary`'s, see [getTotals]).
      * With no account in the filter an account transfer appears once; with one, from that account's side.
      */
     suspend fun search(
@@ -22,7 +22,6 @@ interface MovementRepository {
         filter: MovementFilter,
         limit: Int,
         offset: Int,
-        withTotal: Boolean,
     ): Result<MovementPage>
 
     /**

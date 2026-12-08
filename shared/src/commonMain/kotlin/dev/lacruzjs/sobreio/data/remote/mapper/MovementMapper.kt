@@ -36,7 +36,7 @@ internal fun TagDto.toDomain() = Tag(id = id, groupId = groupId, name = name, co
 internal fun TagUsageDto.toDomain() = TagUsage(id = tagId, name = name, color = color, archivedAt = archivedAt, movements = movements)
 
 /**
- * The arguments of `search_movements` (and, without the page, of `search_movements_count`) for a filter. A filter that is
+ * The arguments of `search_movements` (and, without the page, of the `search_movements_summary` reports) for a filter. A filter that is
  * not set is left out, so the function's defaults apply.
  */
 internal fun searchParams(groupId: String, filter: MovementFilter, limit: Int? = null, offset: Int? = null): JsonObject =
