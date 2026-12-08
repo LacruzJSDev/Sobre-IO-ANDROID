@@ -45,6 +45,9 @@ The group's summary: really free money, the next movements with what to review, 
   `GroupedColumnChart` of `group_period_flows` (last 6 periods, `PeriodFlow`, inflow and outflow colours; internal account transfers are
   not counted by the database). The secondary reads (projection, flows, spending, next movements, warnings) fail alone: the
   card is left out, never the tab (a projection that fails on a refresh keeps the last chart drawn). Everything comes from the database; the app only signs, joins names, picks rows and sorts.
+  Reads in two steps (plan de rendimiento 3.1): the top of the tab (hero, projection, pending, next movements, which ask as soon
+  as today's date is in, and what the warnings need) at once, then it paints; then what sits below the fold (spending per envelope
+  and the flows) together. It used to take three rounds one after another before painting.
 - The Group tab's left column ends with a
   "Look ahead" section (`group_outlook(p_until)`, `GroupSummaryRepository.getOutlookUntil`: free today, the database figures that
   explain it when above 0 (`committed_shortfall`, `pending_targets` "Envelope targets of the next periods" when the day is past the

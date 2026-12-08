@@ -12,6 +12,9 @@ sealed interface GroupSummaryEvent {
     /** Read everything again; sent when the group shell or the tab is shown, and by the retry button. */
     data object Refresh : GroupSummaryEvent
 
+    /** Reads only the due dates to review: the badge of the Group tab while another tab is on display. */
+    data object RefreshPending : GroupSummaryEvent
+
     /** "Look until": the group's figures up to that day (`group_outlook(p_until)`); cleared hides them. */
     data class LookAheadSelected(val day: LocalDate) : GroupSummaryEvent
     data object LookAheadCleared : GroupSummaryEvent

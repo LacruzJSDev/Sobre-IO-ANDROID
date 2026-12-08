@@ -203,6 +203,30 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun refreshingThePendingReadsOnlyTheBadgesDueDates() {
+        val viewModel = loaded()
+        summary.calls.clear()
+        summary.pending = listOf(due("o1"), due("o2"))
+
+        viewModel.onEvent(GroupSummaryEvent.RefreshPending)
+
+        assertEquals(listOf("getPending(g1)"), summary.calls)
+        assertEquals(2, viewModel.state.value.pendingCount)
+    }
+
+    @Test
+    fun theTopIsReadBeforeWhatSitsBelowTheFold() {
+        summary.upcoming = listOf(due("o1", day = 20))
+        loaded()
+
+        val below = listOf(summary.calls.indexOfFirst { it.startsWith("getEnvelopeSpending") }, summary.calls.indexOfFirst { it.startsWith("getPeriodFlows") })
+        val top = listOf("getOutlook", "getPending", "getUpcoming", "getFreeProjection", "getTransferPlan")
+            .map { name -> summary.calls.indexOfFirst { it.startsWith(name) } }
+        assertTrue(top.all { it >= 0 } && below.all { it >= 0 })
+        assertTrue(top.max() < below.min(), summary.calls.toString())
+    }
+
+    @Test
     fun theReviewBadgeIsEmptyWithNothingPending() {
         loaded()
 
