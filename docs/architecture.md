@@ -76,9 +76,12 @@ What every screen relies on. The screens themselves are described in `docs/featu
   one request; failures are never stored; no disk (offline is out of scope). Every repository a screen reads is wrapped in
   `data/cache/CachedRepositories.kt` (`Cached<Thing>Repository(remote, cache)`, reads go through `cache.get`, writes are
   delegated with `by remote`). Writes never invalidate by hand: `cacheInvalidationPlugin` on the Supabase HTTP client sees
-  every request and `cacheEffectOf` (pure, tested) decides: GET/HEAD and the RPCs in `READ_ONLY_RPCS` change nothing, any
-  other request invalidates everything (values stay to be painted, the next read asks again), and sign-in/sign-out
-  requests clear it (a token refresh does not). `materialize_through_today` is cached as a read for 30 s. ViewModels load
+  every request and `cacheEffectOf` (pure, tested) decides: GET/HEAD and the RPCs in `READ_ONLY_RPCS` change nothing,
+  writes to the ledger (`MONEY_ONLY_RPCS`, `MONEY_ONLY_TABLES`) invalidate `CacheScope.Money`, any other request
+  invalidates every scope (values stay to be painted, the next read asks again), and sign-in/sign-out requests clear it
+  (a token refresh does not). Each key's scope follows its name: the catalog (`QueryCache.CATALOG`) is
+  `CacheScope.Catalog`, everything else `Money`; a write not in the money lists reaches both, so forgetting one only
+  costs a read. `materialize_through_today` is cached as a read for 30 s. ViewModels load
   with `ui/loading/revalidate(onRefreshing) { read() }`: `read` runs first against the cache only (`CacheOnlyPass`, no
   network, no suspension when all is cached, so starting it from `init` fills the state before the first frame) and then,
   if anything was missing or stale, against the database with `isRefreshing = true`. A read that finds cached data
@@ -102,8 +105,10 @@ What every screen relies on. The screens themselves are described in `docs/featu
   running load threw away requests already on their way. `ScreenLoad.start` keeps a running load unless `DataVersion`
   (bumped by `QueryCache` on every invalidation and clear) moved since it began. Independent reads of one load run at
   once; only what needs another answer waits for it (Envelopes materializes first). The group's catalog
-  (`QueryCache.CATALOG`: groups, group, members, tags, legal texts, help link) is fresh for 5 min instead of 30 s:
-  writes and realtime notices still invalidate it at once. Accounts and envelopes stay at 30 s (their rows carry
+  (`QueryCache.CATALOG`: groups, group, members, tags, legal texts, help link) is fresh for 5 min instead of 30 s, and a
+  write or realtime notice of the ledger leaves it fresh; one that touches the catalog invalidates it at once.
+  `GroupViewModel` preloads members and tags 2 s after the group loads (`PRELOAD_DELAY`, after the Group tab's own
+  reads), so the movement form, the filters and Movements find them in memory. Accounts and envelopes stay at 30 s (their rows carry
   balances), and so do today's date and the current period (midnight changes them).
 - Every RPC that only reads is in `READ_ONLY_RPCS` (`data/cache/CacheInvalidation.kt`), among them the ones behind a balance
   on a day, an outlook until a day, the export and the pending match (`account_balance_at`, `envelope_balance_at`,
@@ -121,8 +126,9 @@ What every screen relies on. The screens themselves are described in `docs/featu
 
 - Realtime (plan phase 2, D-55 in the DB repo): `buildSupabaseClient` installs `Realtime`. `data/realtime/GroupChangeFeed`
   (`SupabaseGroupChangeFeed`): `follow(groupId)` joins the private channel `group:<id>` and listens to its `change` broadcasts
-  (the database sends one per group and transaction, with no data); notices are debounced 500 ms, then `QueryCache.invalidateAll()`
-  and an emission of `remoteChanges`; after a reconnection (a second SUBSCRIBED) everything is read again; a failure retries every
+  (the database sends one per group, scope and transaction, with no data but `scope`: `money` or `catalog`); notices are
+  debounced 500 ms with their scopes joined (`scopesOfNotice`: `money` reaches `CacheScope.Money`, anything else or no
+  scope reaches everything), then `QueryCache.invalidate(scopes)` and an emission of `remoteChanges`; after a reconnection (a second SUBSCRIBED) everything is read again; a failure retries every
   5 s and the channel is removed when collection stops. `GroupViewModel` keeps `follow` collected while the group's entry is in
   the back stack (so it keeps listening under a detail) and reads the group again on each notice. Routes place
   `ui/realtime/RefreshOnRemoteChange(paused) { Refresh }`: while the screen is on display a notice sends its Refresh, and

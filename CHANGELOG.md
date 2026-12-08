@@ -25,6 +25,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   lo mismo al entrar y Cuentas, Sobres y Movimientos piden sus datos a la vez en lugar de uno detrás de otro (#81).
 - La pestaña Grupo y los filtros de Movimientos tardan menos, también con años de movimientos: cada filtro hace una
   consulta menos (#83).
+- Cuando alguien del grupo apunta un movimiento, tu app ya no vuelve a pedir el grupo, sus miembros y sus etiquetas, y el
+  formulario y los filtros los encuentran ya cargados (#84).
 
 ### Arreglos
 
