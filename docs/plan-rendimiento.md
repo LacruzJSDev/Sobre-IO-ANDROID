@@ -217,3 +217,24 @@ terminar la fase 0.
   Movimientos ya cumple el objetivo. El Grupo no: con media CPU lo que queda es el trabajo de la base
   (`envelope_progress` y `group_outlook_current` llegan a 1–1,8 s cuando compiten con las otras 16), que es la fase 2.
   Pendiente de la fase 1: precargar el catálogo al abrir el grupo, la invalidación y el tiempo real por ámbito.
+- Fase 2, primera parte hecha (2026-12-08, `Sobre-IO-DB` #29, migración `d03_balances_per_group`): los saldos y
+  `boundary_effects` sumaban las filas de todos los grupos antes de filtrar por el del usuario, así que su coste crecía
+  con la base de datos entera, no con el grupo. Ahora suman por cuenta o sobre (`LATERAL` por índice) y agrupan también
+  por `group_id`, para que el filtro llegue a las tablas (la regla queda en D-03). Mismas columnas y mismas respuestas
+  (instantánea idéntica, 679 pruebas pgTAP). Cada consulta sola, local sin limitar:
+
+  | Consulta | Antes | Ahora |
+  | --- | --- | --- |
+  | `group_outlook_current` | 85 ms | 11 ms |
+  | `envelope_progress` | 51 ms | 18 ms |
+  | `envelopes_summary` | 33 ms | 9 ms |
+  | `group_free_projection` | 20 ms | 7 ms |
+  | `boundary_effects` | 24 ms | 0,4 ms |
+
+  El Grupo en frío, abierto desde la lista con la app ya en marcha y la caché caducada, en el entorno «como el plan
+  gratuito»: 16–17 peticiones en 929, 868, 617 y 813 ms (mediana ~840 ms; antes 1,8 s). **Cumple el objetivo de 1 s.**
+  La más lenta pasa a ser `transfer_plan` (0,5–1 s cuando compite con las demás). Al arrancar la app en frío el mismo
+  Grupo tarda unos 3 s: la primera ronda de 11 lecturas a la vez se reparte la media CPU y el proceso aún está
+  arrancando (`legal_status` sola, 2 s).
+  Pendiente de la fase 2: `transfer_plan`, quitar `search_movements_count` y, con menos prioridad, el cursor. Del arranque
+  en frío se ocupa la fase 4.
