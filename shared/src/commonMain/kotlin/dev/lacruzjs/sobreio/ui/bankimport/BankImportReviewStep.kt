@@ -151,8 +151,8 @@ private fun LazyListScope.rowSection(
     onEvent: (BankImportEvent) -> Unit,
 ) {
     if (rows.isEmpty()) return
-    item(key = "title-$title") { SectionTitle(stringResource(title, rows.size)) }
-    items(rows, key = { it.value.row.ref }) { (index, row) ->
+    item(key = "title-$title", contentType = "title") { SectionTitle(stringResource(title, rows.size)) }
+    items(rows, key = { it.value.row.ref }, contentType = { "row" }) { (index, row) ->
         SwipeActionsRow(
             actions = listOf(ignoreAction { onEvent(BankImportEvent.RowIgnoreSwiped(index)); onOpenRow(null) }),
             isOpen = openRow == index,
@@ -188,7 +188,7 @@ private fun LazyListScope.foldedSection(
         }
     }
     if (open) {
-        items(rows, key = { it.value.row.ref }) { (index, row) ->
+        items(rows, key = { it.value.row.ref }, contentType = { "row" }) { (index, row) ->
             Box(modifier = Modifier.fillMaxWidth().clickable(enabled = row.isEditable) { onEvent(BankImportEvent.RowClicked(index)) }) {
                 ImportRowTile(row, state)
             }

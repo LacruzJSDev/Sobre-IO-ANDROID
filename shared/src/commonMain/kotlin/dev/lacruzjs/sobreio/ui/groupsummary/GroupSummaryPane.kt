@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
+import dev.lacruzjs.sobreio.ui.components.ReportDrawnWhen
 import dev.lacruzjs.sobreio.generated.resources.balance_on_day_choose
 import dev.lacruzjs.sobreio.generated.resources.outlook_until_label
 import dev.lacruzjs.sobreio.generated.resources.group_look_ahead_free_on
@@ -70,6 +71,8 @@ fun GroupSummaryPane(
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
         val outlook = state.outlook
+        // A launch that opens the last group ends here: its figures (or the error) are what the user waits for
+        ReportDrawnWhen { outlook != null || state.error != null }
         when {
             state.isLoading -> ListSkeleton()
             state.error != null && outlook == null -> EmptyState(message = stringResource(state.error.messageRes())) {

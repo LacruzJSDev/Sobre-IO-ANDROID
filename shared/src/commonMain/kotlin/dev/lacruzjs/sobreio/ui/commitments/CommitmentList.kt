@@ -71,7 +71,7 @@ internal fun CommitmentList(state: AccountCommitmentsUiState, onEvent: (Commitme
     val languageTag = Locale.current.toLanguageTag()
 
     val rows: LazyListScope.(List<CommitmentRow>, Boolean) -> Unit = { list, archived ->
-        items(list, key = { (if (archived) "archived-" else "") + it.id }) { row ->
+        items(list, key = { (if (archived) "archived-" else "") + it.id }, contentType = { "commitment" }) { row ->
             val content: @Composable () -> Unit = { CommitmentRowContent(row, state.currencyCode, languageTag) }
             if (row.editable) {
                 SwipeActionsRow(
@@ -107,13 +107,13 @@ internal fun CommitmentList(state: AccountCommitmentsUiState, onEvent: (Commitme
             }
         }
         state.sections.forEach { (section, list) ->
-            item(key = "title-${section.name}") {
+            item(key = "title-${section.name}", contentType = "title") {
                 ListSectionTitle(stringResource(section.titleRes()))
             }
             rows(list, false)
         }
         if (state.archivedRows.isNotEmpty()) {
-            item(key = "archived-title") {
+            item(key = "archived-title", contentType = "title") {
                 Text(
                     text = stringResource(Res.string.groups_archived_title, state.archivedRows.size),
                     style = MaterialTheme.typography.titleSmall,

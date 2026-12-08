@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.auth.signin
 
+import dev.lacruzjs.sobreio.ui.components.ReportDrawnWhen
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,6 +84,8 @@ fun SignInScreen(
     onEvent: (SignInEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // A launch without a session ends here, as soon as the form is on screen
+    ReportDrawnWhen { true }
     AuthScaffold(title = stringResource(Res.string.sign_in_title), modifier = modifier) {
         FormTextField(
             value = state.email,

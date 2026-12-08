@@ -66,7 +66,7 @@ internal fun GroupList(state: GroupsUiState, onEvent: (GroupsEvent) -> Unit) {
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(state.groups, key = { it.id }) { group ->
+        items(state.groups, key = { it.id }, contentType = { "group" }) { group ->
             val actions = buildList {
                 if (group.isOwner) {
                     add(archiveAction { onEvent(GroupsEvent.ArchiveClicked(group.id)) })
@@ -88,7 +88,7 @@ internal fun GroupList(state: GroupsUiState, onEvent: (GroupsEvent) -> Unit) {
             }
         }
         if (state.archivedGroups.isNotEmpty()) {
-            item(key = "archived-title") {
+            item(key = "archived-title", contentType = "title") {
                 Text(
                     text = stringResource(Res.string.groups_archived_title, state.archivedGroups.size),
                     style = MaterialTheme.typography.titleSmall,
@@ -101,7 +101,7 @@ internal fun GroupList(state: GroupsUiState, onEvent: (GroupsEvent) -> Unit) {
             }
         }
         if (archivedExpanded) {
-            items(state.archivedGroups, key = { "archived-${it.id}" }) { group ->
+            items(state.archivedGroups, key = { "archived-${it.id}" }, contentType = { "group" }) { group ->
                 val pending = group.isPendingDeletion
                 val subtitle = if (pending) {
                     stringResource(

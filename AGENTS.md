@@ -22,6 +22,7 @@ Human documentation (Spanish): [README.md](README.md).
 | Local storage | `com.russhwolf:multiplatform-settings-no-arg` 1.3 (last group per user, last account, bank CSV formats per account); `kotlinx-datetime` 0.8 (device time zone; in the browser it only knows UTC and "SYSTEM", so the web adds the npm package `@js-joda/timezone` 2.3.0, version `jsJodaTimezone` in the catalog) |
 | Files | Android: `androidx.activity:activity-compose` (in `:shared` androidMain) for the system document picker; iOS: `UIDocumentPickerViewController` from Kotlin (no Swift); web: an `<input type="file">` and a download link, through `js()` |
 | Tests | `kotlin.test`, `kotlinx-coroutines-test` (`testing/MainDispatcherTest`), run as Android host tests |
+| Startup | `androidx.profileinstaller` 1.4 in `:app`; the `:baselineprofile` module (`com.android.test`) generates the baseline profile and measures startup with `androidx.benchmark` macro 1.5 and UiAutomator 2.4 (README, "Perfil de arranque") |
 | Build | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, AGP 9.5 (`com.android.kotlin.multiplatform.library` for `:shared`), Java 11; iOS project generated with XcodeGen; the web build downloads Node.js, Yarn and Binaryen from the repositories declared in `settings.gradle.kts` (the root `build.gradle.kts` stops the Kotlin plugins adding their own) and locks npm packages in `kotlin-js-store/wasm/yarn.lock` |
 
 No Room, no offline cache, no custom server. The Ktor version must match the one `supabase-kt` is built against.
@@ -29,7 +30,8 @@ No Room, no offline cache, no custom server. The Ktor version must match the one
 ## Current state (keep this section true)
 
 - Package and application id: `dev.lacruzjs.sobreio` (shared module namespace `dev.lacruzjs.sobreio.shared`).
-- Two Gradle modules: `:shared` (all the code) and `:app` (Android application shell). `iosApp/` is the iOS shell. The web
+- Three Gradle modules: `:shared` (all the code), `:app` (Android application shell) and `:baselineprofile` (generates
+  the Android baseline profile and benchmarks startup; tests only, never shipped). `iosApp/` is the iOS shell. The web
   app is the `wasmJs` executable of `:shared` itself (`wasmJsMain`: `Main.kt` and `index.html`, its whole shell); the website
   `Sobre-IO-WEB` serves it at `/app/`.
 - Features: sign-in (email and password with 6-digit codes, Google on Android and iOS); Groups (create, join with a code,
@@ -50,7 +52,7 @@ in the same commit as the code):
 ## Target structure
 
 ```
-settings.gradle.kts           include(":shared", ":app")
+settings.gradle.kts           include(":shared", ":app", ":baselineprofile")
 shared/                       Kotlin Multiplatform library (everything shareable)
   src/commonMain/kotlin/dev/lacruzjs/sobreio/
     App.kt                    Root composable: SobreioTheme { NavigationWrapper() }
@@ -74,6 +76,7 @@ shared/                       Kotlin Multiplatform library (everything shareable
   src/commonTest/kotlin/      Unit tests with fakes
 app/                          Android application only: MainActivity, SobreioApplication, manifest, launcher icons,
                               network security configs, res/xml/locales_config.xml (hand-written language list)
+baselineprofile/              Android only: BaselineProfileGenerator and StartupBenchmark (Macrobenchmark + UiAutomator) against :app
 iosApp/                       project.yml (XcodeGen) + generated iosApp.xcodeproj + SwiftUI shell (iOSApp.swift, ContentView.swift)
 ```
 
@@ -229,6 +232,7 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
 ./gradlew :shared:testAndroidHostTest        # unit tests (commonTest, run on the JVM)
 ./gradlew :app:installDebug                  # install on the connected device or emulator
 ./gradlew :app:lintDebug                     # Android lint
+./gradlew :app:generateReleaseBaselineProfile  # regenerate the startup profile on an emulator (README, "Perfil de arranque")
 ./gradlew :app:checkIosVersion              # iOS version equals sobreio.version (gradle.properties)
 tools/release-notes.sh 1.0.0                 # notes of one version from CHANGELOG.md (or: unreleased)
 tools/screenshots.sh                          # website screenshots (phone/tablet, es/en, light/dark) against the local demo data; README, "Capturas para la web"

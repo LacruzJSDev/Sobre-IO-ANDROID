@@ -29,6 +29,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   formulario y los filtros los encuentran ya cargados (#84).
 - La pestaña Grupo enseña antes sus cifras principales, y un movimiento de otra persona del grupo ya no hace que se vuelva a
   leer la pestaña Grupo mientras miras otra (#85).
+- En Android la app abre antes, y las listas largas se mueven con más soltura al bajar por ellas; en la web la app empieza a
+  descargarse nada más abrir la página (#86).
 
 ### Arreglos
 

@@ -173,3 +173,25 @@ tasks.named<ProcessResources>("wasmJsProcessResources") {
     inputs.property("sobreioVersion", version)
     filesMatching("sw.js") { filter { line -> line.replace("__VERSION__", version.get()) } }
 }
+
+composeCompiler {
+    stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+    // Stability reports on demand: ./gradlew :shared:compileAndroidMain -Psobreio.composeReports=true writes
+    // shared/build/compose_compiler/*-classes.txt and *-composables.txt (docs/architecture.md, "Look and feel")
+    if (providers.gradleProperty("sobreio.composeReports").orNull == "true") {
+        reportsDestination = layout.buildDirectory.dir("compose_compiler")
+        metricsDestination = layout.buildDirectory.dir("compose_compiler")
+    }
+}
+
+// pwa.js preloads the wasm modules: their names (content hashes) are only known once webpack has run (docs/architecture.md, "Web")
+tasks.named("wasmJsBrowserDistribution") {
+    val dist = layout.buildDirectory.dir("dist/wasmJs/productionExecutable")
+    doLast {
+        val dir = dist.get().asFile
+        val pwa = dir.resolve("pwa.js")
+        val wasm = dir.listFiles { file -> file.extension == "wasm" }.orEmpty().map { it.name }.sorted()
+        check(wasm.isNotEmpty()) { "No .wasm in $dir" }
+        pwa.writeText(pwa.readText().replace("__WASM_FILES__", wasm.joinToString(",")))
+    }
+}

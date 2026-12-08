@@ -44,3 +44,4 @@ dependencyResolutionManagement {
 rootProject.name = "sobre-io"
 include(":shared")
 include(":app")
+include(":baselineprofile")

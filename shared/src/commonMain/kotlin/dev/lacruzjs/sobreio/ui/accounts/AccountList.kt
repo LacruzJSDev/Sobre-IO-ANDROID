@@ -135,7 +135,7 @@ private fun AccountRows(
     val outside = state.outsideEnvelopes
 
     val rows: LazyListScope.(List<Account>, Boolean) -> Unit = { list, archived ->
-        items(list, key = { (if (archived) "archived-" else "") + it.id }) { account ->
+        items(list, key = { (if (archived) "archived-" else "") + it.id }, contentType = { "account" }) { account ->
             val open = { onEvent(AccountsEvent.OpenClicked(account.id)) }
             val row: @Composable () -> Unit = { AccountRow(account, state, languageTag) }
             if (state.canEdit) {
@@ -176,15 +176,15 @@ private fun AccountRows(
         }
         // The "In envelopes" title only helps when there is a second section to tell it from
         if (outside.isNotEmpty() && state.inEnvelopes.isNotEmpty()) {
-            item(key = "title-in") { ListSectionTitle(stringResource(Res.string.accounts_in_envelopes_title)) }
+            item(key = "title-in", contentType = "title") { ListSectionTitle(stringResource(Res.string.accounts_in_envelopes_title)) }
         }
         rows(state.inEnvelopes, false)
         if (outside.isNotEmpty()) {
-            item(key = "title-outside") { ListSectionTitle(stringResource(Res.string.accounts_outside_envelopes_title)) }
+            item(key = "title-outside", contentType = "title") { ListSectionTitle(stringResource(Res.string.accounts_outside_envelopes_title)) }
             rows(outside, false)
         }
         if (state.archivedAccounts.isNotEmpty()) {
-            item(key = "archived-title") {
+            item(key = "archived-title", contentType = "title") {
                 Text(
                     text = stringResource(Res.string.groups_archived_title, state.archivedAccounts.size),
                     style = MaterialTheme.typography.titleSmall,

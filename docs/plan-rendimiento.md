@@ -287,3 +287,21 @@ terminar la fase 0.
 
   La 3.2 (una RPC por pantalla) no se hace por ahora: con todo en paralelo el Grupo ya cumple el objetivo, y lo que
   queda es CPU de la base de datos, no idas y vueltas.
+- Fase 4 hecha (2026-12-08), arranque y fluidez:
+  - **4.1 Perfil de arranque en Android.** Nuevo módulo `:baselineprofile`: un recorrido (abrir, entrar si hace falta, «Casa
+    grande», las cuatro pestañas bajando por las listas) genera `app/src/release/generated/baselineProfiles/` (24.465
+    reglas: la app, Ktor, Compose, supabase-kt, corrutinas, Koin, serialización), y `profileinstaller` lo instala.
+    `ReportDrawnWhen` marca el final del arranque (Grupo con sus cifras, lista de grupos o entrada) para medir
+    `timeToFullDisplay`. Medido en el emulador no se ve diferencia: sin perfil, mediana 5,3 s a la primera imagen y 9,9 s
+    a las cifras; con perfil, 5,4 s y 9,7 s. Ahí manda la emulación gráfica (el `RenderThread` cargando las librerías GL
+    del emulador) con el Mac muy cargado; del hilo principal, el 62 % de su CPU es ART cargando y enlazando clases, que
+    es lo que el perfil ahorra. La cifra buena hay que sacarla en un móvil (README, «Perfil de arranque»).
+  - **4.2 Compose.** Con `shared/compose-stability.conf` (fechas de kotlinx-datetime, `Instant` y colecciones) las clases
+    inestables pasan de 130 a 49, y ya no queda ningún modelo de `domain.model` ni ningún `UiState`: una fila con los
+    mismos datos se salta al recargar. Todas las funciones componibles que se pueden reiniciar se pueden saltar. Las
+    listas con varios tipos de fila (Movimientos, Cuentas, Sobres, Compromisos, Grupos, importación) llevan `contentType`.
+  - **4.3 Web.** `pwa.js` precarga los dos `.wasm` en paralelo con `sobreio.js` (antes empezaban cuando este había
+    cargado y corrido). Con 20 Mbit/s y 150 ms de latencia, el wasm llega 0,3–0,7 s antes en la primera visita. Las
+    siguientes ya lo sacan de la caché. Repartir el código no merece la pena: el 45 % es Skia, que hace falta para
+    pintar lo primero. Queda en `Sobre-IO-WEB`: servir los `.wasm` precomprimidos con Brotli (4,6 MB en lugar de 6,1 MB
+    con gzip, y sin comprimir 18 MB en cada petición).
