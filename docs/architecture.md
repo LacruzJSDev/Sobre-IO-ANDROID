@@ -107,6 +107,11 @@ What every screen relies on. The screens themselves are described in `docs/featu
   once; only what needs another answer waits for it (Envelopes materializes first). The group's catalog
   (`QueryCache.CATALOG`: groups, group, members, tags, legal texts, help link) is fresh for 5 min instead of 30 s, and a
   write or realtime notice of the ledger leaves it fresh; one that touches the catalog invalidates it at once.
+- Request budgets: `RequestBudgetTest` (commonTest, `ui/`) wires the real Group, Accounts, Envelopes and Movements
+  ViewModels to the real `Cached*Repository` classes over fakes, with a `QueryCache` whose observer records every
+  `Fetched` key. It pins the cold Group tab's reads (`GROUP_TAB_BUDGET`, 13 keys), checks that no load reads a key
+  twice, that the other tabs reuse what the Group tab read (only `periodCalendar` and `group.upcoming` are asked again,
+  with other arguments), that a warm cache sends nothing and that a money change reads no catalog.
   `GroupViewModel` preloads members and tags 2 s after the group loads (`PRELOAD_DELAY`, after the Group tab's own
   reads), so the movement form, the filters and Movements find them in memory. Accounts and envelopes stay at 30 s (their rows carry
   balances), and so do today's date and the current period (midnight changes them).
