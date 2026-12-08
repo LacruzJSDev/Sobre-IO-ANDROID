@@ -105,6 +105,16 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   Every ViewModel that reads loads through `revalidate` (see "Data loading" in `docs/architecture.md`) and every new
   read a screen needs gets a cached override in `CachedRepositories.kt`; a new read-only RPC goes into `READ_ONLY_RPCS`.
   No full-screen `CircularProgressIndicator`: skeleton for a first load, `isRefreshing` on the header for the rest.
+- Request cost (`docs/plan-rendimiento.md`, phase 5). Every new read declares its cache scope: a read of what only changes
+  when someone edits it (groups, members, tags and the like) goes into `QueryCache.CATALOG`, everything else is money; a
+  new write RPC that only touches the ledger goes into `MONEY_ONLY_RPCS` (`data/cache/CacheInvalidation.kt`). Screens take
+  the group's catalog from the cached repositories (`GroupViewModel` preloads members and tags), never through a read of
+  their own around the cache. A screen reads only what it shows, and a tab under another one does not reload on a notice.
+  A new list over a table that grows (movements, transfers, occurrences) never pages by `OFFSET`: it pages by a cursor
+  (date and id); the lists that still use offsets move in phase 2.1. `RequestBudgetTest` runs the real ViewModels over
+  the cached repositories and counts what reaches the database (the Group tab's reads, nothing twice in one load,
+  nothing on a warm cache, no catalog on a money change): a change that moves a budget updates it in the same change
+  and says why in its PR.
 - Shared pieces live in `ui/components` or `ui/validation`, never inside one screen's package for others to import:
   `SoftTile` (the soft surface a section sits on), `ListSectionTitle` (the muted title that splits a list), `Envelope.displayName()`
   (the translated name of the system envelope "Unassigned", stored in Spanish; never compare `kind == System` by hand to name

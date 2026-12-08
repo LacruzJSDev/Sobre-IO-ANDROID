@@ -305,3 +305,9 @@ terminar la fase 0.
     siguientes ya lo sacan de la caché. Repartir el código no merece la pena: el 45 % es Skia, que hace falta para
     pintar lo primero. Queda en `Sobre-IO-WEB`: servir los `.wasm` precomprimidos con Brotli (4,6 MB en lugar de 6,1 MB
     con gzip, y sin comprimir 18 MB en cada petición).
+- Fase 5 hecha (2026-12-08), que no vuelva a pasar: `RequestBudgetTest` cuenta lo que llega a la base de datos con los
+  ViewModels y repositorios con caché reales: la pestaña Grupo en frío hace 13 lecturas y ninguna dos veces; las otras
+  pestañas reutilizan lo suyo (solo vuelven a preguntar el calendario y los próximos movimientos, con otro rango); con la
+  caché caliente ninguna pantalla pide nada; un gasto nuevo no vuelve a leer el catálogo y un cambio del catálogo solo
+  lee el catálogo. Las reglas (ámbito de cada lectura nueva, catálogo desde la caché, nada de `OFFSET` en listas nuevas,
+  presupuesto en el mismo cambio) están en `AGENTS.md`.
