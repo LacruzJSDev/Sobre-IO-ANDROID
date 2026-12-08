@@ -54,6 +54,22 @@ class QueryCacheTest {
     }
 
     @Test
+    fun aChangeToTheMoneyLeavesTheCatalogFresh() = runTest {
+        var tagFetches = 0
+        suspend fun tags(value: String) = cache.get("tags", "g1") { tagFetches++; Result.success(value) }
+        tags("a")
+        read("a")
+        cache.invalidate(setOf(CacheScope.Money))
+        assertEquals("a", tags("b").getOrThrow())
+        assertEquals("b", read("b").getOrThrow())
+        cache.invalidate(setOf(CacheScope.Catalog))
+        assertEquals("c", tags("c").getOrThrow())
+        assertEquals("b", read("c").getOrThrow())
+        assertEquals(2, tagFetches)
+        assertEquals(2, fetches)
+    }
+
+    @Test
     fun invalidatingBumpsTheDataVersion() = runTest {
         val before = DataVersion.current
         cache.invalidateAll()

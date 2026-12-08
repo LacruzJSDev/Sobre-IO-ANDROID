@@ -252,3 +252,20 @@ terminar la fase 0.
   1–20 ms solas). Bajarlo más es la fase 3 (leer al mostrar, o una RPC para la pantalla si se decide). Pendiente de la
   fase 2, sin prisa: el cursor (2.1) y lo que digan los planes (2.2, 2.4). `search_movements_count` sigue en la base de
   datos para las versiones publicadas de la app; se podrá quitar cuando ninguna la use.
+- Fase 1 terminada (2026-12-08): invalidación por ámbito (1.3), tiempo real por ámbito (1.5, `Sobre-IO-DB` #31) y
+  precarga del catálogo (1.2). La caché tiene dos ámbitos: **catálogo** (grupos, miembros, etiquetas, textos legales,
+  enlaces) y **dinero** (todo lo demás). Las escrituras del libro (`MONEY_ONLY_RPCS`, `MONEY_ONLY_TABLES`, comprobadas
+  contra el cuerpo de cada función: ninguna escribe grupos, miembros ni etiquetas salvo `apply_bank_import`, que crea
+  etiquetas) solo invalidan el dinero; cualquier otra, o una que no esté en la lista, invalida todo. La base de datos
+  manda un aviso por grupo, ámbito y transacción con `scope`; uno sin ámbito (una base anterior) invalida todo.
+  `GroupViewModel` precarga miembros y etiquetas 2 s después de abrir el grupo. Medido como el plan gratuito:
+
+  | Caso | Antes | Ahora |
+  | --- | --- | --- |
+  | Grupo, en frío desde la lista | mediana ~660 ms | 599–719 ms (igual: la precarga va después) |
+  | Movimientos tras el Grupo | 5–7 peticiones | 5, sin miembros ni etiquetas |
+  | Otro miembro apunta un gasto (aviso `money`) | 23 peticiones, también grupo, miembros y etiquetas (7,9 KB) | 20, catálogo desde memoria |
+  | Otro miembro cambia una etiqueta (aviso `catalog`) | 23 | 23: se lee todo, como debe |
+
+  Visto al medir, para la fase 3: un aviso recarga a la vez la pantalla que se ve y la pestaña Grupo (su insignia), que
+  sigue viva debajo; con media CPU son 20 peticiones en 2,3 s. Leer solo lo que se ve (3.1) lo reduciría a la mitad.

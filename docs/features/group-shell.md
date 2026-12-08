@@ -4,7 +4,8 @@
 
 The group's four tabs and the header they share.
 
-- Group shell (phase 6, part E): `GroupRoute` keeps only the group (`GroupViewModel`), the selected tab and the Group tab's
+- Group shell (phase 6, part E): `GroupRoute` keeps only the group (`GroupViewModel`, which also preloads the group's
+  members and tags into the cache 2 s after the group loads, plan de rendimiento 1.2), the selected tab and the Group tab's
   badge (it reads `GroupSummaryViewModel`, refreshes it when shown, on the Group tab and on a remote change). Each tab is its
   own route in its package (`GroupSummaryTabRoute`, `AccountsTabRoute`, `EnvelopesTabRoute`, `MovementsTabRoute`): it gets the
   loaded `Group` and a `TabHeader` (`ui/components/ScreenHeader.kt`: the shell's title, avatar and menu button, with the tab's

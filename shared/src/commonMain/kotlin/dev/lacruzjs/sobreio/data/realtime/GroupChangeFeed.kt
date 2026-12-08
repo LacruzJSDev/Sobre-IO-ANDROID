@@ -5,8 +5,8 @@ import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * What other members (or this user on another device) change in a group, live (D-55 in the DB repo): the database sends a
- * private Broadcast notice to `group:<id>` after every change, with no data. Each notice makes the cached reads stale and
- * tells the screens on display to read again.
+ * private Broadcast notice to `group:<id>` after every change, with no data but the scope it reaches. Each notice makes
+ * the cached reads of that scope stale (`QueryCache.invalidate`) and tells the screens on display to read again.
  */
 interface GroupChangeFeed {
 

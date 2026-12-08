@@ -14,17 +14,31 @@ class CacheInvalidationTest {
     }
 
     @Test
-    fun everyWriteInvalidates() {
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("POST", "/rest/v1/rpc/create_transaction"))
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("POST", "/rest/v1/envelope_transfers"))
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("PATCH", "/rest/v1/transactions"))
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("DELETE", "/rest/v1/transaction_tags"))
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("POST", "/functions/v1/delete-account"))
+    fun aWriteToTheLedgerInvalidatesTheMoneyOnly() {
+        assertEquals(CacheEffect.InvalidateMoney, cacheEffectOf("POST", "/rest/v1/rpc/create_transaction"))
+        assertEquals(CacheEffect.InvalidateMoney, cacheEffectOf("POST", "/rest/v1/rpc/confirm_occurrence"))
+        assertEquals(CacheEffect.InvalidateMoney, cacheEffectOf("POST", "/rest/v1/envelope_transfers"))
+        assertEquals(CacheEffect.InvalidateMoney, cacheEffectOf("PATCH", "/rest/v1/transactions"))
+        assertEquals(CacheEffect.InvalidateMoney, cacheEffectOf("DELETE", "/rest/v1/transaction_tags"))
     }
 
     @Test
-    fun anRpcNotKnownToReadIsTakenAsAWrite() {
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("POST", "/rest/v1/rpc/some_new_function"))
+    fun anyOtherWriteInvalidatesEverything() {
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("POST", "/rest/v1/tags"))
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("PATCH", "/rest/v1/account_groups"))
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("PATCH", "/rest/v1/profiles"))
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("POST", "/rest/v1/rpc/merge_tags"))
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("POST", "/functions/v1/delete-account"))
+    }
+
+    @Test
+    fun theBankImportReachesTheCatalogBecauseItCreatesTags() {
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("POST", "/rest/v1/rpc/apply_bank_import"))
+    }
+
+    @Test
+    fun anRpcNotKnownToReadIsTakenAsAWriteOfEverything() {
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("POST", "/rest/v1/rpc/some_new_function"))
     }
 
     @Test
@@ -33,6 +47,6 @@ class CacheInvalidationTest {
         assertEquals(CacheEffect.Clear, cacheEffectOf("POST", "/auth/v1/logout"))
         assertEquals(CacheEffect.Clear, cacheEffectOf("POST", "/auth/v1/verify"))
         assertEquals(CacheEffect.None, cacheEffectOf("POST", "/auth/v1/token", "grant_type=refresh_token"))
-        assertEquals(CacheEffect.Invalidate, cacheEffectOf("PUT", "/auth/v1/user"))
+        assertEquals(CacheEffect.InvalidateAll, cacheEffectOf("PUT", "/auth/v1/user"))
     }
 }
