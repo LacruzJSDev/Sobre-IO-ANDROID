@@ -19,7 +19,7 @@ internal val READ_ONLY_RPCS = setOf(
     "account_projection", "bank_import_preview", "commitment_funding_status", "compare_with_bank", "current_period",
     "envelope_progress", "envelopes_summary", "group_balance_projection", "group_balance_series", "group_free_projection", "group_period_flows",
     "history_start", "period_calendar",
-    "group_today", "materialize_through_today", "pending_occurrences", "search_movements", "search_movements_by_envelope", "search_movements_by_period", "search_movements_count",
+    "group_today", "materialize_through_today", "pending_occurrences", "search_movements", "search_movements_by_envelope", "search_movements_by_period",
     "search_movements_summary",
     "tag_usage", "transfer_plan", "upcoming_occurrences",
 )

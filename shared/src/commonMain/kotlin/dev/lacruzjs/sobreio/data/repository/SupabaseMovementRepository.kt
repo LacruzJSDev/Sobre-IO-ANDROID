@@ -25,7 +25,7 @@ import kotlinx.serialization.json.put
 import kotlin.time.Clock
 
 /**
- * Reads the ledger through `search_movements` and `search_movements_count`, and voids rows with an update of
+ * Reads the ledger through `search_movements`, and voids rows with an update of
  * `voided_at`, which row level security allows to every member of the group.
  */
 class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
@@ -37,17 +37,11 @@ class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
         filter: MovementFilter,
         limit: Int,
         offset: Int,
-        withTotal: Boolean,
     ): Result<MovementPage> = safeCall {
-        val items = postgrest.rpc("search_movements", searchParams(groupId, filter, limit, offset))
+        // One row more than the page says whether another page follows, without counting the whole filter
+        val rows = postgrest.rpc("search_movements", searchParams(groupId, filter, limit + 1, offset))
             .decodeList<MovementSearchDto>()
-            .map { it.toDomain() }
-        val total = if (withTotal) {
-            postgrest.rpc("search_movements_count", searchParams(groupId, filter)).decodeAs<Long>()
-        } else {
-            0L
-        }
-        MovementPage(items, total)
+        MovementPage(rows.take(limit).map { it.toDomain() }, hasMore = rows.size > limit)
     }
 
     override suspend fun getTotals(groupId: String, filter: MovementFilter): Result<MovementTotals> = safeCall {

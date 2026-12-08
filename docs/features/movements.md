@@ -35,7 +35,7 @@ The ledger with filters, search, totals, reports and export.
   without Undo, `MovementRepository.voidGroupTransfer` reads the leg's `group_transfers` link and calls `void_group_transfer`,
   which voids both legs (the other one lives in the other group's ledger); the database decides who may (only a member of both
   groups sees the link, otherwise FZ016), and a failure brings the row back with the error.
-  `MovementRepository` (`search` = `search_movements` + `search_movements_count` on the first page, `voidMovement`, `voidGroupTransfer`)
+  `MovementRepository` (`search` = `search_movements` asking for one row more than the page, which says whether another page follows without counting the filter (`MovementPage.hasMore`; the count is `search_movements_summary`'s, plan de rendimiento phase 2.3), `voidMovement`, `voidGroupTransfer`)
   and `TagRepository` (live `tags`).
   Nothing is summed or filtered in the app; the DB function shows an account transfer once in the group ledger (D-45).
 - Movement reports (plan phase 5.3, D-54 in the DB repo): `MovementRepository.getTotals` (`search_movements_summary`) and

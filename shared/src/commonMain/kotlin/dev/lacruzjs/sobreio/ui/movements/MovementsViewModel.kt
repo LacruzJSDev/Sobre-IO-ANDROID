@@ -75,9 +75,8 @@ class MovementsViewModel(
     /** Bumped by every reload, so a slow answer to an old filter is dropped. */
     private var generation = 0
 
-    /** Rows of the database already read (hidden ones included) and how many match the filter in all. */
+    /** Rows of the database already read (hidden ones included): where the next page starts. */
     private var fetched = 0
-    private var serverTotal = 0L
 
     fun onEvent(event: MovementsEvent) {
         when (event) {
@@ -201,16 +200,15 @@ class MovementsViewModel(
                 if (request == generation) _state.update { it.copy(totals = result.getOrNull(), report = null) }
             }
         }
-        movements.search(groupId, filter, PAGE_SIZE, 0, withTotal = true)
+        movements.search(groupId, filter, PAGE_SIZE, 0)
             .onSuccess { page ->
                 if (request != generation) return@onSuccess
                 fetched = page.items.size
-                serverTotal = page.total
                 _state.update {
                     it.copy(
                         items = page.items,
                         shownFilter = filter,
-                        hasMore = fetched < serverTotal,
+                        hasMore = page.hasMore,
                         isLoading = false,
                         error = null,
                     )
@@ -239,14 +237,12 @@ class MovementsViewModel(
         val request = generation
         _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         viewModelScope.launch {
-            movements.search(groupId, current.filter, PAGE_SIZE, fetched, withTotal = false)
+            movements.search(groupId, current.filter, PAGE_SIZE, fetched)
                 .onSuccess { page ->
                     if (request != generation) return@onSuccess
                     fetched += page.items.size
                     _state.update {
-                        // An empty page ends the list even if the total said otherwise (rows voided meanwhile)
-                        val more = page.items.isNotEmpty() && fetched < serverTotal
-                        it.copy(items = it.items + page.items, hasMore = more, isLoadingMore = false)
+                        it.copy(items = it.items + page.items, hasMore = page.hasMore, isLoadingMore = false)
                     }
                 }
                 .onFailure {
@@ -349,7 +345,6 @@ class MovementsViewModel(
                     void.onSuccess {
                         // The database no longer has the row, so the next page starts one row earlier
                         fetched = (fetched - 1).coerceAtLeast(0)
-                        serverTotal = (serverTotal - 1).coerceAtLeast(0)
                     }
                 },
                 undo = { Result.success(Unit) },
