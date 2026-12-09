@@ -19,7 +19,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Arreglos
 
-- Un movimiento borrado ya no vuelve a aparecer al cambiar de pestaña o actualizar justo después, y borrarlo otra vez ya no cierra la app (#PR).
+- Un movimiento borrado ya no vuelve a aparecer al cambiar de pestaña o actualizar justo después, y borrarlo otra vez ya no cierra la app (#90).
 
 ## [1.4.0] · 2026-12-09
 
