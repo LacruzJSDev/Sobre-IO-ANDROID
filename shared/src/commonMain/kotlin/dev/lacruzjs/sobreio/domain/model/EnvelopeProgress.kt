@@ -23,6 +23,18 @@ enum class ProgressState {
     None,
 }
 
+/** Monthly: whether spending runs ahead of the days gone by (`pace`, D-61). */
+enum class SpendingPace { Ahead, OnTrack }
+
+/** State of one payment of a bills envelope (D-61). */
+enum class PaymentState { Paid, Overdue, Reserved, Later }
+
+/** One payment due inside the period of a bills envelope. */
+data class BillPayment(val name: String, val due: LocalDate, val amountCents: Long, val state: PaymentState)
+
+/** What a savings envelope was assigned in the period that starts on [periodStart]. */
+data class Contribution(val periodStart: LocalDate, val contributedCents: Long)
+
 /** One row of `envelope_progress`. The app sums nothing: the bar only clamps current/goal to 0..1. */
 data class EnvelopeProgress(
     val envelopeId: String,
@@ -38,6 +50,19 @@ data class EnvelopeProgress(
     val pending: Int = 0,
     /** Bills: the due date of the payment after [nextDue] (or after the paid ones), null when there is none. */
     val followingDue: LocalDate? = null,
+    /** Monthly: spent this period, positive (D-61). */
+    val spentCents: Long? = null,
+    /** Monthly: what was available this period (opening balance plus assigned). */
+    val budgetCents: Long? = null,
+    /** Monthly: share of the period gone by, 0..1. */
+    val elapsedFraction: Float? = null,
+    val pace: SpendingPace? = null,
+    /** Monthly: what is left per remaining day; null once the period ended. */
+    val dailyLeftCents: Long? = null,
+    /** Bills: one entry per payment due this period, by date; null for other types. */
+    val payments: List<BillPayment>? = null,
+    /** Savings: the last periods, oldest first; null for other types. */
+    val contributions: List<Contribution>? = null,
 ) {
     /** Fill of the bar, 0..1: a display clamp of the two database figures, not a balance computation. */
     val fraction: Float

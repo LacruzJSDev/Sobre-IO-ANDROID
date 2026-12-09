@@ -77,6 +77,7 @@ import dev.lacruzjs.sobreio.ui.components.ScreenHeader
 import dev.lacruzjs.sobreio.ui.components.StatCard
 import dev.lacruzjs.sobreio.ui.components.StatRow
 import dev.lacruzjs.sobreio.ui.components.iconFor
+import dev.lacruzjs.sobreio.ui.envelopes.EnvelopeProgressView
 import dev.lacruzjs.sobreio.ui.envelopes.labelRes
 import dev.lacruzjs.sobreio.ui.error.messageRes
 import dev.lacruzjs.sobreio.ui.format.formatMoney
@@ -251,6 +252,10 @@ private fun AvailableSection(envelope: Envelope, state: EnvelopeDetailUiState, l
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+        }
+        // The same track and line as in the list, no second bar
+        state.progress?.let {
+            Column(modifier = Modifier.padding(horizontal = 4.dp)) { EnvelopeProgressView(it, state.currencyCode, languageTag) }
         }
     }
 }

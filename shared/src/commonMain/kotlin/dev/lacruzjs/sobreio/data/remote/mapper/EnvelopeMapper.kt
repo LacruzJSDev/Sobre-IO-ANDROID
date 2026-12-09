@@ -4,7 +4,11 @@ import dev.lacruzjs.sobreio.data.remote.dto.EnvelopeDto
 import dev.lacruzjs.sobreio.data.remote.dto.EnvelopeProgressDto
 import dev.lacruzjs.sobreio.data.remote.dto.EnvelopeStyleDto
 import dev.lacruzjs.sobreio.data.remote.dto.EnvelopesSummaryDto
+import dev.lacruzjs.sobreio.domain.model.BillPayment
+import dev.lacruzjs.sobreio.domain.model.Contribution
 import dev.lacruzjs.sobreio.domain.model.Envelope
+import dev.lacruzjs.sobreio.domain.model.PaymentState
+import dev.lacruzjs.sobreio.domain.model.SpendingPace
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
 import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
 import dev.lacruzjs.sobreio.domain.model.EnvelopePurpose
@@ -97,4 +101,28 @@ internal fun EnvelopeProgressDto.toDomain() = EnvelopeProgress(
     paidOn = paidOn?.let(LocalDate::parse),
     pending = pending,
     followingDue = followingDue?.let(LocalDate::parse),
+    spentCents = spentCents,
+    budgetCents = budgetCents,
+    elapsedFraction = elapsedFraction?.toFloat()?.coerceIn(0f, 1f),
+    pace = pace.toSpendingPace(),
+    dailyLeftCents = dailyLeftCents,
+    payments = payments?.map {
+        BillPayment(it.name, LocalDate.parse(it.due), it.amountCents, it.state.toPaymentState())
+    },
+    contributions = contributions?.map { Contribution(LocalDate.parse(it.periodStart), it.contributedCents) },
 )
+
+/** Null for a pace this app does not know: the bar then draws with the neutral tone. */
+internal fun String?.toSpendingPace(): SpendingPace? = when (this) {
+    "ahead" -> SpendingPace.Ahead
+    "on_track" -> SpendingPace.OnTrack
+    else -> null
+}
+
+/** A state this app does not know counts as [PaymentState.Later], the quietest one. */
+internal fun String.toPaymentState(): PaymentState = when (this) {
+    "paid" -> PaymentState.Paid
+    "overdue" -> PaymentState.Overdue
+    "reserved" -> PaymentState.Reserved
+    else -> PaymentState.Later
+}

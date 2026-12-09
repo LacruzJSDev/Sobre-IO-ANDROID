@@ -1,175 +1,205 @@
-// Envelopes list: an envelope's progress bar and the lines under it, as `envelope_progress` returns them.
+// Envelopes list and detail: an envelope's single progress track and the one line under it, as `envelope_progress` returns them (D-61).
 
 package dev.lacruzjs.sobreio.ui.envelopes
 
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import dev.lacruzjs.sobreio.domain.model.ProgressState
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_contributing
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_overspent
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_paid
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_pending
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_remaining
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_next
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_pays_on
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_reserved_of
-import dev.lacruzjs.sobreio.generated.resources.envelope_progress_then
-import dev.lacruzjs.sobreio.ui.format.formatShortDate
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
-import kotlin.time.Clock
-import dev.lacruzjs.sobreio.ui.theme.LocalMoneyColors
-import kotlin.math.abs
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
+import dev.lacruzjs.sobreio.domain.model.EnvelopePurpose
+import dev.lacruzjs.sobreio.domain.model.PaymentState
+import dev.lacruzjs.sobreio.domain.model.ProgressState
+import dev.lacruzjs.sobreio.domain.model.SpendingPace
 import dev.lacruzjs.sobreio.generated.resources.Res
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_bills_covers
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_bills_unregistered
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_monthly_ahead
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_monthly_spent
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_monthly_spent_daily
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_overspent
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_pending
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_savings_idle
+import dev.lacruzjs.sobreio.generated.resources.envelope_progress_savings_months
 import dev.lacruzjs.sobreio.generated.resources.row_subtitle
 import dev.lacruzjs.sobreio.ui.format.formatMoney
+import dev.lacruzjs.sobreio.ui.format.formatMonthShort
+import dev.lacruzjs.sobreio.ui.theme.LocalMoneyColors
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 
-/** The thin bar and the muted line under an envelope's name; nothing when there is nothing to measure. */
+private val TrackHeight = 6.dp
+private val SegmentGap = 3.dp
+
+/** One piece of a [ProgressTrack]: it takes [weight] of the width. */
+private class TrackSegment(val weight: Float, val color: Color)
+
+/**
+ * The track of 6 dp and the single muted line under an envelope's name; what the track means depends on the type (D-61):
+ * monthly shows spent against the budget with a mark for today, bills one piece per payment, savings one per period,
+ * and a free envelope has no track. Draws only what the database sent.
+ */
 @Composable
 internal fun EnvelopeProgressView(progress: EnvelopeProgress, currencyCode: String, languageTag: String) {
-    if (!progress.hasBar) {
-        // Nothing to measure, but a pending due date still deserves its line
-        if (progress.pending > 0) ProgressLine(progress, currencyCode, languageTag)
-        return
-    }
-    val colors = LocalMoneyColors.current
-    val fill = when (progress.state) {
-        ProgressState.Remaining -> MaterialTheme.colorScheme.primary
-        ProgressState.Overspent -> colors.negative
-        else -> colors.inflow
-    }
-    Spacer(Modifier.height(6.dp))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(5.dp)
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-    ) {
-        if (progress.fraction > 0f) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(progress.fraction)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
-                    .background(fill),
-            )
-        }
-    }
-    ProgressLine(progress, currencyCode, languageTag)
-}
-
-@Composable
-private fun ProgressLine(progress: EnvelopeProgress, currencyCode: String, languageTag: String) {
-    if (progress.state == ProgressState.Reserving || progress.state == ProgressState.Paid) {
-        BillsLines(progress, currencyCode, languageTag)
-        return
-    }
     val colors = LocalMoneyColors.current
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val track = MaterialTheme.colorScheme.surfaceContainerHigh
     val money = { cents: Long -> formatMoney(cents, currencyCode, languageTag) }
-    val (text, tone) = when (progress.state) {
-        ProgressState.Remaining -> stringResource(
-            Res.string.envelope_progress_remaining, money(progress.currentCents), money(progress.goalCents),
-        ) to muted
-        // Bills have their own two lines
-        ProgressState.Reserving, ProgressState.Paid -> "" to muted
-        ProgressState.Contributing -> stringResource(
-            Res.string.envelope_progress_contributing, money(progress.currentCents), money(progress.goalCents),
-        ) to muted
-        ProgressState.Overspent -> stringResource(Res.string.envelope_progress_overspent, money(abs(progress.currentCents))) to colors.negative
-        ProgressState.None -> "" to muted
+    val overspent = progress.state == ProgressState.Overspent
+
+    var segments: List<TrackSegment>? = null
+    var marker: Float? = null
+    var text: String? = null
+    var tone = muted
+    var gap = false
+
+    when (progress.purpose) {
+        EnvelopePurpose.Monthly -> {
+            val budget = progress.budgetCents
+            val spent = progress.spentCents
+            if (budget != null && spent != null) {
+                val ahead = progress.pace == SpendingPace.Ahead
+                val share = if (budget > 0) (spent.toDouble() / budget).toFloat().coerceIn(0f, 1f) else 0f
+                val fill = when {
+                    overspent -> colors.negative
+                    ahead -> colors.attention
+                    else -> muted.copy(alpha = 0.55f)
+                }
+                segments = listOf(TrackSegment(share, fill), TrackSegment(1f - share, track))
+                marker = progress.elapsedFraction
+                val daily = progress.dailyLeftCents
+                text = when {
+                    ahead && daily != null -> stringResource(Res.string.envelope_progress_monthly_ahead, money(daily))
+                    daily != null -> stringResource(
+                        Res.string.envelope_progress_monthly_spent_daily, money(spent), money(budget), money(daily),
+                    )
+                    else -> stringResource(Res.string.envelope_progress_monthly_spent, money(spent), money(budget))
+                }
+                if (ahead) tone = colors.attention
+            }
+        }
+        EnvelopePurpose.Bills -> {
+            val payments = progress.payments.orEmpty()
+            if (payments.isNotEmpty()) {
+                gap = true
+                segments = payments.map {
+                    TrackSegment(
+                        1f,
+                        when (it.state) {
+                            PaymentState.Overdue -> colors.attention
+                            PaymentState.Paid, PaymentState.Reserved -> colors.inflow
+                            PaymentState.Later -> colors.inflow.copy(alpha = 0.35f)
+                        },
+                    )
+                }
+                val overdue = payments.firstOrNull { it.state == PaymentState.Overdue }
+                if (overdue != null) {
+                    text = stringResource(Res.string.envelope_progress_bills_unregistered, overdue.name)
+                    tone = colors.attention
+                } else {
+                    text = stringResource(Res.string.envelope_progress_bills_covers, formatMonthShort(payments.first().due, languageTag))
+                }
+            }
+        }
+        EnvelopePurpose.Savings -> {
+            val periods = progress.contributions.orEmpty()
+            if (periods.isNotEmpty()) {
+                gap = true
+                segments = periods.map { TrackSegment(1f, if (it.contributedCents > 0) colors.inflow else track) }
+                val last = periods.last()
+                val month = formatMonthShort(last.periodStart, languageTag)
+                val months = periods.count { it.contributedCents > 0 }
+                text = if (last.contributedCents > 0) {
+                    pluralStringResource(Res.plurals.envelope_progress_savings_months, months, money(last.contributedCents), month, months)
+                } else {
+                    stringResource(Res.string.envelope_progress_savings_idle, month)
+                }
+            }
+        }
+        else -> Unit
+    }
+    // Spent more than it held: the line says so in the negative colour, as it always did
+    if (overspent) {
+        text = stringResource(Res.string.envelope_progress_overspent, money(abs(progress.currentCents)))
+        tone = colors.negative
     }
     val pending = if (progress.pending > 0) stringResource(Res.string.envelope_progress_pending, progress.pending) else null
+    if (segments == null && text == null && pending == null) return
+
+    if (segments != null) ProgressTrack(segments, marker, gap)
+    if (text == null && pending == null) return
     val separator = stringResource(Res.string.row_subtitle, "", "")
     Text(
         text = buildAnnotatedString {
-            if (text.isNotEmpty()) withStyle(SpanStyle(color = tone)) { append(text) }
+            if (text != null) withStyle(SpanStyle(color = tone)) { append(text) }
             if (pending != null) {
-                if (text.isNotEmpty()) withStyle(SpanStyle(color = muted)) { append(separator) }
+                if (text != null) withStyle(SpanStyle(color = muted)) { append(separator) }
                 withStyle(SpanStyle(color = muted)) { append(pending) }
             }
         },
         style = MaterialTheme.typography.bodySmall,
-        maxLines = 2,
+        maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier.padding(top = if (segments != null) 6.dp else 2.dp),
     )
 }
 
 /**
- * The two lines of a bills envelope, both on one row each so nothing wraps: what is reserved for the next payment, and
- * when it is due (or that it is paid) with the payment that follows and the pending count.
+ * The 6 dp track in pieces. With [gap] each piece is its own rounded bar 3 dp from the next (bills, savings); without it
+ * the pieces form one rounded bar. [marker], 0..1, draws the thin vertical mark of today.
  */
 @Composable
-private fun BillsLines(progress: EnvelopeProgress, currencyCode: String, languageTag: String) {
-    val colors = LocalMoneyColors.current
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val currentYear = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).year }
-    val day = { date: kotlinx.datetime.LocalDate -> formatShortDate(date, languageTag, currentYear) }
-    val separator = stringResource(Res.string.row_subtitle, "", "")
-    val paid = progress.state == ProgressState.Paid
-    if (!paid) {
-        Text(
-            text = stringResource(
-                Res.string.envelope_progress_reserved_of,
-                formatMoney(progress.currentCents, currencyCode, languageTag),
-                formatMoney(progress.goalCents, currencyCode, languageTag),
-            ),
-            style = MaterialTheme.typography.bodySmall,
-            color = muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 4.dp),
-        )
-    }
-    val head = if (paid) {
-        progress.paidOn?.let { stringResource(Res.string.envelope_progress_paid, day(it)) }
-    } else {
-        progress.nextDue?.let { stringResource(Res.string.envelope_progress_pays_on, day(it)) }
-    }
-    val following = progress.followingDue?.let {
-        stringResource(if (paid) Res.string.envelope_progress_next else Res.string.envelope_progress_then, day(it))
-    }
-    val pending = if (progress.pending > 0) stringResource(Res.string.envelope_progress_pending, progress.pending) else null
-    if (head == null && following == null && pending == null) return
-    Text(
-        text = buildAnnotatedString {
-            var first = true
-            fun part(text: String?, tone: androidx.compose.ui.graphics.Color) {
-                if (text == null) return
-                if (!first) withStyle(SpanStyle(color = muted)) { append(separator) }
-                withStyle(SpanStyle(color = tone)) { append(text) }
-                first = false
+private fun ProgressTrack(segments: List<TrackSegment>, marker: Float?, gap: Boolean) {
+    Box(modifier = Modifier.padding(top = 6.dp).fillMaxWidth().height(TrackHeight + 6.dp), contentAlignment = Alignment.Center) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(TrackHeight)
+                .then(if (gap) Modifier else Modifier.clip(RoundedCornerShape(50))),
+            horizontalArrangement = Arrangement.spacedBy(if (gap) SegmentGap else 0.dp),
+        ) {
+            segments.filter { it.weight > 0f }.forEach { piece ->
+                Box(
+                    modifier = Modifier
+                        .weight(piece.weight)
+                        .fillMaxHeight()
+                        .clip(if (gap) RoundedCornerShape(50) else RoundedCornerShape(0.dp))
+                        .background(piece.color),
+                )
             }
-            part(head, if (paid) colors.inflow else muted)
-            part(following, muted)
-            part(pending, muted)
-        },
-        style = MaterialTheme.typography.bodySmall,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(top = if (paid) 4.dp else 0.dp),
-    )
+        }
+        if (marker != null) {
+            Box(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+                Box(modifier = Modifier.fillMaxWidth(marker).fillMaxHeight()) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .width(2.dp)
+                            .fillMaxHeight()
+                            .clip(RoundedCornerShape(50))
+                            .background(MaterialTheme.colorScheme.onSurface),
+                    )
+                }
+            }
+        }
+    }
 }

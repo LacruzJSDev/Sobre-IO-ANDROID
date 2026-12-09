@@ -18,6 +18,8 @@ data class MoneyColors(
     val neutral: Color,
     /** A balance below zero. */
     val negative: Color,
+    /** Something that asks for a look without being an error: a fast pace, an overdue payment. */
+    val attention: Color,
 )
 
 /** Which colour rule a figure follows, see `MoneyText`. */
@@ -37,10 +39,10 @@ enum class MoneyRole {
 
 /** The money colours for the light/dark and normal/colour-blind combination. */
 fun moneyColors(darkTheme: Boolean, colorBlindSafe: Boolean): MoneyColors = when {
-    !darkTheme && !colorBlindSafe -> MoneyColors(LightInflow, LightInk, LightMuted, LightRed)
-    darkTheme && !colorBlindSafe -> MoneyColors(DarkInflow, DarkInk, DarkMuted, DarkRed)
-    !darkTheme -> MoneyColors(LightInflowColorBlind, LightInk, LightMuted, LightNegativeColorBlind)
-    else -> MoneyColors(DarkInflowColorBlind, DarkInk, DarkMuted, DarkNegativeColorBlind)
+    !darkTheme && !colorBlindSafe -> MoneyColors(LightInflow, LightInk, LightMuted, LightRed, LightAttention)
+    darkTheme && !colorBlindSafe -> MoneyColors(DarkInflow, DarkInk, DarkMuted, DarkRed, DarkAttention)
+    !darkTheme -> MoneyColors(LightInflowColorBlind, LightInk, LightMuted, LightNegativeColorBlind, LightAttention)
+    else -> MoneyColors(DarkInflowColorBlind, DarkInk, DarkMuted, DarkNegativeColorBlind, DarkAttention)
 }
 
 /** The colour of a figure of [role] and [amountCents]; [ink] is the plain text colour. Pure, so it can be tested. */

@@ -32,5 +32,8 @@ val LightInflow = Color(0xFF1E874B)
 val DarkInflow = Color(0xFF4CC27E)
 val LightInflowColorBlind = Color(0xFF2369C4)
 val DarkInflowColorBlind = Color(0xFF6AA6F0)
+// Attention (amber): the same in colour-blind mode, where green becomes blue and red becomes orange, so it stays apart from both
+val LightAttention = Color(0xFFC98A12)
+val DarkAttention = Color(0xFFE5AB3C)
 val LightNegativeColorBlind = Color(0xFFC2410C)
 val DarkNegativeColorBlind = Color(0xFFF38744)

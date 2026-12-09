@@ -678,13 +678,16 @@
     <string name="commitment_funded_no_bills_note">You don't have a Bills envelope yet. Create one first to set money aside for this commitment.</string>
     <string name="validation_funded_needs_bills">Choose a Bills envelope or turn off the reserve.</string>
     <string name="validation_funded_no_bills">Create a Bills envelope first, or turn off the reserve.</string>
-    <string name="envelope_progress_remaining">%1$s left of %2$s this month</string>
-    <string name="envelope_progress_reserved_of">%1$s of %2$s reserved</string>
-    <string name="envelope_progress_pays_on">Payment on %1$s</string>
-    <string name="envelope_progress_then">then %1$s</string>
-    <string name="envelope_progress_next">next %1$s</string>
-    <string name="envelope_progress_paid">✓ Paid on %1$s</string>
-    <string name="envelope_progress_contributing">Contributed %1$s of %2$s this month</string>
+    <string name="envelope_progress_monthly_ahead">Going fast · %1$s/day left</string>
+    <string name="envelope_progress_monthly_spent_daily">%1$s of %2$s · %3$s/day</string>
+    <string name="envelope_progress_monthly_spent">Spent %1$s of %2$s</string>
+    <string name="envelope_progress_bills_unregistered">%1$s not registered</string>
+    <string name="envelope_progress_bills_covers">Covers %1$s</string>
+    <plurals name="envelope_progress_savings_months">
+        <item quantity="one">+%1$s in %2$s · %3$d month saving</item>
+        <item quantity="other">+%1$s in %2$s · %3$d months saving</item>
+    </plurals>
+    <string name="envelope_progress_savings_idle">Nothing contributed in %1$s</string>
     <string name="envelope_progress_overspent">Overspent: %1$s</string>
     <string name="envelope_progress_pending">%1$d to review in Group</string>
     <string name="commitment_paid_this_period">Paid this period</string>

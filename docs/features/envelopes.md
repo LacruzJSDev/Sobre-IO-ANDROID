@@ -20,14 +20,17 @@ Free to distribute and the envelopes by type, with their progress.
   sections by type
   (`EnvelopePurpose`: Monthly spending, Bills, Savings, Free, ordered by name, empty ones hidden). Each row: `EntityAvatar`
   (colour + envelope icon), name, "Target X a month" (only when it has no bar) and the holder ("Common" or the member) when the
-  group has several members, a 5 dp rounded progress bar (track = soft container) and one muted line, then the balance. The bar
-  and line come from `EnvelopeProgress` (`domain/model`): remaining fills in ink "N left of M this month"; reserving fills in the
-  inflow colour and follows the NEXT payment only (D-46): line 1 "N of M reserved", line 2 "Payment on <date> · then <date>"
-  (`followingDue`; dates short, with the year only when it is not the current one, `formatShortDate`), both one line with
-  ellipsis; paid is a full inflow bar and one line "✓ Paid on <date>" in inflow plus "· next <date>"; contributing fills in
-  inflow "Contributed N of M this month"; overspent is a full bar and "Overspent: N" in the negative colour; none draws nothing.
-  `pending > 0` adds "· N to review in Group" (muted). `EnvelopeProgress.fraction` is only a 0..1 clamp of the two database figures.
-  Colours come from `LocalMoneyColors` (colour-blind aware). `external` is filtered out in the mapper. A collapsed "Archived (N)" section at the end; owner and admin swipe
+  group has several members, a 6 dp track and ONE muted line of one row, then the balance. The track and line come from
+  `EnvelopeProgress` (`domain/model`) and what the track means depends on the type (D-61 in the database; `EnvelopeProgressView`, the
+  only place that draws it, with one private `ProgressTrack`): monthly fills `spent_cents / budget_cents` in soft ink with a thin
+  vertical mark at `elapsed_fraction` (today), line "X of Y · X/day" (`daily_left_cents`), and when `pace` is `ahead` the fill and
+  the line go in the attention colour, "Going fast · X/day left"; bills draw one piece per payment of `payments`, 3 dp apart (overdue attention,
+  paid and reserved inflow, later light inflow), line "<name> not registered" for the first overdue one or "Covers <month>"; savings
+  draw one piece per period of `contributions` (inflow when something was contributed, grey when not), line "+X in <month> · N months
+  saving (Spanish: "aportando")" (or "Nothing contributed in <month>"); free has no track. A balance below zero (state `overspent`) keeps the type's track
+  and replaces the line with "Overspent: N" in the negative colour. `pending > 0` adds "· N to review in Group" (muted). Fields a database
+  without D-61 does not send are simply missing and nothing is drawn. The app computes none of it.
+  Colours come from `LocalMoneyColors` (inflow, negative and `attention`; the first two change in colour-blind mode). `external` is filtered out in the mapper. A collapsed "Archived (N)" section at the end; owner and admin swipe
   Reopen (snackbar with Undo). Owner and admin see the "+" (full-screen envelope form) and swipe Edit and Delete (archive with
   Undo, FZ008 restores the row). Any member swipes "Assign" on live rows: a sheet with an amount and the source as chips
   ("Unassigned" by default, each with its balance), which inserts into `envelope_transfers` (no Undo, overdrawing is allowed).
