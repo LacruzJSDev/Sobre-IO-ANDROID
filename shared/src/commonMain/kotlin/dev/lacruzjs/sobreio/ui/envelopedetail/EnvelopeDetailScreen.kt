@@ -60,7 +60,7 @@ import dev.lacruzjs.sobreio.ui.components.DetailSkeleton
 import dev.lacruzjs.sobreio.ui.components.EmptyState
 import dev.lacruzjs.sobreio.ui.components.EntityAvatar
 import dev.lacruzjs.sobreio.ui.components.ErrorText
-import dev.lacruzjs.sobreio.ui.components.TwoColumnLayout
+import dev.lacruzjs.sobreio.ui.components.SingleColumnLayout
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.domain.model.EnvelopeSummary
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_where_from
@@ -70,7 +70,9 @@ import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_due
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_later
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_other
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_overspent
+import dev.lacruzjs.sobreio.ui.components.ContentWidth
 import dev.lacruzjs.sobreio.ui.components.IconActionButton
+import dev.lacruzjs.sobreio.ui.components.contentMaxWidth
 import dev.lacruzjs.sobreio.ui.components.IconCategory
 import dev.lacruzjs.sobreio.ui.components.MoneyText
 import dev.lacruzjs.sobreio.ui.components.ScreenHeader
@@ -100,7 +102,8 @@ import org.koin.core.parameter.parametersOf
 fun EnvelopeDetailRoute(
     groupId: String,
     envelopeId: String,
-    onBack: () -> Unit,
+    /** Null for the page a tablet shows by default beside the Envelopes tab ("Unassigned"): it has no back arrow. */
+    onBack: (() -> Unit)?,
     onEdit: () -> Unit,
     onSeeAllMovements: () -> Unit,
     onOpenTransfers: () -> Unit,
@@ -116,7 +119,7 @@ fun EnvelopeDetailRoute(
         state = state,
         onEvent = { event ->
             when (event) {
-                EnvelopeDetailEvent.BackClicked -> onBack()
+                EnvelopeDetailEvent.BackClicked -> onBack?.invoke()
                 EnvelopeDetailEvent.EditClicked -> onEdit()
                 EnvelopeDetailEvent.SeeAllClicked -> onSeeAllMovements()
                 EnvelopeDetailEvent.TransfersClicked -> onOpenTransfers()
@@ -124,6 +127,7 @@ fun EnvelopeDetailRoute(
                 else -> viewModel.onEvent(event)
             }
         },
+        showBack = onBack != null,
         modifier = modifier,
     )
 }
@@ -133,18 +137,19 @@ fun EnvelopeDetailScreen(
     state: EnvelopeDetailUiState,
     onEvent: (EnvelopeDetailEvent) -> Unit,
     modifier: Modifier = Modifier,
+    showBack: Boolean = true,
 ) {
     val languageTag = Locale.current.toLanguageTag()
     val envelope = state.envelope
     // The system envelope is stored with a Spanish name: the UI has its own, translated
     val name = if (state.isUnassigned) stringResource(Res.string.envelopes_unassigned) else envelope?.name.orEmpty()
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List)) {
             ScreenHeader(
                 isRefreshing = state.isRefreshing,
                 title = name,
                 subtitle = state.groupName.takeIf { it.isNotEmpty() },
-                onBack = { onEvent(EnvelopeDetailEvent.BackClicked) },
+                onBack = if (showBack) ({ onEvent(EnvelopeDetailEvent.BackClicked) }) else null,
                 leading = {
                     if (envelope != null) {
                         EntityAvatar(
@@ -197,27 +202,22 @@ private fun DetailContent(
     languageTag: String,
     onEvent: (EnvelopeDetailEvent) -> Unit,
 ) {
-    // The envelope's figures and their history on the left; what moves money in and out on the right, each with its
-    // own scroll on a wide pane
-    TwoColumnLayout(
+    SingleColumnLayout(
         spacing = 12.dp,
         top = { ErrorText(state.actionError, modifier = Modifier.fillMaxWidth()) },
-        left = {
-            AvailableSection(envelope, state, languageTag)
-            // Without an outlook (Unassigned, archived) there is no card to open, so "Balance on" stays here
-            if (state.outlook == null) EnvelopeBalanceOnDay(state, onEvent)
-            // Unassigned: its period rows are all zero and "Left" would repeat the figure above; the sum that makes it replaces them
-            if (state.isUnassigned) state.summary?.let { UnassignedSourceSection(it, state.currencyCode) }
-            else state.period?.let { PeriodSection(it, state.currencyCode) }
-            state.outlook?.let { periodOutlook -> ZoomableOutlook(state, periodOutlook, languageTag, onEvent) }
-            if (!state.isUnassigned && state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
-        },
-        right = {
-            if (state.funding.isNotEmpty()) FundingSection(state, languageTag, onEvent)
-            TransfersSection(state, languageTag, onEvent)
-            LatestMovementsSection(state, languageTag, onEvent)
-        },
-    )
+    ) {
+        AvailableSection(envelope, state, languageTag)
+        // Without an outlook (Unassigned, archived) there is no card to open, so "Balance on" stays here
+        if (state.outlook == null) EnvelopeBalanceOnDay(state, onEvent)
+        // Unassigned: its period rows are all zero and "Left" would repeat the figure above; the sum that makes it replaces them
+        if (state.isUnassigned) state.summary?.let { UnassignedSourceSection(it, state.currencyCode) }
+        else state.period?.let { PeriodSection(it, state.currencyCode) }
+        state.outlook?.let { periodOutlook -> ZoomableOutlook(state, periodOutlook, languageTag, onEvent) }
+        if (!state.isUnassigned && state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
+        if (state.funding.isNotEmpty()) FundingSection(state, languageTag, onEvent)
+        TransfersSection(state, languageTag, onEvent)
+        LatestMovementsSection(state, languageTag, onEvent)
+    }
 }
 
 @Composable

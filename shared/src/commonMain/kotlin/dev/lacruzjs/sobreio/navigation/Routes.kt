@@ -1,6 +1,7 @@
 package dev.lacruzjs.sobreio.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import kotlinx.serialization.Serializable
 
 // Signed-out destinations
@@ -24,6 +25,35 @@ data object Groups : NavKey
 /** One group, with its four tabs. Back goes to [Groups]. */
 @Serializable
 data class Group(val groupId: String) : NavKey
+
+/**
+ * The page the Group tab's hero card opens (level 2 of the Group tab, detail pane): the projection of "Free at the end of
+ * the period", its table and "Look ahead". On a phone it covers the tab; on a tablet it is what the right side shows by
+ * default while the tab has no detail open ([DefaultDetail]). Back goes to [Group].
+ */
+@Serializable
+data class GroupProjection(val groupId: String) : NavKey
+
+/** The page the Accounts tab's hero card opens (detail pane): the total in accounts over time. Back goes to [Group]. */
+@Serializable
+data class AccountsTotal(val groupId: String) : NavKey
+
+/**
+ * The page the Movements tab's hero card opens (detail pane): the report of the list's [filter], in the key so another
+ * filter is another page. When the filter changes with the page open the list replaces it (`openDetail`). Back goes to [Group].
+ */
+@Serializable
+data class MovementsReport(val groupId: String, val filter: MovementFilter) : NavKey
+
+/**
+ * What a window with two panes shows beside the group's tab while the tab has no detail open: [page] is the page of the
+ * tab's card ([GroupProjection], [AccountsTotal], the "Unassigned" [EnvelopeDetail] or [MovementsReport]), or null while
+ * the tab has not said yet which one (a skeleton). It is never on the saved back stack: `AppNavigation` adds it to the
+ * stack it shows, only when the group is alone on top, so the right side is never empty and back from it is back from the
+ * list.
+ */
+@Serializable
+data class DefaultDetail(val groupId: String, val page: NavKey?) : NavKey
 
 /** Details, members and invitations of a group (level 2 of the Group tab). Back goes to [Group]. */
 @Serializable

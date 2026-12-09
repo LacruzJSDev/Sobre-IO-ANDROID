@@ -93,11 +93,11 @@ class RequestBudgetTest : MainDispatcherTest() {
         it.onEvent(GroupSummaryEvent.Refresh)
     }
 
-    private fun accountsTab() = AccountsViewModel("g1", accounts, members, detail, summary, calendar).also {
+    private fun accountsTab() = AccountsViewModel("g1", accounts, members, detail, calendar).also {
         it.onEvent(AccountsEvent.Refresh)
     }
 
-    private fun envelopesTab() = EnvelopesViewModel("g1", envelopes, members, transfers, summary, calendar).also {
+    private fun envelopesTab() = EnvelopesViewModel("g1", envelopes, members, calendar).also {
         it.onEvent(EnvelopesEvent.Refresh)
     }
 
@@ -169,16 +169,16 @@ class RequestBudgetTest : MainDispatcherTest() {
     private companion object {
         /** The reads of a cold Group tab, `CachedRepositories.kt` names. Changing it is a decision: say why in the PR. */
         val GROUP_TAB_BUDGET = setOf(
-            "today", "accounts", "envelopes", "envelopes.progress", "periodCalendar",
+            "today", "accounts", "envelopes", "envelopes.progress",
             "group.outlook", "group.pending", "group.upcoming", "group.shortfalls", "group.freeProjection",
             "group.transferPlan", "group.envelopeSpending", "group.periodFlows",
         )
 
         /**
-         * Same names, other questions: the Group tab asks the calendar only ahead and the due dates of the next days;
-         * Accounts also asks the calendar back (its charts) and the due dates of the rest of the period, which
-         * Envelopes then takes from the cache.
+         * Same names, other questions: none now. The Group tab used to ask the calendar ahead for its chart and the due
+         * dates of the next days, which Accounts and Envelopes asked again with other arguments for their wide left
+         * columns; the chart is the page the card opens and the left columns are gone.
          */
-        val ASKED_AGAIN_WITH_OTHER_ARGUMENTS = setOf("periodCalendar", "group.upcoming")
+        val ASKED_AGAIN_WITH_OTHER_ARGUMENTS = emptySet<String>()
     }
 }

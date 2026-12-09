@@ -2,11 +2,6 @@ package dev.lacruzjs.sobreio.ui.envelopes
 
 import dev.lacruzjs.sobreio.data.repository.CalendarRepository
 import dev.lacruzjs.sobreio.ui.validation.validatePositiveAmount
-import kotlinx.datetime.plus
-import kotlinx.datetime.DateTimeUnit
-import dev.lacruzjs.sobreio.domain.model.CommitmentKind
-import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
-import dev.lacruzjs.sobreio.data.repository.EnvelopeTransferRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lacruzjs.sobreio.data.repository.EnvelopeRepository
@@ -39,8 +34,6 @@ class EnvelopesViewModel(
     private val groupId: String,
     private val envelopes: EnvelopeRepository,
     private val members: MemberRepository,
-    private val transfers: EnvelopeTransferRepository,
-    private val summary: GroupSummaryRepository,
     private val calendar: CalendarRepository,
 ) : ViewModel() {
 
@@ -64,7 +57,7 @@ class EnvelopesViewModel(
             }
             is EnvelopesEvent.AssignClicked -> openAssign(event.envelopeId)
             // Handled by the Route, which opens the form, the detail or the moves
-            is EnvelopesEvent.EditClicked, is EnvelopesEvent.OpenClicked, EnvelopesEvent.TransfersClicked -> Unit
+            is EnvelopesEvent.EditClicked, is EnvelopesEvent.OpenClicked -> Unit
             is EnvelopesEvent.DeleteClicked -> delete(event.envelopeId)
             is EnvelopesEvent.ReopenClicked -> reopen(event.envelopeId)
             EnvelopesEvent.UndoClicked -> undo.undo()
@@ -110,7 +103,6 @@ class EnvelopesViewModel(
             launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
             // Only tells which targets start in a later period (D-53); without it the rows show their bar as usual
             launch { calendar.getToday(groupId).onSuccess { day -> _state.update { it.copy(today = day) } } }
-            launch { loadSideColumn() }
             val listD = async { envelopes.getEnvelopes(groupId) }
             val summaryD = async { envelopes.getSummary(groupId) }
             val list = listD.await()
@@ -137,24 +129,6 @@ class EnvelopesViewModel(
                     error = null,
                 )
             }
-        }
-    }
-
-    /** The wide layout's left column; secondary, a failure leaves that block out. */
-    private suspend fun loadSideColumn() = coroutineScope {
-        launch { transfers.getTransfers(groupId, null, 0, LATEST_MOVES).onSuccess { page -> _state.update { it.copy(latestMoves = page.items) } } }
-        val todayD = async { calendar.getToday(groupId).getOrNull() }
-        val periodD = async { calendar.getCurrentPeriod(groupId).getOrNull() }
-        val today = todayD.await() ?: return@coroutineScope
-        val period = periodD.await() ?: return@coroutineScope
-        val from = today.plus(1, DateTimeUnit.DAY)
-        if (from > period.end) {
-            _state.update { it.copy(upcomingPayments = emptyList(), periodEnd = period.end) }
-            return@coroutineScope
-        }
-        summary.getUpcoming(groupId, from, period.end).onSuccess { list ->
-            val payments = list.filter { it.kind == CommitmentKind.Expense && it.envelopeId != null }.sortedBy { it.dueDate }
-            _state.update { it.copy(upcomingPayments = payments, periodEnd = period.end) }
         }
     }
 
@@ -284,8 +258,4 @@ class EnvelopesViewModel(
         isSubmitting = false,
         submitError = null,
     )
-
-    private companion object {
-        const val LATEST_MOVES = 5
-    }
 }

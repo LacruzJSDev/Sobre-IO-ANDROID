@@ -6,7 +6,7 @@ import dev.lacruzjs.sobreio.generated.resources.info_accounts_total_1
 import dev.lacruzjs.sobreio.ui.components.HeroLabelWithInfo
 import dev.lacruzjs.sobreio.ui.components.SoftTile
 import dev.lacruzjs.sobreio.ui.format.formatDate
-import dev.lacruzjs.sobreio.generated.resources.chart_enlarge
+import dev.lacruzjs.sobreio.generated.resources.accounts_total_open
 import dev.lacruzjs.sobreio.generated.resources.chart_table_balance
 import dev.lacruzjs.sobreio.ui.components.charts.ChartTableRow
 import dev.lacruzjs.sobreio.ui.components.charts.ChartTable
@@ -21,9 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import dev.lacruzjs.sobreio.ui.components.SingleColumnPadding
-import dev.lacruzjs.sobreio.ui.components.RightColumnPadding
-import dev.lacruzjs.sobreio.ui.components.LeftColumnPadding
-import dev.lacruzjs.sobreio.ui.components.TwoColumnSplit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,33 +92,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun AccountList(state: AccountsUiState, onEvent: (AccountsEvent) -> Unit) {
-    // Wide pane: the hero card stays on the left while the accounts scroll on the right
-    TwoColumnSplit(
-        narrow = { AccountRows(state, onEvent, withHero = true, contentPadding = SingleColumnPadding) },
-        left = {
-            // Under the hero, what the accounts need before the end of the period
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LeftColumnPadding),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                AccountsHero(state, onEvent)
-                PlanSection(state, onEvent)
-                AccountsUpcomingSection(state)
-            }
-        },
-        right = { AccountRows(state, onEvent, withHero = false, contentPadding = RightColumnPadding) },
-        leftWeight = 5f,
-        rightWeight = 6f,
-    )
-}
-
-@Composable
-private fun AccountRows(
-    state: AccountsUiState,
-    onEvent: (AccountsEvent) -> Unit,
-    withHero: Boolean,
-    contentPadding: PaddingValues,
-) {
     // Not saved: a row is always drawn closed when its screen is composed again
     var openAccountId by remember { mutableStateOf<String?>(null) }
     var archivedExpanded by rememberSaveable { mutableStateOf(false) }
@@ -163,10 +133,11 @@ private fun AccountRows(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
+        contentPadding = SingleColumnPadding,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (withHero) item(key = "summary") { AccountsHero(state, onEvent) }
+        item(key = "summary") { AccountsHero(state, onEvent) }
+
         if (state.actionError != null) {
             item(key = "action-error") {
                 ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
@@ -214,54 +185,14 @@ private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Uni
             .sortedBy { it.day }
     }
     val showChart = today != null && chartPoints.size > 1
-    val zoom = rememberChartZoom(ZOOM_ACCOUNTS_TOTAL, stringResource(Res.string.accounts_total)) {
-        if (today != null && chartPoints.size > 1) {
-            val points = chartPoints.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) }
-            val starts = state.periodStarts.map { it.toEpochDays() }
-            val todayCents = chartPoints.lastOrNull { it.day <= today }?.balanceCents ?: state.totalCents
-            val description = stringResource(
-                Res.string.accounts_hero_chart_description,
-                formatDayMonth(chartPoints.first().day, languageTag),
-                formatDayMonth(chartPoints.last().day, languageTag),
-                formatMoney(chartPoints.first().balanceCents, state.currencyCode, languageTag),
-                formatMoney(todayCents, state.currencyCode, languageTag),
-                formatMoney(chartPoints.last().balanceCents, state.currencyCode, languageTag),
-            )
-            ChartRangeChips(
-                past = state.pastRange,
-                onPastSelected = { onEvent(AccountsEvent.PastRangeSelected(it)) },
-                ahead = state.aheadRange,
-                onAheadSelected = { onEvent(AccountsEvent.AheadRangeSelected(it)) },
-            )
-            SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
-                DayLineChart(
-                    points = points,
-                    todayX = today.toEpochDays(),
-                    seriesLabel = stringResource(Res.string.chart_table_balance),
-                    currencyCode = state.currencyCode,
-                    languageTag = languageTag,
-                    contentDescription = description,
-                    periodStarts = starts,
-                )
-            }
-            ChartTable(
-                columns = listOf(stringResource(Res.string.chart_table_balance)),
-                rows = chartPoints.asReversed().map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.balanceCents)) },
-                currencyCode = state.currencyCode,
-                role = MoneyRole.Balance,
-            )
-        }
-    }
-    ZoomableChart(ZOOM_ACCOUNTS_TOTAL, Modifier.padding(bottom = 8.dp)) {
+    Box(Modifier.padding(bottom = 8.dp)) {
         HeroCard(
             modifier = Modifier
                 .clip(MaterialTheme.shapes.large)
-                .then(
-                    if (showChart) {
-                        Modifier.clickable(onClickLabel = stringResource(Res.string.chart_enlarge), role = Role.Button, onClick = zoom)
-                    } else {
-                        Modifier
-                    },
+                .clickable(
+                    onClickLabel = stringResource(Res.string.accounts_total_open),
+                    role = Role.Button,
+                    onClick = { onEvent(AccountsEvent.TotalClicked) },
                 ),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -355,5 +286,3 @@ private fun AccountRow(account: Account, state: AccountsUiState, languageTag: St
         )
     }
 }
-
-private const val ZOOM_ACCOUNTS_TOTAL = "accounts-total"

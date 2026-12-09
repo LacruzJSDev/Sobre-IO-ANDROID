@@ -5,6 +5,7 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth
 import androidx.window.core.layout.WindowSizeClass
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import dev.lacruzjs.sobreio.data.debug.RequestObserver
 import androidx.compose.runtime.getValue
@@ -26,6 +27,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContentTransitionScope
 import dev.lacruzjs.sobreio.data.local.LastGroupStore
 import dev.lacruzjs.sobreio.ui.accountdetail.AccountDetailRoute
+import dev.lacruzjs.sobreio.ui.accountstotal.AccountsTotalRoute
+import dev.lacruzjs.sobreio.ui.components.DetailSkeleton
+import dev.lacruzjs.sobreio.ui.group.GroupTabState
+import dev.lacruzjs.sobreio.ui.groupprojection.GroupProjectionRoute
+import dev.lacruzjs.sobreio.ui.movementsreport.MovementsReportRoute
 import dev.lacruzjs.sobreio.ui.bankimport.BankImportRoute
 import dev.lacruzjs.sobreio.ui.accountform.AccountFormRoute
 import dev.lacruzjs.sobreio.ui.commitmentdetail.CommitmentDetailRoute
@@ -86,8 +92,36 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
         AdaptiveListDetail<NavKey>(directive = directive, listWidth = if (isExpanded) ListPaneWidth else null)
     }
 
+    // The group's tab and what the page beside it needs; saved per group, so a new group starts on its first tab
+    val groupId = (backStack.firstOrNull() as? Group)?.groupId
+    val tabState = rememberSaveable(groupId, saver = GroupTabState.Saver) { GroupTabState() }
+    val twoPanes = directive.maxHorizontalPartitions >= 2
+
+    // A card's page: on a phone it opens over the tab; on a tablet the page beside the tab is already the one of the
+    // selected tab's card, so tapping the card closes whatever detail covers it
+    fun openCardPage(page: NavKey) {
+        if (twoPanes) backStack.closeDetails() else backStack.add(page)
+    }
+
+    // The report open beside the Movements list follows the list's filters: when they change, it is replaced (never stacked)
+    val shownFilter = tabState.movementsFilter
+    LaunchedEffect(shownFilter, groupId) {
+        val open = backStack.lastOrNull() as? MovementsReport
+        if (shownFilter != null && groupId != null && open != null && open.groupId == groupId && open.filter != shownFilter) {
+            backStack.openDetail(MovementsReport(groupId, shownFilter))
+        }
+    }
+
+    // With two panes the group's right side is never empty: its tab's default page joins the stack that is shown (never the
+    // saved one), so a detail replaces it and closing the detail brings it back
+    val defaultDetail = if (twoPanes && groupId != null) {
+        defaultDetail(groupId, tabState.tab, tabState.unassignedEnvelopeId, tabState.movementsFilter)
+    } else {
+        null
+    }
+
     NavDisplay(
-        backStack = backStack,
+        backStack = backStack.withDefaultDetail(defaultDetail),
         modifier = modifier,
         onBack = { backStack.popToPrevious() },
         sceneStrategies = listOf(listDetail, SinglePaneSceneStrategy()),
@@ -110,7 +144,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onNewGroup = { backStack.add(GroupForm(null)) },
                 )
             }
-            entry<Group>(metadata = listPane) { key ->
+            entry<Group>(metadata = listPaneWithDefault) { key ->
                 GroupRoute(
                     groupId = key.groupId,
                     onOpenGroups = { backStack.showOnlyGroups() },
@@ -118,14 +152,21 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onCloseDetails = { backStack.closeDetails() },
                     onOpenSettings = { backStack.openDetail(GroupSettings(key.groupId)) },
                     onOpenReview = { backStack.openDetail(GroupReview(key.groupId)) },
+                    onOpenProjection = { openCardPage(GroupProjection(key.groupId)) },
+                    onOpenAccountsTotal = { openCardPage(AccountsTotal(key.groupId)) },
+                    onOpenMovementsReport = { filter ->
+                        openCardPage(MovementsReport(key.groupId, filter))
+                    },
                     onOpenAccountForm = { accountId -> backStack.add(AccountForm(key.groupId, accountId)) },
                     onOpenAccount = { accountId -> backStack.openDetail(AccountDetail(key.groupId, accountId)) },
                     onOpenEnvelopeForm = { envelopeId -> backStack.add(EnvelopeForm(key.groupId, envelopeId)) },
                     onOpenEnvelope = { envelopeId -> backStack.openDetail(EnvelopeDetail(key.groupId, envelopeId)) },
+                    onOpenUnassigned = { tabState.unassignedEnvelopeId?.let { openCardPage(EnvelopeDetail(key.groupId, it)) } },
                     onOpenEnvelopeTransfers = { backStack.openDetail(EnvelopeTransfers(key.groupId)) },
                     onOpenMovementForm = { movementId, source ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, null))
                     },
+                    tabState = tabState,
                     onOpenTransferForm = { suggestion ->
                         backStack.add(
                             MovementForm(
@@ -144,6 +185,35 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
             }
             entry<GroupReview>(metadata = detailPane) { key ->
                 GroupReviewRoute(groupId = key.groupId, onBack = { backStack.popToPrevious() })
+            }
+            entry<GroupProjection>(metadata = detailPane) { key ->
+                GroupProjectionRoute(groupId = key.groupId, onBack = { backStack.popToPrevious() })
+            }
+            entry<AccountsTotal>(metadata = detailPane) { key ->
+                AccountsTotalRoute(groupId = key.groupId, onBack = { backStack.popToPrevious() })
+            }
+            entry<MovementsReport>(metadata = detailPane) { key ->
+                MovementsReportRoute(groupId = key.groupId, filter = key.filter, onBack = { backStack.popToPrevious() })
+            }
+            // Not on the saved back stack: the page beside a tab with nothing open (see withDefaultDetail), so no back arrow
+            entry<DefaultDetail>(metadata = defaultDetailPane) { key ->
+                when (val page = key.page) {
+                    is GroupProjection -> GroupProjectionRoute(groupId = page.groupId, onBack = null)
+                    is AccountsTotal -> AccountsTotalRoute(groupId = page.groupId, onBack = null)
+                    is MovementsReport -> MovementsReportRoute(groupId = page.groupId, filter = page.filter, onBack = null)
+                    is EnvelopeDetail -> EnvelopeDetailRoute(
+                        groupId = page.groupId,
+                        envelopeId = page.envelopeId,
+                        onBack = null,
+                        onEdit = { backStack.add(EnvelopeForm(page.groupId, page.envelopeId)) },
+                        onSeeAllMovements = { backStack.add(EnvelopeMovements(page.groupId, page.envelopeId)) },
+                        onOpenTransfers = { backStack.add(EnvelopeTransfersOf(page.groupId, page.envelopeId)) },
+                        onOpenCommitment = { accountId, commitmentId ->
+                            backStack.add(CommitmentDetail(page.groupId, accountId, commitmentId))
+                        },
+                    )
+                    else -> DetailSkeleton()
+                }
             }
             entry<AccountDetail>(metadata = detailPane) { key ->
                 AccountDetailRoute(
@@ -333,4 +403,4 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
 }
 
 /** Width asked for the list pane (Group or Groups) when a detail is open beside it. */
-private val ListPaneWidth = 420.dp
+private val ListPaneWidth = 400.dp

@@ -1,7 +1,6 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
 import dev.lacruzjs.sobreio.domain.error.AppError
-import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.FreePoint
@@ -26,20 +25,12 @@ data class GroupSummaryUiState(
     val outlook: GroupOutlook? = null,
     /** The group's today. */
     val today: LocalDate? = null,
-    /** "Look until": the chosen day and `group_outlook` up to it (null until the database answers). */
-    val lookAheadDay: LocalDate? = null,
-    val lookAhead: GroupOutlook? = null,
     /**
-     * `group_free_projection`: the free money day by day, from today to the end of [aheadRange] periods (D-59), so the
-     * chart never shrinks to a dot on the last day of the period.
+     * `group_free_projection`: the free money day by day, from today to the end of the current period, only to find the
+     * lowest day of the hero's footer. The projection the card opens (several periods, its table, "Look ahead") is its own
+     * page, `GroupProjectionViewModel`.
      */
     val freeProjection: List<FreePoint> = emptyList(),
-    /** How many periods the projection looks ahead; the zoomed chart's chips change it. */
-    val aheadRange: AheadRange = AheadRange.ThreePeriods,
-    /** The first day of each later period inside the chart, for its dotted lines. */
-    val periodStarts: List<LocalDate> = emptyList(),
-    /** A new range of the chart is on its way: the old one stays, faded. */
-    val isChartLoading: Boolean = false,
     /** Due dates to review, oldest first; the review screen is where they are confirmed or skipped. */
     val pending: List<DueOccurrence> = emptyList(),
     /** The first [MAX_NEXT_MOVEMENTS] due dates from tomorrow on (within [dev.lacruzjs.sobreio.domain.model.NEXT_DUE_WINDOW_DAYS]), soonest first. */

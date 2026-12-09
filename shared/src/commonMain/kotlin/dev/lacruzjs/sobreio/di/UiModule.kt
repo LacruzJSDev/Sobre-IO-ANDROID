@@ -3,7 +3,11 @@ package dev.lacruzjs.sobreio.di
 import dev.lacruzjs.sobreio.ui.history.MovementHistoryViewModel
 import dev.lacruzjs.sobreio.ui.export.ExportViewModel
 import dev.lacruzjs.sobreio.ui.accountdetail.AccountDetailViewModel
+import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.ui.accounts.AccountsViewModel
+import dev.lacruzjs.sobreio.ui.accountstotal.AccountsTotalViewModel
+import dev.lacruzjs.sobreio.ui.groupprojection.GroupProjectionViewModel
+import dev.lacruzjs.sobreio.ui.movementsreport.MovementsReportViewModel
 import dev.lacruzjs.sobreio.ui.commitmentdetail.CommitmentDetailViewModel
 import dev.lacruzjs.sobreio.ui.commitmentform.CommitmentFormViewModel
 import dev.lacruzjs.sobreio.ui.commitments.AccountCommitmentsViewModel
@@ -161,6 +165,17 @@ val uiModule = module {
             calendar = get(),
         )
     }
+    viewModel { params -> GroupProjectionViewModel(groupId = params.get(), groups = get(), summary = get(), calendar = get()) }
+    viewModel { params -> AccountsTotalViewModel(groupId = params.get(), groups = get(), accounts = get(), calendar = get()) }
+    viewModel { params ->
+        MovementsReportViewModel(
+            groupId = params.get<String>(0),
+            filter = params.get<MovementFilter>(1),
+            movements = get(),
+            groups = get(),
+            envelopes = get(),
+        )
+    }
     viewModel { params ->
         GroupReviewViewModel(
             groupId = params.get(),
@@ -185,13 +200,11 @@ val uiModule = module {
             calendar = get(),
         )
     }
-    viewModel { params -> AccountsViewModel(groupId = params.get(), accounts = get(), members = get(), detail = get(), summary = get(), calendar = get()) }
+    viewModel { params -> AccountsViewModel(groupId = params.get(), accounts = get(), members = get(), detail = get(), calendar = get()) }
     viewModel { params -> EnvelopesViewModel(
             groupId = params.get(),
             envelopes = get(),
             members = get(),
-            transfers = get(),
-            summary = get(),
             calendar = get(),
         ) }
     viewModel { params ->

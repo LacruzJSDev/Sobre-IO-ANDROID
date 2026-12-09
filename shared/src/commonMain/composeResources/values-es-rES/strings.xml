@@ -972,14 +972,6 @@
     <string name="chart_enlarge">Ampliar gráfica</string>
     <string name="chart_table_balance">Saldo</string>
     <string name="chart_table_free">Libre</string>
-    <string name="accounts_plan_title">Para que ninguna cuenta baje de cero</string>
-    <string name="accounts_plan_move">Pasa %1$s de %2$s a %3$s antes del %4$s</string>
-    <string name="accounts_plan_uncovered">Ninguna otra cuenta puede cubrir %1$s de %2$s</string>
-    <string name="accounts_upcoming_title">Próximos movimientos hasta el %1$s</string>
-    <string name="accounts_upcoming_empty">No vence nada más hasta fin de periodo</string>
-    <string name="envelopes_payments_title">Pagos hasta el %1$s</string>
-    <string name="envelopes_payments_empty">Ningún sobre tiene más pagos este periodo</string>
-    <string name="envelopes_latest_moves_title">Últimos movimientos entre sobres</string>
     <string name="action_what_is_this">¿Qué es «%1$s»?</string>
     <string name="info_free_today_1">Lo que quedará libre a fin de periodo: el dinero de «Sin asignar» menos lo que los sobres han quedado por debajo de cero, una vez pagados los vencimientos y recibidos los ingresos previstos.</string>
     <string name="info_free_today_2">Toca la tarjeta para ver cómo cambia día a día (la parte discontinua es el futuro) y para mirar hacia delante hasta otro día.</string>
@@ -1034,6 +1026,7 @@
     <string name="group_hero_free_end">Libre a fin de periodo</string>
     <string name="group_hero_income_until">+%1$s de ingresos previstos hasta el %2$s</string>
     <string name="group_hero_open">Abrir la proyección</string>
+    <string name="accounts_total_open">Abrir el total en cuentas</string>
     <string name="accounts_hero_footer">En sobres %1$s · Fuera %2$s</string>
     <string name="envelope_detail_where_from">De dónde sale</string>
     <string name="movements_totals_net_period">Neto del periodo</string>

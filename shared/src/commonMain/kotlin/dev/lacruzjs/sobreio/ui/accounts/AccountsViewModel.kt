@@ -1,8 +1,6 @@
 package dev.lacruzjs.sobreio.ui.accounts
 
 import dev.lacruzjs.sobreio.data.repository.CalendarRepository
-import kotlinx.datetime.plus
-import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lacruzjs.sobreio.data.repository.AccountDetailRepository
@@ -42,7 +40,6 @@ class AccountsViewModel(
     private val accounts: AccountRepository,
     private val members: MemberRepository,
     private val detail: AccountDetailRepository,
-    private val summary: GroupSummaryRepository,
     private val calendar: CalendarRepository,
 ) : ViewModel() {
 
@@ -58,7 +55,7 @@ class AccountsViewModel(
     fun onEvent(event: AccountsEvent) {
         when (event) {
             is AccountsEvent.GroupLoaded ->
-                _state.update { it.copy(currencyCode = event.currencyCode, canEdit = event.canEdit, canRecord = event.canRecord) }
+                _state.update { it.copy(currencyCode = event.currencyCode, canEdit = event.canEdit) }
             AccountsEvent.Refresh -> {
                 // A delete still waiting for its snackbar must be final before the list is read again
                 undo.commit()
@@ -66,12 +63,10 @@ class AccountsViewModel(
             }
             is AccountsEvent.DeleteClicked -> delete(event.accountId)
             is AccountsEvent.ReopenClicked -> reopen(event.accountId)
-            is AccountsEvent.PastRangeSelected -> selectChartRange(event.range, _state.value.aheadRange)
-            is AccountsEvent.AheadRangeSelected -> selectChartRange(_state.value.pastRange, event.range)
             AccountsEvent.UndoClicked -> undo.undo()
             AccountsEvent.UndoExpired -> undo.commit()
             // Handled by the Route, which opens the form or the detail
-            is AccountsEvent.EditClicked, is AccountsEvent.OpenClicked, is AccountsEvent.TransferClicked -> Unit
+            is AccountsEvent.EditClicked, is AccountsEvent.OpenClicked, AccountsEvent.TotalClicked -> Unit
         }
     }
 
@@ -100,7 +95,6 @@ class AccountsViewModel(
         // Each row's end of period; without it the rows simply leave that line out
         launch { detail.getForecasts(groupId).onSuccess { map -> _state.update { it.copy(forecasts = map) } } }
         launch { loadBalanceSeries() }
-        launch { loadOutlook() }
         // Only needed to name holders; without them the rows simply show no holder
         launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
         val listD = async { accounts.getAccounts(groupId) }
@@ -132,9 +126,10 @@ class AccountsViewModel(
     }
 
     /**
-     * The hero card's chart (D-59): the group's total balance from its first movement (at most [AccountsUiState.pastRange]
-     * back) to today, and where it is heading until the end of [AccountsUiState.aheadRange] periods, with the period starts.
-     * Secondary: a failed past leaves the chart out; a failed projection or calendar leaves the past alone.
+     * The days the hero card says its figure comes from (D-59): the group's total balance from its first movement (at most
+     * [AccountsUiState.pastRange] back) to today, and where it is heading until the end of [AccountsUiState.aheadRange]
+     * periods. The chart itself is the page the card opens (`AccountsTotalViewModel`, which reads the same cached answers).
+     * Secondary: a failed past leaves the label out; a failed projection or calendar leaves the past alone.
      */
     private suspend fun loadBalanceSeries() {
         val current = _state.value
@@ -165,38 +160,6 @@ class AccountsViewModel(
                 periodStarts = window.periodStarts,
                 isChartLoading = false,
             )
-        }
-    }
-
-    private var chartJob: Job? = null
-
-    private fun selectChartRange(past: PastRange, ahead: AheadRange) {
-        if (past == _state.value.pastRange && ahead == _state.value.aheadRange) return
-        _state.update { it.copy(pastRange = past, aheadRange = ahead, isChartLoading = true) }
-        chartJob?.cancel()
-        chartJob = viewModelScope.launch {
-            loadBalanceSeries()
-            _state.update { it.copy(isChartLoading = false) }
-        }
-    }
-
-    /**
-     * The wide layout's left column: what the plan suggests moving and what is due in the accounts until the end of the
-     * period. Secondary: a failure leaves that block out.
-     */
-    private suspend fun loadOutlook() = coroutineScope {
-        launch { summary.getTransferPlan(groupId).onSuccess { list -> _state.update { it.copy(plan = list) } } }
-        val todayD = async { calendar.getToday(groupId).getOrNull() }
-        val periodD = async { calendar.getCurrentPeriod(groupId).getOrNull() }
-        val today = todayD.await() ?: return@coroutineScope
-        val period = periodD.await() ?: return@coroutineScope
-        val from = today.plus(1, DateTimeUnit.DAY)
-        if (from > period.end) {
-            _state.update { it.copy(upcoming = emptyList(), periodEnd = period.end) }
-            return@coroutineScope
-        }
-        summary.getUpcoming(groupId, from, period.end).onSuccess { list ->
-            _state.update { it.copy(upcoming = list.sortedBy { o -> o.dueDate }, periodEnd = period.end) }
         }
     }
 

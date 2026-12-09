@@ -36,7 +36,7 @@ class AccountsViewModelTest : MainDispatcherTest() {
     private val memberRepository = FakeMemberRepository()
     private val detail = FakeAccountDetailRepository()
     private val calendar = FakeCalendarRepository()
-    private val viewModel by lazy { AccountsViewModel("g1", repository, memberRepository, detail, FakeGroupSummaryRepository(), calendar) }
+    private val viewModel by lazy { AccountsViewModel("g1", repository, memberRepository, detail, calendar) }
 
     private fun loaded(canEdit: Boolean = true): AccountsViewModel = viewModel.also {
         it.onEvent(AccountsEvent.GroupLoaded("USD", canEdit))
@@ -248,18 +248,6 @@ class AccountsViewModelTest : MainDispatcherTest() {
         assertEquals(LocalDate(2027, 1, 31), repository.projectionUntil)
         assertEquals(ahead, viewModel.state.value.balanceProjection)
         assertEquals(listOf(LocalDate(2026, 12, 1), LocalDate(2027, 1, 1)), viewModel.state.value.periodStarts)
-    }
-
-    @Test
-    fun theZoomedChipsReadTheChartAgainForTheChosenRange() {
-        loaded()
-        viewModel.onEvent(AccountsEvent.AheadRangeSelected(AheadRange.SixPeriods))
-        viewModel.onEvent(AccountsEvent.PastRangeSelected(PastRange.OneYear))
-
-        assertEquals(LocalDate(2027, 4, 30), repository.projectionUntil)
-        assertEquals(LocalDate(2025, 11, 14) to LocalDate(2026, 11, 14), repository.seriesRange)
-        assertFalse(viewModel.state.value.isChartLoading)
-        assertEquals(AheadRange.SixPeriods, viewModel.state.value.aheadRange)
     }
 
     @Test

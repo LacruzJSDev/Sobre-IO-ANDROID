@@ -188,7 +188,7 @@ private fun ZoomedPage(state: ChartZoomState, request: ZoomRequest, scope: Share
                     .fillMaxSize()
                     .alpha(contentAlpha)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .contentMaxWidth(ContentWidth.TwoColumns),
+                    .contentMaxWidth(ContentWidth.List),
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp),

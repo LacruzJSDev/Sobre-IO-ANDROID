@@ -1,6 +1,7 @@
 package dev.lacruzjs.sobreio.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.lacruzjs.sobreio.ui.group.GroupTab
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -113,5 +114,49 @@ class InitialBackStackTest {
 
         assertEquals(panes, panes.filter { it.isPaneDetail() })
         assertEquals(emptyList(), others.filter { it.isPaneDetail() })
+    }
+
+    @Test
+    fun theDefaultDetailIsTheCardPageOfTheTab() {
+        val filter = dev.lacruzjs.sobreio.domain.model.MovementFilter(accountId = "a1")
+        assertEquals(DefaultDetail("g1", GroupProjection("g1")), defaultDetail("g1", GroupTab.Group, "u1", filter))
+        assertEquals(DefaultDetail("g1", AccountsTotal("g1")), defaultDetail("g1", GroupTab.Accounts, "u1", filter))
+        assertEquals(DefaultDetail("g1", EnvelopeDetail("g1", "u1")), defaultDetail("g1", GroupTab.Envelopes, "u1", filter))
+        assertEquals(DefaultDetail("g1", MovementsReport("g1", filter)), defaultDetail("g1", GroupTab.Movements, "u1", filter))
+    }
+
+    @Test
+    fun aTabThatDoesNotKnowItsPageYetHasASkeleton() {
+        assertEquals(DefaultDetail("g1", null), defaultDetail("g1", GroupTab.Envelopes, null, null))
+        assertEquals(DefaultDetail("g1", null), defaultDetail("g1", GroupTab.Movements, "u1", null))
+    }
+
+    @Test
+    fun theDefaultDetailIsAddedOnlyOnAloneGroup() {
+        val default = DefaultDetail("g1", GroupProjection("g1"))
+        assertEquals(listOf<NavKey>(Group("g1"), default), listOf<NavKey>(Group("g1")).withDefaultDetail(default))
+        // A detail open, Groups, or no default: nothing is added
+        val withDetail = listOf<NavKey>(Group("g1"), AccountDetail("g1", "a1"))
+        assertEquals(withDetail, withDetail.withDefaultDetail(default))
+        assertEquals(listOf<NavKey>(Groups), listOf<NavKey>(Groups).withDefaultDetail(default))
+        assertEquals(listOf<NavKey>(Group("g1")), listOf<NavKey>(Group("g1")).withDefaultDetail(null))
+    }
+
+    @Test
+    fun theDefaultDetailNeverEntersTheRealStack() {
+        val stack = mutableListOf<NavKey>(Group("g1"))
+        stack.withDefaultDetail(DefaultDetail("g1", AccountsTotal("g1")))
+        assertEquals(listOf<NavKey>(Group("g1")), stack)
+        stack.popToPrevious()
+        assertEquals(listOf<NavKey>(Group("g1")), stack)
+    }
+
+    @Test
+    fun openingACardPageReplacesTheDetailOpen() {
+        val stack = mutableListOf<NavKey>(Group("g1"), AccountDetail("g1", "a1"), AccountMovements("g1", "a1"))
+        stack.openDetail(AccountsTotal("g1"))
+        assertEquals(listOf<NavKey>(Group("g1"), AccountsTotal("g1")), stack)
+        stack.closeDetails()
+        assertEquals(listOf<NavKey>(Group("g1")), stack)
     }
 }

@@ -1,6 +1,8 @@
 package dev.lacruzjs.sobreio.navigation
 
 import androidx.navigation3.runtime.NavKey
+import dev.lacruzjs.sobreio.domain.model.MovementFilter
+import dev.lacruzjs.sobreio.ui.group.GroupTab
 
 /**
  * Back stack the signed-in app starts with: the last group the user opened, alone, or Groups when there is none. A group
@@ -32,11 +34,12 @@ fun MutableList<NavKey>.popToPrevious() {
 
 /**
  * Whether this key is shown in a detail or extra pane of the list-detail scene (see `AppNavigation`): an account,
- * envelope, group settings, review or profile detail, and the lower levels that open above them. A list pane (Group,
+ * envelope, group settings, review or profile detail, the page of a card, and the lower levels that open above them. A list pane (Group,
  * Groups) and the full-screen forms are not.
  */
 fun NavKey.isPaneDetail(): Boolean = when (this) {
     is AccountDetail, is EnvelopeDetail, is EnvelopeTransfers, is GroupSettings, is GroupReview, Profile,
+    is GroupProjection, is AccountsTotal, is MovementsReport,
     is CommitmentDetail, is AccountMovements, is EnvelopeMovements, is EnvelopeTransfersOf, is Tags, is TagMovements,
     -> true
     else -> false
@@ -60,3 +63,33 @@ fun MutableList<NavKey>.openDetail(detail: NavKey) {
 fun MutableList<NavKey>.closeDetails() {
     while (size > 1 && last().isPaneDetail()) removeAt(lastIndex)
 }
+
+/**
+ * What a window with two panes shows beside the group's [tab] when the tab has no detail open (a [DefaultDetail]): the page
+ * of the tab's card. Group: the projection of "Free at the end of the period". Accounts: the total in accounts. Envelopes:
+ * the detail of "Unassigned" (its id is known once the tab has read the list). Movements: the report of the list's filter
+ * ([movementsFilter] is the one whose rows are on screen). Until the tab knows, the page is null (a skeleton).
+ */
+fun defaultDetail(
+    groupId: String,
+    tab: GroupTab,
+    unassignedEnvelopeId: String?,
+    movementsFilter: MovementFilter?,
+): DefaultDetail = DefaultDetail(
+    groupId,
+    when (tab) {
+        GroupTab.Group -> GroupProjection(groupId)
+        GroupTab.Accounts -> AccountsTotal(groupId)
+        GroupTab.Envelopes -> unassignedEnvelopeId?.let { EnvelopeDetail(groupId, it) }
+        GroupTab.Movements -> movementsFilter?.let { MovementsReport(groupId, it) }
+    },
+)
+
+/**
+ * The stack to show when the window has two panes: this one, plus [default] when a group is alone on top (nothing open
+ * beside its tab), so the right side is never empty. Opening a detail replaces it (the group is no longer alone on top) and
+ * closing the detail brings it back, with nothing to pop: the real back stack never holds it, so back from it is back from
+ * the group (leave the app). Without a default (a phone) the stack is shown as it is.
+ */
+fun List<NavKey>.withDefaultDetail(default: DefaultDetail?): List<NavKey> =
+    if (default != null && lastOrNull() is Group) this + default else this

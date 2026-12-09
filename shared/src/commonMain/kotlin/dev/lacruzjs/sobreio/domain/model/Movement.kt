@@ -1,6 +1,7 @@
 package dev.lacruzjs.sobreio.domain.model
 
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.Serializable
 
 /** Where a movement row comes from: a transaction, or an account transfer (a transfer is voided in its own table). */
 enum class MovementSource { Transaction, AccountTransfer }
@@ -51,8 +52,9 @@ enum class MovementType(val wireName: String) {
 /**
  * What the Movements list is filtered by. An empty filter is the whole ledger. [accountId] is the fixed account of the
  * level 3 screen or the account chosen in the Account chip; a movement matches any of [tagIds]; [query] is the search
- * text (notes, or an amount such as `42,30`).
+ * text (notes, or an amount such as `42,30`). Serializable because the report page keeps it in its route key.
  */
+@Serializable
 data class MovementFilter(
     val accountId: String? = null,
     val envelopeId: String? = null,

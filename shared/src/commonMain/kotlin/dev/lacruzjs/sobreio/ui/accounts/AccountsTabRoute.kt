@@ -6,7 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lacruzjs.sobreio.domain.model.Group
-import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.action_new_account
 import dev.lacruzjs.sobreio.ui.components.AddIconButton
@@ -26,12 +25,12 @@ fun AccountsTabRoute(
     header: TabHeader,
     onOpenAccountForm: (accountId: String?) -> Unit,
     onOpenAccount: (accountId: String) -> Unit,
-    onOpenTransferForm: (TransferSuggestion) -> Unit,
+    onOpenTotal: () -> Unit,
     viewModel: AccountsViewModel = koinViewModel { parametersOf(group.id) },
 ) {
     // The currency and rights reach the ViewModel before the first frame of the tab (a plain state update, safe to repeat)
     remember(viewModel, group) {
-        viewModel.onEvent(AccountsEvent.GroupLoaded(group.currencyCode, group.canEdit, !group.isArchived && !group.isPendingDeletion))
+        viewModel.onEvent(AccountsEvent.GroupLoaded(group.currencyCode, group.canEdit))
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Shown again each time the tab is selected, so it reads the list again
@@ -49,7 +48,7 @@ fun AccountsTabRoute(
             when (event) {
                 is AccountsEvent.EditClicked -> onOpenAccountForm(event.accountId)
                 is AccountsEvent.OpenClicked -> onOpenAccount(event.accountId)
-                is AccountsEvent.TransferClicked -> onOpenTransferForm(event.suggestion)
+                AccountsEvent.TotalClicked -> onOpenTotal()
                 else -> viewModel.onEvent(event)
             }
         },

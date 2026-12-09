@@ -6,9 +6,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import dev.lacruzjs.sobreio.ui.components.ContentWidth
 import dev.lacruzjs.sobreio.ui.components.SingleColumnPadding
-import dev.lacruzjs.sobreio.ui.components.RightColumnPadding
-import dev.lacruzjs.sobreio.ui.components.LeftColumnPadding
-import dev.lacruzjs.sobreio.ui.components.TwoColumnSplit
 import dev.lacruzjs.sobreio.ui.components.DetailSkeleton
 import dev.lacruzjs.sobreio.ui.components.contentMaxWidth
 
@@ -126,7 +123,7 @@ fun GroupSettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.TwoColumns)) {
+        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List)) {
             ScreenHeader(
                 isRefreshing = state.isRefreshing,
                 title = stringResource(Res.string.group_settings_title),
@@ -176,30 +173,6 @@ fun GroupSettingsScreen(
 
 @Composable
 private fun SettingsContent(group: Group, state: GroupSettingsUiState, onEvent: (GroupSettingsEvent) -> Unit) {
-    // Wide pane: what the group is (details and tags) on the left, who is in it (members and invitations) on the right
-    TwoColumnSplit(
-        narrow = { SettingsList(group, state, onEvent, withSummary = true, contentPadding = SingleColumnPadding) },
-        left = {
-            Column(
-                modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LeftColumnPadding),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                DetailsSection(group)
-                TagsSection(state.tags, state.canManageTags, onEvent)
-            }
-        },
-        right = { SettingsList(group, state, onEvent, withSummary = false, contentPadding = RightColumnPadding) },
-    )
-}
-
-@Composable
-private fun SettingsList(
-    group: Group,
-    state: GroupSettingsUiState,
-    onEvent: (GroupSettingsEvent) -> Unit,
-    withSummary: Boolean,
-    contentPadding: PaddingValues,
-) {
     // Not saved: a row is always drawn closed when its screen is composed again
     var openKey by remember { mutableStateOf<String?>(null) }
     val listState = rememberLazyListState()
@@ -211,10 +184,10 @@ private fun SettingsList(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
+        contentPadding = SingleColumnPadding,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (withSummary) item(key = "details") { DetailsSection(group) }
+        item(key = "details") { DetailsSection(group) }
 
         if (state.actionError != null) {
             item(key = "error") {
@@ -246,7 +219,7 @@ private fun SettingsList(
             }
         }
 
-        if (withSummary) item(key = "tags") { TagsSection(state.tags, state.canManageTags, onEvent) }
+        item(key = "tags") { TagsSection(state.tags, state.canManageTags, onEvent) }
 
         if (state.canInvite) {
             item(key = "invitations-title") {

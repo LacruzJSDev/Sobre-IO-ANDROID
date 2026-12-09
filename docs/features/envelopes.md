@@ -35,6 +35,7 @@ Free to distribute and the envelopes by type, with their progress.
   Undo, FZ008 restores the row). Any member swipes "Assign" on live rows: a sheet with an amount and the source as chips
   ("Unassigned" by default, each with its balance), which inserts into `envelope_transfers` (no Undo, overdrawing is allowed).
   Tapping a row opens the envelope detail.
-- On a pane of 720 dp or more the Envelopes tab's left column holds "Payments until <period end>" (the expenses of `upcoming_occurrences` with an envelope)
-  and "Latest moves between envelopes" (5 newest, read only, swap icon to `EnvelopeTransfers`) in
-  `ui/envelopes/EnvelopesOutlook.kt`. Phones (one column) do not show these blocks.
+- The tab is always one column. Its former wide-pane blocks ("Payments until <period end>" and "Latest moves between envelopes")
+  are gone, with their reads (`upcoming_occurrences` and the latest envelope transfers); the transfers are still managed from the
+  detail of an envelope. Tapping the Unassigned row opens its detail, which beside the list is the tab's default page
+  (`defaultDetail`: the tab publishes the id of Unassigned through `onUnassignedKnown`).

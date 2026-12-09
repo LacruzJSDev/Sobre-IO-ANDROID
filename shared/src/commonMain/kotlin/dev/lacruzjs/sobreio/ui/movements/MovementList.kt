@@ -78,7 +78,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MovementList(
     state: MovementsUiState,
     onEvent: (MovementsEvent) -> Unit,
-    withTotals: Boolean,
+    onOpenReport: (() -> Unit)?,
     contentPadding: PaddingValues,
 ) {
     val languageTag = Locale.current.toLanguageTag()
@@ -90,7 +90,7 @@ internal fun MovementList(
 
     // A new filter's answer starts at the top, where its totals card is; the card arrives after the rows, so it scrolls
     // up again when the card appears and the list was at the top (inserted above the first row, it would stay hidden)
-    val totalsShown = withTotals && state.showsTotals
+    val totalsShown = state.showsTotals
     var topFor by remember { mutableStateOf(state.shownFilter) }
     LaunchedEffect(state.shownFilter, totalsShown) {
         if (state.shownFilter != topFor) {
@@ -120,7 +120,7 @@ internal fun MovementList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (withTotals && state.showsTotals) item(key = "totals") { TotalsCard(state, onEvent) }
+        if (state.showsTotals) item(key = "totals") { TotalsCard(state, onEvent, onOpenReport) }
         if (state.actionError != null) {
             item(key = "action-error") {
                 ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))

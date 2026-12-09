@@ -159,7 +159,7 @@ fun AccountDetailScreen(
     val languageTag = Locale.current.toLanguageTag()
     val account = state.account
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize().contentMaxWidth()) {
             ScreenHeader(
                 isRefreshing = state.isRefreshing,
                 title = account?.name.orEmpty(),
@@ -203,7 +203,7 @@ fun AccountDetailScreen(
                         Box(Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
                             when (selectedTab) {
                                 AccountDetailTab.Summary -> AccountSummaryTab(state, onEvent)
-                                AccountDetailTab.Commitments -> Box(Modifier.fillMaxHeight().contentMaxWidth()) { commitmentsContent() }
+                                AccountDetailTab.Commitments -> Box(Modifier.fillMaxHeight()) { commitmentsContent() }
                             }
                         }
                     }

@@ -29,8 +29,8 @@ The group's accounts, their total and what is outside the envelopes.
 - Accounts rows add a third line from `account_forecast` (`AccountDetailRepository.getForecasts`, all accounts at once, the
   same function behind the `account_outlook` view): "End of period: X" muted, or "Short by X before the period ends" in
   `LocalMoneyColors.negative`.
-- On a pane of 720 dp or more the Accounts tab's left column holds, under the hero card,
-  "To keep every account above zero" (`transfer_plan` via `GroupSummaryRepository.getTransferPlan`: "Move X from A to B
-  before D" and a compact "Transfer" that the Route turns into the prefilled movement form, `AccountsEvent.TransferClicked`;
-  "No other account can cover X for B" without a source; hidden when empty) and "Coming up until <period end>"
-  (`upcoming_occurrences` from tomorrow: name, weekday and account, signed `MoneyText` Flow) in `ui/accounts/AccountsOutlook.kt`. Phones (one column) do not show these blocks.
+- The tab is always one column. Its former wide-pane blocks ("To keep every account above zero" with `transfer_plan`, and
+  "Coming up until <period end>" with `upcoming_occurrences`) are gone with their reads, and so is the "Transfer" shortcut that
+  prefilled the movement form (it is still done from the movement form). The hero card opens `AccountsTotal(groupId)`
+  (`ui/accountstotal/`: the total's chart with its range chips and every day's figure, a `detailPane` route; full screen on a
+  phone), which beside the list is also the tab's default page.

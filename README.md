@@ -25,7 +25,7 @@ En resumen: alta con correo y código de 6 dígitos o con Google (Android e iOS)
 privacidad y descarga de todos mis datos; grupos compartidos con invitaciones y papeles; las pestañas Grupo, Cuentas,
 Sobres y Movimientos; compromisos, la lista de próximos movimientos y su revisión; importación de extractos del banco en
 CSV; exportación de un periodo; informes por filtro y etiqueta; historial de cambios de un movimiento; gráficas que miran
-varios periodos hacia delante; tiempo real entre miembros; tablet y plegable con dos columnas; ayuda enlazada a las
+varios periodos hacia delante; tiempo real entre miembros; tablet y plegable con lista y página lado a lado; ayuda enlazada a las
 preguntas frecuentes de la web; español e inglés, modo oscuro y colores para daltonismo. La app web (en `/app/` de
 `Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio.
 

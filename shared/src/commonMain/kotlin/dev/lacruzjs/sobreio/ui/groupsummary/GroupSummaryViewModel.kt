@@ -11,10 +11,8 @@ import dev.lacruzjs.sobreio.domain.error.asAppError
 import dev.lacruzjs.sobreio.domain.model.Account
 import dev.lacruzjs.sobreio.domain.model.AccountShortfall
 import dev.lacruzjs.sobreio.domain.model.BoundaryCrossing
-import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
 import dev.lacruzjs.sobreio.domain.model.FreePoint
-import dev.lacruzjs.sobreio.domain.model.calendarAfter
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
 import dev.lacruzjs.sobreio.domain.model.GroupOutlook
@@ -27,7 +25,6 @@ import dev.lacruzjs.sobreio.domain.model.shortfallDate
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,11 +62,9 @@ class GroupSummaryViewModel(
                 _state.update { it.copy(currencyCode = event.currencyCode, canRecord = event.canRecord) }
             GroupSummaryEvent.Refresh -> load()
             GroupSummaryEvent.RefreshPending -> refreshPending()
-            is GroupSummaryEvent.LookAheadSelected -> lookAhead(event.day)
-            GroupSummaryEvent.LookAheadCleared -> _state.update { it.copy(lookAheadDay = null, lookAhead = null) }
-            is GroupSummaryEvent.AheadRangeSelected -> selectAhead(event.range)
             // Handled by the Route, which navigates
             GroupSummaryEvent.ReviewClicked,
+            GroupSummaryEvent.ProjectionClicked,
             is GroupSummaryEvent.WarningClicked,
             is GroupSummaryEvent.SpendingClicked,
             GroupSummaryEvent.SeeAllEnvelopesClicked,
@@ -81,18 +76,6 @@ class GroupSummaryViewModel(
     init {
         // Painted from the cache before the first frame when the group was seen recently; read when it was not
         load()
-    }
-
-    private var lookAheadJob: Job? = null
-
-    private fun lookAhead(day: LocalDate) {
-        _state.update { it.copy(lookAheadDay = day, lookAhead = null) }
-        lookAheadJob?.cancel()
-        lookAheadJob = viewModelScope.launch {
-            summary.getOutlookUntil(groupId, day)
-                .onSuccess { figures -> _state.update { if (it.lookAheadDay == day) it.copy(lookAhead = figures) else it } }
-                .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
-        }
     }
 
     private fun load() {
@@ -119,7 +102,7 @@ class GroupSummaryViewModel(
             val envelopesD = async { envelopes.getEnvelopes(groupId) }
             val progressD = async { envelopes.getProgress(groupId) }
             val shortfallsD = async { summary.getShortfalls(groupId) }
-            val projectionD = async { readProjection(_state.value.aheadRange) }
+            val projectionD = async { readProjection() }
             val planD = async { summary.getTransferPlan(groupId) }
             TopReads(
                 todayD.await(), outlookD.await(), pendingD.await(), accountsD.await(), envelopesD.await(),
@@ -145,9 +128,8 @@ class GroupSummaryViewModel(
             it.copy(
                 outlook = outlook,
                 today = day,
-                // The chart only decorates the tab: if it cannot be read, the last one drawn stays
-                freeProjection = top.projection.getOrNull()?.points ?: it.freeProjection,
-                periodStarts = top.projection.getOrNull()?.periodStarts ?: it.periodStarts,
+                // Only the footer's lowest day: if it cannot be read, the last one stays
+                freeProjection = top.projection.getOrNull() ?: it.freeProjection,
                 pending = top.pending.getOrThrow().filter { o -> o.isReviewable },
                 upcoming = top.upcoming.getOrDefault(emptyList()),
                 warnings = warnings,
@@ -189,41 +171,9 @@ class GroupSummaryViewModel(
         }
     }
 
-    /**
-     * The free-money chart for [ahead] (D-59): the periods it spans, then `group_free_projection` up to the end of the last
-     * one. Without the calendar it still reads the current period, as the database does by default.
-     */
-    private suspend fun readProjection(ahead: AheadRange): Result<FreeChart> {
-        val periods = calendar.getPeriodCalendar(groupId, 0, calendarAfter(ahead)).getOrDefault(emptyList())
-        val until = periods.maxOfOrNull { it.end }
-        val starts = periods.map { it.start }.drop(1)
-        return summary.getFreeProjection(groupId, until).map { FreeChart(it.sortedBy { p -> p.day }, starts) }
-    }
-
-    private var chartJob: Job? = null
-
-    /** A range that cannot be read goes back to the previous one, chart and chips, with no error over the tab. */
-    private fun selectAhead(range: AheadRange) {
-        val previous = _state.value.aheadRange
-        if (range == previous) return
-        _state.update { it.copy(aheadRange = range, isChartLoading = true) }
-        chartJob?.cancel()
-        chartJob = viewModelScope.launch {
-            readProjection(range)
-                .onSuccess { chart ->
-                    _state.update {
-                        if (it.aheadRange != range) it
-                        else it.copy(freeProjection = chart.points, periodStarts = chart.periodStarts, isChartLoading = false)
-                    }
-                }
-                .onFailure {
-                    _state.update { if (it.aheadRange != range) it else it.copy(aheadRange = previous, isChartLoading = false) }
-                }
-        }
-    }
-
-    /** The rows of the free-money chart and the first day of each later period it spans. */
-    private class FreeChart(val points: List<FreePoint>, val periodStarts: List<LocalDate>)
+    /** `group_free_projection` up to the end of the current period (the database's default). */
+    private suspend fun readProjection(): Result<List<FreePoint>> =
+        summary.getFreeProjection(groupId).map { it.sortedBy { p -> p.day } }
 
     private suspend fun buildWarnings(
         outlook: GroupOutlook,
@@ -266,7 +216,7 @@ class GroupSummaryViewModel(
         val envelopes: Result<List<Envelope>>,
         val progress: Result<List<EnvelopeProgress>>,
         val shortfalls: Result<List<AccountShortfall>>,
-        val projection: Result<FreeChart>,
+        val projection: Result<List<FreePoint>>,
         val plan: Result<List<TransferSuggestion>>,
         val upcoming: Result<List<DueOccurrence>>,
     )

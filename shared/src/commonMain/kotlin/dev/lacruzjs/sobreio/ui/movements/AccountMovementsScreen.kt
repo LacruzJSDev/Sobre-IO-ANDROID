@@ -99,7 +99,7 @@ internal fun FixedFilterMovementsScreen(
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         // Two columns on a wide pane: the filters and totals beside the rows
-        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.TwoColumns)) {
+        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List)) {
             if (state.searchOpen) {
                 MovementsSearchHeader(
                     text = state.searchText,

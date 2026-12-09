@@ -32,6 +32,7 @@ fun GroupSummaryTabRoute(
     header: TabHeader,
     onOpenSettings: () -> Unit,
     onOpenReview: () -> Unit,
+    onOpenProjection: () -> Unit,
     onOpenAccount: (accountId: String) -> Unit,
     onOpenEnvelope: (envelopeId: String) -> Unit,
     onShowEnvelopes: () -> Unit,
@@ -66,6 +67,7 @@ fun GroupSummaryTabRoute(
                 }
                 is GroupSummaryEvent.TransferClicked -> onOpenTransferForm(event.suggestion)
                 GroupSummaryEvent.ReviewClicked -> onOpenReview()
+                GroupSummaryEvent.ProjectionClicked -> onOpenProjection()
                 is GroupSummaryEvent.SpendingClicked -> onOpenEnvelope(event.envelopeId)
                 GroupSummaryEvent.SeeAllEnvelopesClicked -> onShowEnvelopes()
                 else -> viewModel.onEvent(event)
