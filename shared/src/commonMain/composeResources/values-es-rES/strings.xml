@@ -677,13 +677,16 @@
     <string name="commitment_funded_no_bills_note">Aún no tienes ningún sobre de Recibos. Crea uno primero para poder reservar dinero para este compromiso.</string>
     <string name="validation_funded_needs_bills">Elige un sobre de Recibos o desactiva la reserva.</string>
     <string name="validation_funded_no_bills">Crea antes un sobre de Recibos o desactiva la reserva.</string>
-    <string name="envelope_progress_remaining">Quedan %1$s de %2$s este mes</string>
-    <string name="envelope_progress_reserved_of">%1$s de %2$s reservados</string>
-    <string name="envelope_progress_pays_on">Pago el %1$s</string>
-    <string name="envelope_progress_then">después %1$s</string>
-    <string name="envelope_progress_next">siguiente %1$s</string>
-    <string name="envelope_progress_paid">✓ Pagado el %1$s</string>
-    <string name="envelope_progress_contributing">Aportado %1$s de %2$s este mes</string>
+    <string name="envelope_progress_monthly_ahead">Va rápido · quedan %1$s/día</string>
+    <string name="envelope_progress_monthly_spent_daily">%1$s de %2$s · %3$s/día</string>
+    <string name="envelope_progress_monthly_spent">Gastado %1$s de %2$s</string>
+    <string name="envelope_progress_bills_unregistered">%1$s sin registrar</string>
+    <string name="envelope_progress_bills_covers">Cubre %1$s</string>
+    <plurals name="envelope_progress_savings_months">
+        <item quantity="one">+%1$s en %2$s · %3$d mes aportando</item>
+        <item quantity="other">+%1$s en %2$s · %3$d meses aportando</item>
+    </plurals>
+    <string name="envelope_progress_savings_idle">Sin aportar en %1$s</string>
     <string name="envelope_progress_overspent">Gastado de más: %1$s</string>
     <string name="envelope_progress_pending">%1$d por revisar en Grupo</string>
     <string name="commitment_paid_this_period">Pagado este periodo</string>

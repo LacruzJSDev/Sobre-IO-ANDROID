@@ -38,6 +38,29 @@ internal data class EnvelopeProgressDto(
     @SerialName("paid_on") val paidOn: String? = null,
     val pending: Int = 0,
     @SerialName("following_due") val followingDue: String? = null,
+    @SerialName("spent_cents") val spentCents: Long? = null,
+    @SerialName("budget_cents") val budgetCents: Long? = null,
+    @SerialName("elapsed_fraction") val elapsedFraction: Double? = null,
+    val pace: String? = null,
+    @SerialName("daily_left_cents") val dailyLeftCents: Long? = null,
+    val payments: List<EnvelopePaymentDto>? = null,
+    val contributions: List<EnvelopeContributionDto>? = null,
+)
+
+/** One payment of a bills envelope inside `envelope_progress.payments`. */
+@Serializable
+internal data class EnvelopePaymentDto(
+    val name: String = "",
+    val due: String,
+    @SerialName("amount_cents") val amountCents: Long = 0,
+    val state: String = "",
+)
+
+/** One period of a savings envelope inside `envelope_progress.contributions`. */
+@Serializable
+internal data class EnvelopeContributionDto(
+    @SerialName("period_start") val periodStart: String,
+    @SerialName("contributed_cents") val contributedCents: Long = 0,
 )
 
 /** The only row of the `envelopes_summary` function. */

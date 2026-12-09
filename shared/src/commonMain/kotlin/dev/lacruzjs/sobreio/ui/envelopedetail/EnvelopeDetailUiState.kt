@@ -5,6 +5,7 @@ import dev.lacruzjs.sobreio.domain.model.CommitmentKind
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
 import dev.lacruzjs.sobreio.domain.model.EnvelopeOutlook
+import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
 import dev.lacruzjs.sobreio.domain.model.EnvelopePeriod
 import dev.lacruzjs.sobreio.domain.model.EnvelopeSummary
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
@@ -49,6 +50,8 @@ data class EnvelopeDetailUiState(
     /** Owner or admin of a live group. */
     val canEdit: Boolean = false,
     val envelope: Envelope? = null,
+    /** `envelope_progress` of this envelope (cached by the Envelopes tab); null when it has none or the read failed. */
+    val progress: EnvelopeProgress? = null,
     /** Name of the holder; null for a common envelope. Only shown when [hasSeveralMembers]. */
     val holderName: String? = null,
     val hasSeveralMembers: Boolean = false,

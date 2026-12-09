@@ -19,6 +19,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Mejoras
 
+- Cada sobre de la lista tiene una sola barra que depende de su tipo: en los mensuales, lo gastado frente al presupuesto con una raya en el día de hoy («Va rápido» si gastas más deprisa de lo que pasan los días); en los de recibos, un tramo por pago, y en los de ahorro, un tramo por mes aportado. El detalle del sobre muestra la misma barra. **Base de datos:** necesita la migración `d61_envelope_progress_bars`.
 - Las tarjetas negras de Grupo, Cuentas, Sobres y Movimientos son más compactas y miden lo mismo: una cifra y una línea; tocarlas abre la gráfica o el informe. Los títulos de sección llevan un filete negro, Movimientos abre en «Este periodo» con su tarjeta «Neto del periodo» y el desglose de «Por repartir» está en su detalle.
 
 ## [1.4.1] · 2026-12-09

@@ -58,10 +58,10 @@ class MoneyColorsTest {
 
     @Test
     fun paletteMatchesTheDesign() {
-        assertEquals(MoneyColors(Color(0xFF1E874B), LightInk, LightMuted, LightRed), moneyColors(false, false))
-        assertEquals(MoneyColors(Color(0xFF4CC27E), DarkInk, DarkMuted, DarkRed), moneyColors(true, false))
-        assertEquals(MoneyColors(Color(0xFF2369C4), LightInk, LightMuted, Color(0xFFC2410C)), moneyColors(false, true))
-        assertEquals(MoneyColors(Color(0xFF6AA6F0), DarkInk, DarkMuted, Color(0xFFF38744)), moneyColors(true, true))
+        assertEquals(MoneyColors(Color(0xFF1E874B), LightInk, LightMuted, LightRed, LightAttention), moneyColors(false, false))
+        assertEquals(MoneyColors(Color(0xFF4CC27E), DarkInk, DarkMuted, DarkRed, DarkAttention), moneyColors(true, false))
+        assertEquals(MoneyColors(Color(0xFF2369C4), LightInk, LightMuted, Color(0xFFC2410C), LightAttention), moneyColors(false, true))
+        assertEquals(MoneyColors(Color(0xFF6AA6F0), DarkInk, DarkMuted, Color(0xFFF38744), DarkAttention), moneyColors(true, true))
     }
 
     @Test

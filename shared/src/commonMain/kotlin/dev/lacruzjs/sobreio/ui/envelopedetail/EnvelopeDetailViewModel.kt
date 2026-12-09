@@ -150,6 +150,8 @@ class EnvelopeDetailViewModel(
             val envelopeNames = async { envelopes.getEnvelopes(groupId) }
             val accountList = async { accounts.getAccounts(groupId) }
             val summaryRead = async { if (isUnassigned) envelopes.getSummary(groupId) else null }
+            // Failure ignored: the header just has no track
+            val progressRead = async { if (hasOutlook) envelopes.getProgress(groupId) else null }
 
             val periodsResult = periods.await()
             val outlookResult = outlook.await()
@@ -195,6 +197,7 @@ class EnvelopeDetailViewModel(
                     currencyCode = group.currencyCode,
                     canEdit = group.canEdit,
                     envelope = envelope,
+                    progress = progressRead.await()?.getOrNull()?.firstOrNull { p -> p.envelopeId == envelopeId },
                     holderName = people.firstOrNull { m -> m.userId == envelope.ownerUserId }?.displayName,
                     hasSeveralMembers = people.hasSeveralMembers(),
                     summary = summaryRead.await()?.getOrNull(),
