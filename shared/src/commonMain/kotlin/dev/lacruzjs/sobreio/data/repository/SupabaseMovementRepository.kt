@@ -83,7 +83,7 @@ class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
         val movements: Long = 0,
     )
 
-    override suspend fun voidMovement(movement: Movement): Result<Unit> = safeCall {
+    override suspend fun voidMovement(movement: Movement): Result<Unit> = voidOnce {
         val table = when (movement.source) {
             MovementSource.Transaction -> "transactions"
             MovementSource.AccountTransfer -> "account_transfers"
@@ -98,7 +98,7 @@ class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
         if (updated.isEmpty()) throw AppError.BusinessRule("FZ016")
     }
 
-    override suspend fun voidGroupTransfer(movement: Movement): Result<Unit> = safeCall {
+    override suspend fun voidGroupTransfer(movement: Movement): Result<Unit> = voidOnce {
         // The leg is a transaction; the link that pairs it is what the RPC voids. RLS shows the link only to members
         // of both groups, so an empty answer is the database saying no.
         val linkId = postgrest.from("group_transfers")
@@ -121,3 +121,14 @@ class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
     @Serializable
     private data class IdDto(val id: String)
 }
+
+/**
+ * A void whose row is already voided is done, not a failure: the database refuses to change a voided row (FZ005), and
+ * the screen would otherwise put back a row that is gone (a delete committed twice, or voided by another member).
+ */
+internal suspend fun voidOnce(block: suspend () -> Unit): Result<Unit> =
+    safeCall { block() }.alreadyVoidedIsDone()
+
+internal fun Result<Unit>.alreadyVoidedIsDone(): Result<Unit> =
+    recoverCatching { error -> if (error is AppError.BusinessRule && error.code == "FZ005") Unit else throw error }
+

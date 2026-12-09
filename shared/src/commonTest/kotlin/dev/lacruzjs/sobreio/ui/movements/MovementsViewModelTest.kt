@@ -26,6 +26,7 @@ import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.contribution_deleted
 import dev.lacruzjs.sobreio.generated.resources.movement_deleted
 import dev.lacruzjs.sobreio.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.datetime.LocalDate
@@ -372,6 +373,33 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertEquals(80, ids.size)
         assertEquals(ids.size, ids.toSet().size)
         assertFalse("m999" in ids)
+    }
+
+    @Test
+    fun aReloadWaitsForTheDeleteInsteadOfBringingTheRowBack() {
+        val viewModel = loaded()
+        viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))
+        ledger.voidGate = CompletableDeferred()
+
+        // Coming back to the tab (or pulling to refresh) makes the delete final while the void is on its way
+        viewModel.onEvent(MovementsEvent.Refresh)
+        ledger.voidGate?.complete(Unit)
+
+        assertEquals(listOf("m1", "m3"), viewModel.state.value.items.map { it.id })
+    }
+
+    @Test
+    fun aFailedDeleteThatARefreshAlreadyBroughtBackIsNeverShownTwice() {
+        val viewModel = loaded()
+        viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))
+        ledger.voidResult = Result.failure(AppError.Network)
+        ledger.voidGate = CompletableDeferred()
+
+        viewModel.onEvent(MovementsEvent.Refresh)
+        ledger.voidGate?.complete(Unit)
+
+        val ids = viewModel.state.value.items.map { it.id }
+        assertEquals(listOf("m1", "m2", "m3"), ids)
     }
 
     @Test

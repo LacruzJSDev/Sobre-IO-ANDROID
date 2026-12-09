@@ -13,6 +13,7 @@ import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.commitment_deleted
 import dev.lacruzjs.sobreio.generated.resources.commitment_reopened
 import dev.lacruzjs.sobreio.ui.undo.UndoController
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
@@ -189,7 +190,7 @@ class AccountCommitmentsViewModel(
         }
         val restore = {
             _state.update {
-                it.copy(rows = (it.rows + row).sortedByName(), archivedRows = it.archivedRows - archived)
+                it.copy(rows = it.rows.plusOnce(row) { r -> r.commitment.id }.sortedByName(), archivedRows = it.archivedRows - archived)
             }
             load()
         }

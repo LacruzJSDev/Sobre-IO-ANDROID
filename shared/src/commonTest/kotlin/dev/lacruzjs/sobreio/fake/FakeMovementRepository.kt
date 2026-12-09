@@ -3,6 +3,7 @@ package dev.lacruzjs.sobreio.fake
 import dev.lacruzjs.sobreio.domain.model.MovementReport
 import dev.lacruzjs.sobreio.domain.model.MovementTotals
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
+import kotlinx.coroutines.CompletableDeferred
 import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
@@ -24,6 +25,9 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
     var searchResult: Result<Unit> = Result.success(Unit)
     var voidResult: Result<Unit> = Result.success(Unit)
 
+    /** When set, a void waits for it: the write is still on its way while the screen does something else. */
+    var voidGate: CompletableDeferred<Unit>? = null
+
     override suspend fun search(
         groupId: String,
         filter: MovementFilter,
@@ -39,6 +43,7 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
     }
 
     override suspend fun voidMovement(movement: Movement): Result<Unit> {
+        voidGate?.await()
         voided += movement.id
         voidResult.onSuccess { all = all.filter { it.id != movement.id } }
         return voidResult

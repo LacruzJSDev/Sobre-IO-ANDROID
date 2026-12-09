@@ -14,6 +14,7 @@ import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.account_deleted
 import dev.lacruzjs.sobreio.generated.resources.account_reopened
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
@@ -222,7 +223,7 @@ class AccountsViewModel(
         val restore = {
             _state.update {
                 it.copy(
-                    accounts = (it.accounts + account).sortedByName(),
+                    accounts = it.accounts.plusOnce(account) { a -> a.id }.sortedByName(),
                     archivedAccounts = it.archivedAccounts - archived,
                 )
             }

@@ -13,6 +13,7 @@ import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.transfer_deleted
 import dev.lacruzjs.sobreio.ui.undo.UndoController
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoMessage
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
@@ -248,7 +249,7 @@ class EnvelopeTransfersViewModel(
                 restore = {
                     _state.update {
                         it.copy(
-                            rows = (it.rows + row).sortedWith(
+                            rows = it.rows.plusOnce(row) { r -> r.transfer.id }.sortedWith(
                                 compareByDescending<GroupTransferRow> { r -> r.transfer.createdAt }.thenBy { r -> r.transfer.id },
                             ),
                             total = it.total + 1,

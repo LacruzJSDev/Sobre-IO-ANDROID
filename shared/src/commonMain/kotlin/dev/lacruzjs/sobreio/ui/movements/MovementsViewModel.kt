@@ -20,6 +20,7 @@ import dev.lacruzjs.sobreio.generated.resources.movement_deleted
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import kotlinx.coroutines.Job
@@ -77,7 +78,6 @@ class MovementsViewModel(
     /** Bumped by every reload, so a slow answer to an old filter is dropped. */
     private var generation = 0
 
-    /** Rows of the database already read (hidden ones included): where the next page starts. */
     /** The last row read from the database: the next page starts after it (hidden rows included). */
     private var lastRead: MovementCursor? = null
 
@@ -189,6 +189,8 @@ class MovementsViewModel(
         val request = ++generation
         _state.update { it.copy(error = null, isLoadingMore = false, loadMoreFailed = false, isRefreshing = true) }
         viewModelScope.launch {
+            // A delete made final by the new filter is written before the list is read again
+            PendingUndoCommits.await()
             revalidate(onRefreshing = {}) { readFirstPage(request) }
             if (request == generation) setRefreshing(false)
         }
@@ -355,7 +357,7 @@ class MovementsViewModel(
 
     /** Puts [movement] back where the database's order (date, then entry time, then id) places it. */
     private fun List<Movement>.withBack(movement: Movement): List<Movement> =
-        (this + movement).sortedWith(
+        plusOnce(movement) { it.id to it.accountId }.sortedWith(
             compareByDescending<Movement> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id },
         )
 

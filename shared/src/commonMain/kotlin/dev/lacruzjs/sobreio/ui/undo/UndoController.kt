@@ -45,10 +45,14 @@ class UndoController(
         }
     }
 
-    /** The snackbar timed out or was dismissed, or something else needs the action to be final. */
+    /**
+     * The snackbar timed out or was dismissed, or something else needs the action to be final. The write is tracked in
+     * [PendingUndoCommits]: a reload started right after (a Refresh, a new filter, the screen shown again) waits for it,
+     * or it would read the row from before the delete and show it again.
+     */
     fun commit() {
         val action = take() ?: return
-        scope.launch { commitAction(action) }
+        PendingUndoCommits.track(scope.launch { commitAction(action) })
     }
 
     /**
