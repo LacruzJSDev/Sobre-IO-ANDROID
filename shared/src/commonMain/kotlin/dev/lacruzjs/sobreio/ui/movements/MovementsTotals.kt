@@ -29,17 +29,21 @@ import dev.lacruzjs.sobreio.generated.resources.movements_report_by_period
 import dev.lacruzjs.sobreio.generated.resources.movements_report_loading
 import dev.lacruzjs.sobreio.generated.resources.movements_report_open
 import dev.lacruzjs.sobreio.generated.resources.movements_report_title
-import dev.lacruzjs.sobreio.generated.resources.movements_totals_hint
-import dev.lacruzjs.sobreio.generated.resources.movements_totals_in
+import dev.lacruzjs.sobreio.generated.resources.movements_totals_all_dates
+import dev.lacruzjs.sobreio.generated.resources.movements_totals_footer
+import dev.lacruzjs.sobreio.generated.resources.movements_totals_net_period
+import dev.lacruzjs.sobreio.generated.resources.filter_date_range
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import dev.lacruzjs.sobreio.ui.components.HeroCard
+import dev.lacruzjs.sobreio.ui.components.HeroFigure
+import dev.lacruzjs.sobreio.ui.components.HeroLabel
+import dev.lacruzjs.sobreio.ui.format.formatDayMonth
 import dev.lacruzjs.sobreio.generated.resources.movements_totals_net
-import dev.lacruzjs.sobreio.generated.resources.movements_totals_out
-import dev.lacruzjs.sobreio.generated.resources.movements_totals_title
 import dev.lacruzjs.sobreio.ui.components.SoftTile
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.ui.components.MoneyText
-import dev.lacruzjs.sobreio.ui.components.SecondaryButton
-import dev.lacruzjs.sobreio.ui.components.StatCard
-import dev.lacruzjs.sobreio.ui.components.StatRow
 import dev.lacruzjs.sobreio.ui.components.charts.ChartTable
 import dev.lacruzjs.sobreio.ui.components.charts.ChartTableRow
 import dev.lacruzjs.sobreio.ui.components.charts.ColumnGroup
@@ -53,7 +57,6 @@ import dev.lacruzjs.sobreio.ui.format.formatMoney
 import dev.lacruzjs.sobreio.ui.format.formatMonthShort
 import dev.lacruzjs.sobreio.ui.theme.LocalMoneyColors
 import dev.lacruzjs.sobreio.ui.theme.MoneyRole
-import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /*
@@ -64,47 +67,62 @@ import org.jetbrains.compose.resources.stringResource
 
 private const val ZOOM_REPORT = "movements-report"
 
-/** "N movements": in, out and the net of the current filter, and "See report". */
+/**
+ * The hero card of the Movements list: "Net of the period" (the total of what the filters pick) with the date filter in
+ * force at the right, and one footer line with what came in and went out. A tap opens the report page.
+ */
 @Composable
 internal fun TotalsCard(state: MovementsUiState, onEvent: (MovementsEvent) -> Unit) {
     val totals = state.totals ?: return
-    val count = totals.count.toInt()
-    val title = pluralStringResource(Res.plurals.movements_totals_title, count, count)
+    val languageTag = Locale.current.toLanguageTag()
     val openReport = rememberChartZoom(ZOOM_REPORT, stringResource(Res.string.movements_report_title)) {
         ReportPage(state)
     }
+    val period = state.datePreset == DatePreset.ThisPeriod || state.datePreset == DatePreset.PreviousPeriod
+    val datesText = when {
+        state.datePreset != null && state.datePreset != DatePreset.Custom -> stringResource(state.datePreset.labelRes())
+        state.filter.from != null && state.filter.to != null -> stringResource(
+            Res.string.filter_date_range,
+            formatDayMonth(state.filter.from, languageTag),
+            formatDayMonth(state.filter.to, languageTag),
+        )
+        else -> stringResource(Res.string.movements_totals_all_dates)
+    }
     ZoomableChart(ZOOM_REPORT, Modifier.padding(bottom = 8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatCard(
-                title = title,
-                currencyCode = state.currencyCode,
-                rows = listOf(
-                    StatRow(stringResource(Res.string.movements_totals_in), totals.inflowCents, MoneyRole.Flow),
-                    StatRow(stringResource(Res.string.movements_totals_out), -totals.outflowCents, MoneyRole.Flow),
-                    StatRow(stringResource(Res.string.movements_totals_net), totals.netCents, MoneyRole.Balance, emphasised = true),
+        HeroCard(
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.large)
+                .clickable(
+                    onClickLabel = stringResource(Res.string.movements_report_open),
+                    role = Role.Button,
+                    onClick = {
+                        onEvent(MovementsEvent.ReportOpened)
+                        openReport()
+                    },
                 ),
-            )
-            SecondaryButton(
-                text = stringResource(Res.string.movements_report_open),
-                onClick = {
-                    onEvent(MovementsEvent.ReportOpened)
-                    openReport()
-                },
-                modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HeroLabel(
+                    text = stringResource(if (period) Res.string.movements_totals_net_period else Res.string.movements_totals_net),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                HeroLabel(text = datesText, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            HeroFigure(amountCents = totals.netCents, currencyCode = state.currencyCode)
+            HeroLabel(
+                text = stringResource(
+                    Res.string.movements_totals_footer,
+                    formatMoney(totals.inflowCents, state.currencyCode, languageTag),
+                    formatMoney(totals.outflowCents, state.currencyCode, languageTag),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
-}
-
-/** The left column without a filter: what choosing one gives. */
-@Composable
-internal fun TotalsHint() {
-    Text(
-        text = stringResource(Res.string.movements_totals_hint),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp),
-    )
 }
 
 /** The zoomed page: the totals, in and out per period (chart and table) and what each envelope took or received. */

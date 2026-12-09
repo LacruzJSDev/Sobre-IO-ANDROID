@@ -31,11 +31,6 @@ import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_all_assigned
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_covered
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_free
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_open
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_accounts
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_due
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_later
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_other
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_overspent
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_to_assign
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_uncovered
 import dev.lacruzjs.sobreio.ui.components.HeroCard
@@ -80,9 +75,9 @@ internal fun envelopesHeroLine(summary: EnvelopeSummary): EnvelopesHeroLine {
 }
 
 /**
- * The hero card of the Envelopes tab: the money still free to distribute ("Unassigned"), the database figures that make
- * it (accounts, minus what is spoken for, plus envelopes below zero) as rows, and a footer with what happens next. The
- * minus and plus signs are display only. The whole card opens the "Unassigned" detail.
+ * The hero card of the Envelopes tab: the money still free to distribute ("Unassigned") and one footer line with what
+ * happens next. The figures that make it (accounts, minus what is spoken for, plus envelopes below zero) are in the
+ * "Unassigned" detail, which the whole card opens.
  */
 @Composable
 internal fun EnvelopesHero(state: EnvelopesUiState, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -106,22 +101,6 @@ internal fun EnvelopesHero(state: EnvelopesUiState, onClick: () -> Unit, modifie
                 helpAnchor = "sin-asignar",
             )
             HeroFigure(amountCents = summary.unassignedCents, currencyCode = currency)
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            SumRow(stringResource(Res.string.envelopes_hero_row_accounts), summary.inEnvelopesTotalCents, currency, ink)
-            // The minus is a display sign: the database figures are positive
-            if (summary.dueThisPeriodCents > 0) {
-                SumRow(stringResource(Res.string.envelopes_hero_row_due), -summary.dueThisPeriodCents, currency, ink)
-            }
-            if (summary.reservedLaterCents > 0) {
-                SumRow(stringResource(Res.string.envelopes_hero_row_later), -summary.reservedLaterCents, currency, ink)
-            }
-            if (summary.otherAssignedCents > 0) {
-                SumRow(stringResource(Res.string.envelopes_hero_row_other), -summary.otherAssignedCents, currency, ink)
-            }
-            if (summary.overspentCents > 0) {
-                SumRow(stringResource(Res.string.envelopes_hero_row_overspent), summary.overspentCents, currency, ink, showPlus = true)
-            }
         }
         val footer = when (line) {
             is EnvelopesHeroLine.Covered -> stringResource(
@@ -150,28 +129,9 @@ internal fun EnvelopesHero(state: EnvelopesUiState, onClick: () -> Unit, modifie
             HeroLabel(
                 text = footer,
                 style = MaterialTheme.typography.bodySmall,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-/** A row of the sum: the label on the left, the database figure on the right (with an explicit "+" when [showPlus]). */
-@Composable
-private fun SumRow(label: String, amountCents: Long, currencyCode: String, ink: Color, showPlus: Boolean = false) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        HeroLabel(label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (showPlus) {
-            Text(text = "+", style = MaterialTheme.typography.titleSmall, color = ink, maxLines = 1)
-        }
-        MoneyText(
-            amountCents = amountCents,
-            currencyCode = currencyCode,
-            role = MoneyRole.Plain,
-            style = MaterialTheme.typography.titleSmall,
-            maxLines = 1,
-            ink = ink,
-        )
     }
 }

@@ -12,13 +12,11 @@ Free to distribute and the envelopes by type, with their progress.
   (one row, `EnvelopeSummary`: `unassigned`, `in_envelopes_total`, `due_this_period`, `reserved_later`, `other_assigned`,
   `overspent`, `covered_on`, `covering_income` (the sum of the expected incomes into Unassigned until `covered_on`); never summed or derived in the app), `envelope_progress` (failure ignored: rows just have no bar)
   and the members are read. The first item is the `EnvelopesHero` (`HeroCard`, see "Look and feel" in [architecture](../architecture.md); the whole card opens the Unassigned
-  detail): "Free to distribute" and the big `unassigned` figure (`HeroFigure`, "Below zero" chip when negative); in the middle
-  the sum that gives it, rows of label and `MoneyText` Plain (`titleSmall`) of database figures: "In your accounts"
-  (`in_envelopes_total`), then only when above 0 "Payments this period" (`due_this_period`), "Set aside for later"
-  (`reserved_later`) and "Rest of the envelopes" (`other_assigned`) shown with a display minus, and "Envelopes below zero"
-  (`overspent`) with a display plus; the footer is one line chosen by `envelopesHeroLine` (pure): negative and covered "+X of
+  detail): "Free to distribute" and the big `unassigned` figure (`HeroFigure`, "Below zero" chip when negative) and ONE footer line chosen by
+  `envelopesHeroLine` (pure): negative and covered "+X of
   expected income covers it on <date>" (`covering_income`, `covered_on`, calendar icon), negative and not covered "No expected
-  income covers it" (info icon), positive "Money that is not in any envelope yet", zero "All the money is in envelopes". No bars. "Unassigned" has no row. The envelopes follow in
+  income covers it" (info icon), positive "Money that is not in any envelope yet", zero "All the money is in envelopes". No rows: the sum that gives the figure
+  (`in_envelopes_total`, `due_this_period`, `reserved_later`, `other_assigned`, `overspent`) is the "Where it comes from" card of the Unassigned detail. "Unassigned" has no row. The envelopes follow in
   sections by type
   (`EnvelopePurpose`: Monthly spending, Bills, Savings, Free, ordered by name, empty ones hidden). Each row: `EntityAvatar`
   (colour + envelope icon), name, "Target X a month" (only when it has no bar) and the holder ("Common" or the member) when the

@@ -189,7 +189,7 @@ private fun DayHeader(section: DaySection, languageTag: String) {
         DayRelative.Yesterday -> stringResource(Res.string.movements_day_yesterday, date)
         DayRelative.Other -> formatWeekdayDayMonth(section.date, languageTag)
     }
-    ListSectionTitle(text)
+    ListSectionTitle(text, ruled = false)
 }
 
 /**

@@ -29,14 +29,16 @@ import dev.lacruzjs.sobreio.ui.theme.onHeroContainer
 import dev.lacruzjs.sobreio.ui.theme.showsBelowZeroChip
 import org.jetbrains.compose.resources.stringResource
 
-/** Height of every hero card, so the Group and Accounts tabs match. It fits the Group tab, the densest content. */
-val HeroCardHeight = 232.dp
+/** Height of every hero card, so the four tabs match: a label, the big figure and one footer line, nothing else. */
+val HeroCardHeight = 124.dp
 
 /**
- * The card that holds the main figure of a tab (Group: the really free money; Accounts: the total in accounts): the
- * dark `heroContainer` with `onHeroContainer` text, [HeroCardHeight] high, `SobreioShapes.large` corners. The content
- * is spread from top to bottom. Every card answers one question: label and big figure on top, how it is made in the middle, and a footer with what
- * happens next. Use [HeroLabel] for labels (and footer captions), [HeroFigure] for the big figure; there are no bars.
+ * The card that holds the main figure of a tab (Group: free at the end of the period; Accounts: the total in accounts;
+ * Envelopes: still to distribute; Movements: the period's net): the dark `heroContainer` with `onHeroContainer` text,
+ * [HeroCardHeight] high, `SobreioShapes.large` corners, no border, ring or shadow. It has three lines, spread from top
+ * to bottom: the label (its context at the right), the big figure and ONE footer line. No chart or rows inside: whatever
+ * explains the figure opens when the card is tapped. Use [HeroLabel] for labels (and the footer), [HeroFigure] for the
+ * big figure.
  */
 @Composable
 fun HeroCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {

@@ -176,16 +176,14 @@ What every screen relies on. The screens themselves are described in `docs/featu
   the same grey surface, the body starts under a divider. `ExpandableFormTile`, `EntitySelect` (up to 8 options inline without search;
   more open an `EntityPickerSheet` with search, or stay inline with a search box when `insideSheet`), `TagPicker` (chosen tags as chips in the header, removable chips in the body) and
   `CollapsibleListSection` are built on it. The selected option is marked with a primary check and a medium-weight name, no grey row.
-- Hero card (`ui/components/HeroCard.kt`, tokens in `ui/theme/HeroColors.kt`): the main figure of a tab (Group: really free money;
-  Accounts: total in accounts; Envelopes: free to distribute, i.e. Unassigned) lives in a `HeroCard`, never in a loose header. `HeroCard` is a fixed `HeroCardHeight` (232 dp, the
-  Group tab's content decides it) dark card with `SobreioShapes.large` that spreads its content top to bottom; `HeroLabel` is the
+- Hero card (`ui/components/HeroCard.kt`, tokens in `ui/theme/HeroColors.kt`): the main figure of a tab (Group: free at the end of the period;
+  Accounts: total in accounts; Envelopes: free to distribute, i.e. Unassigned; Movements: net of the period) lives in a `HeroCard`, never in a loose header. `HeroCard` is a fixed `HeroCardHeight` (124 dp: label with its context at the right, the figure and ONE footer line; no chart or rows inside, whatever explains the figure opens when the card is tapped; the four tabs share it; no border, ring or shadow) dark card with `SobreioShapes.large` that spreads its content top to bottom; `HeroLabel` is the
   card's text at 85 % alpha; `HeroFigure` draws the big figure through `MoneyText(Plain, ink = onHeroContainer)`, so it is ALWAYS
   white, and a negative one gets a "Below zero" chip (`showsBelowZeroChip`; light background, text in the LIGHT palette's negative
-  colour so it contrasts); any other figure on the card is a `MoneyText` Plain with `ink = onHeroContainer`; the cards have no bars: label and figure on top,
-  how it is made in the middle, a footer of `HeroLabel` (labelMedium) above `MoneyText` Plain (`titleMedium`) pairs (the Group projected
-  figure is `titleLarge`); `HeroLabel(alpha)` gives muted captions. Tokens: `MaterialTheme.colorScheme.heroContainer` / `onHeroContainer`, from `HeroColors` provided by `SobreioTheme`
+  colour so it contrasts); any other figure on the card is a `MoneyText` Plain with `ink = onHeroContainer`; the footer is one `HeroLabel` (bodySmall) line; `HeroLabel(alpha)` gives muted captions. Tokens: `MaterialTheme.colorScheme.heroContainer` / `onHeroContainer`, from `HeroColors` provided by `SobreioTheme`
   (`LocalHeroColors`, `heroColors(dark, colorBlindSafe)`): light `#0C0C0C` / paper; dark `#2D2D2A` / `#F4F4F4` (`primary` is near-white
   in dark mode, so it is not used); `negativeOnContainer` is the dark palette's negative for lines and text drawn on the card.
+- Section titles (`ui/components/ListSectionTitle.kt`): ONE `SectionTitle` is shared by `ListSectionTitle` and `FormSection`: a 2 dp rule in `onBackground` (the hero card's black; white in dark) over the title in ink, 16 sp semibold, on tabs, details and zoomed pages. `LocalSectionRule` (false inside `FormScaffold` and `FlatBottomSheet`) turns the rule off there, where titles stay small and muted; a day of the Movements list is not a section (`ruled = false`). Tokens: `MaterialTheme.colorScheme.heroContainer` / `onHeroContainer`, from `HeroColors` provided by `SobreioTheme`
 - Theme in `ui/theme` (one `LightPaper`/`DarkPaper` background for `background`, `surface` and the lower containers;
   `LightSoft`/`DarkSoft` for higher containers, chips and secondary buttons; `LightRed`/`DarkRed` for `error`; colours as
   in the prototype, no hardcoded colours in composables). Fonts: Lexend with `ss01`/`zero`, Inter with tabular figures; the typography is built in a

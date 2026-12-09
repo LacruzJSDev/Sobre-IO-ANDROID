@@ -62,6 +62,14 @@ import dev.lacruzjs.sobreio.ui.components.EntityAvatar
 import dev.lacruzjs.sobreio.ui.components.ErrorText
 import dev.lacruzjs.sobreio.ui.components.TwoColumnLayout
 import dev.lacruzjs.sobreio.ui.components.FormSection
+import dev.lacruzjs.sobreio.domain.model.EnvelopeSummary
+import dev.lacruzjs.sobreio.generated.resources.envelope_detail_where_from
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_free
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_accounts
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_due
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_later
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_other
+import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_overspent
 import dev.lacruzjs.sobreio.ui.components.IconActionButton
 import dev.lacruzjs.sobreio.ui.components.IconCategory
 import dev.lacruzjs.sobreio.ui.components.MoneyText
@@ -197,9 +205,11 @@ private fun DetailContent(
             AvailableSection(envelope, state, languageTag)
             // Without an outlook (Unassigned, archived) there is no card to open, so "Balance on" stays here
             if (state.outlook == null) EnvelopeBalanceOnDay(state, onEvent)
-            state.period?.let { PeriodSection(it, state.currencyCode) }
+            // Unassigned: its period rows are all zero and "Left" would repeat the figure above; the sum that makes it replaces them
+            if (state.isUnassigned) state.summary?.let { UnassignedSourceSection(it, state.currencyCode) }
+            else state.period?.let { PeriodSection(it, state.currencyCode) }
             state.outlook?.let { periodOutlook -> ZoomableOutlook(state, periodOutlook, languageTag, onEvent) }
-            if (state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
+            if (!state.isUnassigned && state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
         },
         right = {
             if (state.funding.isNotEmpty()) FundingSection(state, languageTag, onEvent)
@@ -259,6 +269,34 @@ private fun PeriodSection(period: EnvelopePeriod, currencyCode: String) {
             StatRow(stringResource(Res.string.envelope_detail_activity), period.activityCents, MoneyRole.Flow),
             StatRow(stringResource(Res.string.envelope_detail_left), period.closingCents, MoneyRole.Balance, emphasised = true),
         ),
+    )
+}
+
+/**
+ * "Where it comes from": the database figures that make Unassigned (`envelopes_summary`: accounts, minus what is spoken
+ * for, plus the envelopes below zero) with the result emphasised. The minus and plus signs are display only.
+ */
+@Composable
+private fun UnassignedSourceSection(summary: EnvelopeSummary, currencyCode: String) {
+    StatCard(
+        title = stringResource(Res.string.envelope_detail_where_from),
+        currencyCode = currencyCode,
+        rows = buildList {
+            add(StatRow(stringResource(Res.string.envelopes_hero_row_accounts), summary.inEnvelopesTotalCents, MoneyRole.Balance))
+            if (summary.dueThisPeriodCents > 0) {
+                add(StatRow(stringResource(Res.string.envelopes_hero_row_due), -summary.dueThisPeriodCents, MoneyRole.Flow))
+            }
+            if (summary.reservedLaterCents > 0) {
+                add(StatRow(stringResource(Res.string.envelopes_hero_row_later), -summary.reservedLaterCents, MoneyRole.Flow))
+            }
+            if (summary.otherAssignedCents > 0) {
+                add(StatRow(stringResource(Res.string.envelopes_hero_row_other), -summary.otherAssignedCents, MoneyRole.Flow))
+            }
+            if (summary.overspentCents > 0) {
+                add(StatRow(stringResource(Res.string.envelopes_hero_row_overspent), summary.overspentCents, MoneyRole.Flow))
+            }
+            add(StatRow(stringResource(Res.string.envelopes_hero_free), summary.unassignedCents, MoneyRole.Balance, emphasised = true))
+        },
     )
 }
 

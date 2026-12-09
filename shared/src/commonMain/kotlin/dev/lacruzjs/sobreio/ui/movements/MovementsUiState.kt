@@ -75,11 +75,11 @@ data class MovementsUiState(
     val today: LocalDate? get() = dateContext?.today
 
     /**
-     * The totals card: shown when a filter is on or the list is one account's or envelope's. The plain group ledger has
-     * no totals (all of it, ever, says little).
+     * The "Net of the period" card: shown whenever the totals of the current filter are here and the rows match it (the
+     * Movements tab opens on "This period", so it is almost always there).
      */
     val showsTotals: Boolean
-        get() = totals != null && rowsMatchFilter && (hasActiveFilters || fixedAccountId != null || fixedEnvelopeId != null)
+        get() = totals != null && rowsMatchFilter
 
     /** [items] are the current filter's: false between choosing a filter and its first page (a skeleton, or its error). */
     val rowsMatchFilter: Boolean get() = shownFilter == filter

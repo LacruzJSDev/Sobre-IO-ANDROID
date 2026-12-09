@@ -11,20 +11,6 @@ import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
-/** What the database says explains the difference between the free money today and at the end of the period. */
-enum class ProjectionNoteKind {
-    /** `committed_shortfall`: what the envelopes lack for the period's commitments. */
-    Commitments,
-
-    /** `pending_out`: contributions to other groups still to be paid from "Unassigned". */
-    Contributions,
-
-    /** `pending_income`: income and contributions still to arrive in "Unassigned". */
-    Income,
-}
-
-data class ProjectionNote(val kind: ProjectionNoteKind, val cents: Long)
-
 /** A bar of "Where this period's money went": an envelope and what it spent in the period (positive). */
 data class SpendingBar(val envelope: Envelope, val spentCents: Long)
 
@@ -89,22 +75,6 @@ data class GroupSummaryUiState(
             val first = inPeriod.firstOrNull() ?: return null
             val lowest = inPeriod.minByOrNull { it.freeCents } ?: return null
             return lowest.takeIf { it.freeCents < 0 && it.day > first.day }
-        }
-
-    /**
-     * The database figure that explains the difference between today and the end of the period, chosen by importance:
-     * the commitments the envelopes cannot cover, then the contributions to pay, then the income to arrive. Null when none
-     * of them has anything. Nothing is subtracted here.
-     */
-    val projectionNote: ProjectionNote?
-        get() {
-            val outlook = outlook ?: return null
-            return when {
-                outlook.committedShortfallCents > 0 -> ProjectionNote(ProjectionNoteKind.Commitments, outlook.committedShortfallCents)
-                outlook.pendingOutCents > 0 -> ProjectionNote(ProjectionNoteKind.Contributions, outlook.pendingOutCents)
-                outlook.pendingIncomeCents > 0 -> ProjectionNote(ProjectionNoteKind.Income, outlook.pendingIncomeCents)
-                else -> null
-            }
         }
 
     /** Length of a spending bar relative to the biggest one, 0..1: only a display ratio. */
