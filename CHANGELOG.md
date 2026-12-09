@@ -20,7 +20,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 ### Arreglos
 
 - Un movimiento borrado ya no vuelve a aparecer al cambiar de pestaña o actualizar justo después, y borrarlo otra vez ya no cierra la app (#90).
-- Lo que borras (movimientos, traspasos entre sobres, miembros, invitaciones, salir de un grupo) ya no reaparece un momento al actualizar mientras puedes deshacer, y paginar traspasos ya no puede cerrar la app (#PR).
+- Lo que borras (movimientos, traspasos entre sobres, miembros, invitaciones, salir de un grupo) ya no reaparece un momento al actualizar mientras puedes deshacer, y paginar traspasos ya no puede cerrar la app (#91).
 
 ## [1.4.0] · 2026-12-09
 
