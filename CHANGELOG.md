@@ -17,6 +17,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+## [1.4.0] · 2026-12-09
+
 ### Mejoras
 
 - El formulario de un movimiento ya no espera a tus etiquetas ni a tus otros grupos la primera vez que lo abres:
@@ -42,7 +44,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 - En Android, la copia de seguridad y el paso a un móvil nuevo ya no se llevan tu sesión: la app nueva te pide entrar
   otra vez en lugar de compartir la sesión con el móvil antiguo (#75).
 
-**Base de datos:** necesita la migración `movements_cursor` (Sobre-IO-DB #32).
+**Base de datos:** necesita las migraciones de Sobre-IO-DB #29 a #32, sobre todo `movements_cursor` (#32), sin la que la lista de Movimientos no carga.
 
 ## [1.3.0] · 2026-12-07
 
