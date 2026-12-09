@@ -10,7 +10,9 @@ import dev.lacruzjs.sobreio.domain.model.Group
 import dev.lacruzjs.sobreio.domain.model.GroupRole
 import dev.lacruzjs.sobreio.domain.model.Member
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementKind
+import dev.lacruzjs.sobreio.domain.model.cursor
 import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.domain.model.MovementType
 import dev.lacruzjs.sobreio.fake.FakeAccountRepository
@@ -82,7 +84,7 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertTrue(state.canEdit)
         assertEquals(listOf("Main", "Savings"), state.accounts.map { it.name })
         assertEquals(2, state.members.size)
-        assertEquals(SearchCallOf(MovementsViewModel.PAGE_SIZE, 0), ledger.searches.last().let { SearchCallOf(it.limit, it.offset) })
+        assertEquals(SearchCallOf(MovementsViewModel.PAGE_SIZE, null), ledger.searches.last().let { SearchCallOf(it.limit, it.after) })
     }
 
     @Test
@@ -102,7 +104,7 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertFalse(viewModel.state.value.hasActiveFilters)
     }
 
-    private data class SearchCallOf(val limit: Int, val offset: Int)
+    private data class SearchCallOf(val limit: Int, val after: MovementCursor?)
 
     @Test
     fun anAccountFixedByTheRouteIsAlwaysInTheFilter() {
@@ -240,9 +242,11 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertEquals(50, viewModel.state.value.items.size)
         assertTrue(viewModel.state.value.hasMore)
 
+        val lastOfFirstPage = viewModel.state.value.items.last()
         viewModel.onEvent(MovementsEvent.LoadMore)
         assertEquals(100, viewModel.state.value.items.size)
-        assertEquals(50, ledger.searches.last().offset)
+        assertEquals(lastOfFirstPage.cursor, ledger.searches.last().after)
+        assertEquals(100, viewModel.state.value.items.map { it.id }.toSet().size)
 
         viewModel.onEvent(MovementsEvent.LoadMore)
         assertEquals(120, viewModel.state.value.items.size)
@@ -356,6 +360,21 @@ class MovementsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aRowAddedWhileScrollingDoesNotRepeatOrSkipTheNextPage() {
+        ledger.all = (1..80).map { movement(it, date = LocalDate(2026, 11, 1 + (80 - it) / 4)) }
+        val viewModel = loaded()
+        // Someone else records a newer movement: by position the next page would repeat the 50th row
+        ledger.all = listOf(movement(999, date = LocalDate(2026, 11, 30))) + ledger.all
+
+        viewModel.onEvent(MovementsEvent.LoadMore)
+
+        val ids = viewModel.state.value.items.map { it.id }
+        assertEquals(80, ids.size)
+        assertEquals(ids.size, ids.toSet().size)
+        assertFalse("m999" in ids)
+    }
+
+    @Test
     fun theNextPageSkipsTheRowsAlreadyVoided() {
         ledger.all = (1..120).map { movement(it) }
         val viewModel = loaded()
@@ -364,9 +383,9 @@ class MovementsViewModelTest : MainDispatcherTest() {
 
         viewModel.onEvent(MovementsEvent.LoadMore)
 
-        // 49 rows were fetched and still count: the database now holds 119, and the next row is its 50th
-        assertEquals(49, ledger.searches.last().offset)
+        // The next page starts after the last row read, whatever was voided before it
         assertEquals(99, viewModel.state.value.items.size)
+        assertEquals(99, viewModel.state.value.items.map { it.id }.toSet().size)
     }
 
     @Test

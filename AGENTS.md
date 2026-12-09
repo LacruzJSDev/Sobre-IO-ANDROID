@@ -111,7 +111,8 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   the group's catalog from the cached repositories (`GroupViewModel` preloads members and tags), never through a read of
   their own around the cache. A screen reads only what it shows, and a tab under another one does not reload on a notice.
   A new list over a table that grows (movements, transfers, occurrences) never pages by `OFFSET`: it pages by a cursor
-  (date and id); the lists that still use offsets move in phase 2.1. `RequestBudgetTest` runs the real ViewModels over
+  (date and id), as Movements does (`MovementCursor`); envelope transfers and a commitment's occurrences still page by
+  offset. `RequestBudgetTest` runs the real ViewModels over
   the cached repositories and counts what reaches the database (the Group tab's reads, nothing twice in one load,
   nothing on a warm cache, no catalog on a money change): a change that moves a budget updates it in the same change
   and says why in its PR.

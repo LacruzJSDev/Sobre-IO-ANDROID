@@ -16,6 +16,7 @@ import dev.lacruzjs.sobreio.data.repository.MemberRepository
 import dev.lacruzjs.sobreio.data.repository.MovementFormRepository
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.TagRepository
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.datetime.LocalDate
@@ -146,8 +147,8 @@ class CachedCommitmentRepository(private val remote: CommitmentRepository, priva
 }
 
 class CachedMovementRepository(private val remote: MovementRepository, private val cache: QueryCache) : MovementRepository by remote {
-    override suspend fun search(groupId: String, filter: MovementFilter, limit: Int, offset: Int) =
-        cache.get("movements", groupId, filter, limit, offset) { remote.search(groupId, filter, limit, offset) }
+    override suspend fun search(groupId: String, filter: MovementFilter, limit: Int, after: MovementCursor?) =
+        cache.get("movements", groupId, filter, limit, after) { remote.search(groupId, filter, limit, after) }
     override suspend fun getTotals(groupId: String, filter: MovementFilter) =
         cache.get("movements.totals", groupId, filter) { remote.getTotals(groupId, filter) }
     override suspend fun getReport(groupId: String, filter: MovementFilter) =

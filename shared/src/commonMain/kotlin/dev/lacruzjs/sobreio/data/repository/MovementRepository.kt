@@ -3,6 +3,7 @@ package dev.lacruzjs.sobreio.data.repository
 import dev.lacruzjs.sobreio.domain.model.MovementReport
 import dev.lacruzjs.sobreio.domain.model.MovementTotals
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementPage
 
@@ -13,7 +14,8 @@ import dev.lacruzjs.sobreio.domain.model.MovementPage
 interface MovementRepository {
 
     /**
-     * One page of the rows that match [filter], newest first, starting at [offset]. [MovementPage.hasMore] says whether
+     * One page of the rows that match [filter], newest first, starting right after the row [after] points to (the first
+     * page when null): a row added or voided meanwhile does not shift the next pages. [MovementPage.hasMore] says whether
      * more rows follow (it asks for one row more than [limit]; the total is `search_movements_summary`'s, see [getTotals]).
      * With no account in the filter an account transfer appears once; with one, from that account's side.
      */
@@ -21,7 +23,7 @@ interface MovementRepository {
         groupId: String,
         filter: MovementFilter,
         limit: Int,
-        offset: Int,
+        after: MovementCursor?,
     ): Result<MovementPage>
 
     /**

@@ -278,7 +278,7 @@ class EnvelopeDetailViewModelTest : MainDispatcherTest() {
         val call = ledger.searches.last()
         assertEquals("e1", call.filter.envelopeId)
         assertEquals(3, call.limit)
-        assertEquals(0, call.offset)
+        assertEquals(null, call.after)
         assertEquals(3, state.latestMovements.size)
         assertEquals("Bank", state.accountNames["a1"])
     }

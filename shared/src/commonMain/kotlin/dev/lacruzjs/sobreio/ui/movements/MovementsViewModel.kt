@@ -11,7 +11,9 @@ import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.TagRepository
 import dev.lacruzjs.sobreio.domain.error.asAppError
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
+import dev.lacruzjs.sobreio.domain.model.cursor
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.contribution_deleted
 import dev.lacruzjs.sobreio.generated.resources.movement_deleted
@@ -76,7 +78,8 @@ class MovementsViewModel(
     private var generation = 0
 
     /** Rows of the database already read (hidden ones included): where the next page starts. */
-    private var fetched = 0
+    /** The last row read from the database: the next page starts after it (hidden rows included). */
+    private var lastRead: MovementCursor? = null
 
     fun onEvent(event: MovementsEvent) {
         when (event) {
@@ -200,10 +203,10 @@ class MovementsViewModel(
                 if (request == generation) _state.update { it.copy(totals = result.getOrNull(), report = null) }
             }
         }
-        movements.search(groupId, filter, PAGE_SIZE, 0)
+        movements.search(groupId, filter, PAGE_SIZE, after = null)
             .onSuccess { page ->
                 if (request != generation) return@onSuccess
-                fetched = page.items.size
+                lastRead = page.items.lastOrNull()?.cursor
                 _state.update {
                     it.copy(
                         items = page.items,
@@ -232,15 +235,15 @@ class MovementsViewModel(
 
     private fun loadMore() {
         val current = _state.value
-        // While a new filter's first page is on its way the rows (and the offset) are the old filter's
+        // While a new filter's first page is on its way the rows (and the cursor) are the old filter's
         if (current.isLoading || current.isLoadingMore || !current.hasMore || !current.rowsMatchFilter) return
         val request = generation
         _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         viewModelScope.launch {
-            movements.search(groupId, current.filter, PAGE_SIZE, fetched)
+            movements.search(groupId, current.filter, PAGE_SIZE, lastRead)
                 .onSuccess { page ->
                     if (request != generation) return@onSuccess
-                    fetched += page.items.size
+                    page.items.lastOrNull()?.let { last -> lastRead = last.cursor }
                     _state.update {
                         it.copy(items = it.items + page.items, hasMore = page.hasMore, isLoadingMore = false)
                     }
@@ -342,10 +345,7 @@ class MovementsViewModel(
                     } else {
                         movements.voidMovement(movement)
                     }
-                    void.onSuccess {
-                        // The database no longer has the row, so the next page starts one row earlier
-                        fetched = (fetched - 1).coerceAtLeast(0)
-                    }
+                    void
                 },
                 undo = { Result.success(Unit) },
                 restore = { _state.update { it.copy(items = it.items.withBack(movement)) } },
