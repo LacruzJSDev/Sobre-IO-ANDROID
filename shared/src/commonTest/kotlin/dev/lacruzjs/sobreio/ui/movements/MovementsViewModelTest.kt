@@ -375,6 +375,39 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertFalse("m999" in ids)
     }
 
+    private fun transferLegs(): List<Movement> = listOf("a1" to -2500L, "a2" to 2500L).map { (account, amount) ->
+        movement(9, amount = amount).copy(
+            id = "t1",
+            source = MovementSource.AccountTransfer,
+            accountId = account,
+            counterAccountId = if (account == "a1") "a2" else "a1",
+            kind = if (amount < 0) MovementKind.TransferOut else MovementKind.TransferIn,
+            envelopeId = null,
+        )
+    }
+
+    @Test
+    fun deletingOneSideOfAnAccountTransferHidesBothSides() {
+        ledger.all = ledger.all + transferLegs()
+        val viewModel = loaded()
+
+        viewModel.onEvent(MovementsEvent.DeleteClicked("t1"))
+
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.items.map { it.id })
+    }
+
+    @Test
+    fun undoingTheDeleteOfAnAccountTransferPutsBothSidesBackOnce() {
+        ledger.all = ledger.all + transferLegs()
+        val viewModel = loaded()
+        val before = viewModel.state.value.items.map { it.id to it.accountId }
+
+        viewModel.onEvent(MovementsEvent.DeleteClicked("t1"))
+        viewModel.onEvent(MovementsEvent.UndoClicked)
+
+        assertEquals(before, viewModel.state.value.items.map { it.id to it.accountId })
+    }
+
     @Test
     fun aReloadWaitsForTheDeleteInsteadOfBringingTheRowBack() {
         val viewModel = loaded()

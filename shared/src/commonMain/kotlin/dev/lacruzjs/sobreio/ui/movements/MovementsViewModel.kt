@@ -74,8 +74,11 @@ class MovementsViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
-    /** Rows whose delete is not final: every page published goes through it, so a late read cannot bring one back. */
-    private val deletions = PendingDeletions<Pair<String, String>>()
+    /**
+     * Movements whose delete is not final, by id: every page published goes through it, so a late read cannot bring one
+     * back. By id and not by row, because an account transfer is two rows (one per account) and its void removes both.
+     */
+    private val deletions = PendingDeletions<String>()
 
     private var searchJob: Job? = null
 
@@ -214,7 +217,7 @@ class MovementsViewModel(
             .onSuccess { page ->
                 if (request != generation) return@onSuccess
                 lastRead = page.items.lastOrNull()?.cursor
-                val items = deletions.visible(page.items, readStartedAt) { m -> m.id to m.accountId }
+                val items = deletions.visible(page.items, readStartedAt) { m -> m.id }
                 _state.update {
                     it.copy(
                         items = items,
@@ -253,7 +256,7 @@ class MovementsViewModel(
                 .onSuccess { page ->
                     if (request != generation) return@onSuccess
                     page.items.lastOrNull()?.let { last -> lastRead = last.cursor }
-                    val fresh = deletions.visible(page.items, readStartedAt) { m -> m.id to m.accountId }
+                    val fresh = deletions.visible(page.items, readStartedAt) { m -> m.id }
                     _state.update {
                         it.copy(items = it.items + fresh, hasMore = page.hasMore, isLoadingMore = false)
                     }
@@ -341,12 +344,14 @@ class MovementsViewModel(
      */
     private fun delete(movementId: String) {
         val movement = _state.value.items.firstOrNull { it.id == movementId && it.canDelete } ?: return
+        // Every row of the movement: an account transfer shows one per account, and voiding it removes both
+        val rows = _state.value.items.filter { it.id == movementId }
         // Only one destructive action at a time: the previous one becomes final
         undo.commit()
-        _state.update { it.copy(items = it.items - movement, actionError = null) }
+        _state.update { it.copy(items = it.items.filterNot { row -> row.id == movementId }, actionError = null) }
         undo.show(
             deletions.hiding(
-                movement.id to movement.accountId,
+                movement.id,
                 UndoableAction(
                     message = if (movement.isGroupTransfer) Res.string.contribution_deleted else Res.string.movement_deleted,
                     argument = "",
@@ -360,15 +365,15 @@ class MovementsViewModel(
                         void
                     },
                     undo = { Result.success(Unit) },
-                    restore = { _state.update { it.copy(items = it.items.withBack(movement)) } },
+                    restore = { _state.update { it.copy(items = it.items.withBack(rows)) } },
                 ),
             ),
         )
     }
 
-    /** Puts [movement] back where the database's order (date, then entry time, then id) places it. */
-    private fun List<Movement>.withBack(movement: Movement): List<Movement> =
-        plusOnce(movement) { it.id to it.accountId }.sortedWith(
+    /** Puts [rows] back, once each, where the database's order (date, then entry time, then id) places them. */
+    private fun List<Movement>.withBack(rows: List<Movement>): List<Movement> =
+        rows.fold(this) { list, row -> list.plusOnce(row) { it.id to it.accountId } }.sortedWith(
             compareByDescending<Movement> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id },
         )
 
