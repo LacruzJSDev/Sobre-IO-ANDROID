@@ -5,6 +5,7 @@ import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Group
 import dev.lacruzjs.sobreio.domain.model.GroupRole
 import dev.lacruzjs.sobreio.domain.model.Invitation
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Instant
 
 /** Calls are recorded in [calls]; set the `*Result` fields to script failures. */
@@ -26,9 +27,17 @@ class FakeGroupRepository(var groups: List<Group> = emptyList()) : GroupReposito
     var invitations: List<Invitation> = emptyList()
     var revokeResult: Result<Unit> = Result.success(Unit)
 
+    /** When set, a read takes its rows at once and answers once released; a write waits for its gate (still on its way). */
+    var readGate: CompletableDeferred<Unit>? = null
+    var invitationsGate: CompletableDeferred<Unit>? = null
+    var leaveGate: CompletableDeferred<Unit>? = null
+    var revokeGate: CompletableDeferred<Unit>? = null
+
     override suspend fun getGroups(): Result<List<Group>> {
         calls += "getGroups()"
-        return groupsResult ?: Result.success(groups)
+        val answer = groupsResult ?: Result.success(groups)
+        readGate?.await()
+        return answer
     }
 
     override suspend fun getGroup(id: String): Result<Group> {
@@ -92,7 +101,8 @@ class FakeGroupRepository(var groups: List<Group> = emptyList()) : GroupReposito
 
     override suspend fun leaveGroup(id: String): Result<Unit> {
         calls += "leaveGroup($id)"
-        return leaveResult
+        leaveGate?.await()
+        return leaveResult.onSuccess { groups = groups.filter { it.id != id } }
     }
 
     override suspend fun createInvitation(groupId: String, role: GroupRole): Result<Invitation> {
@@ -102,11 +112,14 @@ class FakeGroupRepository(var groups: List<Group> = emptyList()) : GroupReposito
 
     override suspend fun getInvitations(groupId: String): Result<List<Invitation>> {
         calls += "getInvitations($groupId)"
-        return Result.success(invitations)
+        val answer = invitations
+        invitationsGate?.await()
+        return Result.success(answer)
     }
 
     override suspend fun revokeInvitation(id: String): Result<Unit> {
         calls += "revokeInvitation($id)"
-        return revokeResult
+        revokeGate?.await()
+        return revokeResult.onSuccess { invitations = invitations.filter { it.id != id } }
     }
 }

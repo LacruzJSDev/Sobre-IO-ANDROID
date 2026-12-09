@@ -13,7 +13,7 @@ The list of the user's groups: create, join, archive, delete and leave.
   are never confirmed: an "Undo" snackbar follows (`UndoController`, see the Rules of `AGENTS.md`). Archive sets `archived_at` at once (the
   row moves to the Archived section) and Undo reopens it. Owner delete calls `request_group_purge` immediately and Undo
   calls `cancel_group_purge`. Leave is deferred (rejoining needs an invitation): `account_group_members.left_at` is
-  updated only when the snackbar ends without Undo. `getGroups` also embeds the active owners (`owners:account_group_members(user_id)`,
+  updated only when the snackbar ends without Undo; the group stays out of every reload meanwhile (`PendingDeletions`). `getGroups` also embeds the active owners (`owners:account_group_members(user_id)`,
   filtered with `owners.role=eq.owner` and `owners.left_at=is.null`, alias of the same table) into `Group.activeOwnerCount`;
   `Group.isSoleOwner` hides Leave, and FZ009 stays as a fallback (the row comes back with the error). Reopen and Cancel
   deletion also show a snackbar with Undo.

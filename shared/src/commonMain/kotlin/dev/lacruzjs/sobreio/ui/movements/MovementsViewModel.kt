@@ -17,6 +17,7 @@ import dev.lacruzjs.sobreio.domain.model.cursor
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.contribution_deleted
 import dev.lacruzjs.sobreio.generated.resources.movement_deleted
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
@@ -72,6 +73,12 @@ class MovementsViewModel(
         onMessage = { message -> _state.update { it.copy(undoMessage = message) } },
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
+
+    /**
+     * Movements whose delete is not final, by id: every page published goes through it, so a late read cannot bring one
+     * back. By id and not by row, because an account transfer is two rows (one per account) and its void removes both.
+     */
+    private val deletions = PendingDeletions<String>()
 
     private var searchJob: Job? = null
 
@@ -197,6 +204,7 @@ class MovementsViewModel(
     }
 
     private suspend fun readFirstPage(request: Int) = coroutineScope {
+        val readStartedAt = deletions.beginRead()
         val filter = _state.value.filter
         // The totals of this filter, beside the rows: they never hold the list back, and the card waits for the rows of
         // its filter (rowsMatchFilter). Secondary: without them the card is simply not shown
@@ -209,9 +217,10 @@ class MovementsViewModel(
             .onSuccess { page ->
                 if (request != generation) return@onSuccess
                 lastRead = page.items.lastOrNull()?.cursor
+                val items = deletions.visible(page.items, readStartedAt) { m -> m.id }
                 _state.update {
                     it.copy(
-                        items = page.items,
+                        items = items,
                         shownFilter = filter,
                         hasMore = page.hasMore,
                         isLoading = false,
@@ -242,12 +251,14 @@ class MovementsViewModel(
         val request = generation
         _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         viewModelScope.launch {
+            val readStartedAt = deletions.beginRead()
             movements.search(groupId, current.filter, PAGE_SIZE, lastRead)
                 .onSuccess { page ->
                     if (request != generation) return@onSuccess
                     page.items.lastOrNull()?.let { last -> lastRead = last.cursor }
+                    val fresh = deletions.visible(page.items, readStartedAt) { m -> m.id }
                     _state.update {
-                        it.copy(items = it.items + page.items, hasMore = page.hasMore, isLoadingMore = false)
+                        it.copy(items = it.items + fresh, hasMore = page.hasMore, isLoadingMore = false)
                     }
                 }
                 .onFailure {
@@ -333,31 +344,36 @@ class MovementsViewModel(
      */
     private fun delete(movementId: String) {
         val movement = _state.value.items.firstOrNull { it.id == movementId && it.canDelete } ?: return
+        // Every row of the movement: an account transfer shows one per account, and voiding it removes both
+        val rows = _state.value.items.filter { it.id == movementId }
         // Only one destructive action at a time: the previous one becomes final
         undo.commit()
-        _state.update { it.copy(items = it.items - movement, actionError = null) }
+        _state.update { it.copy(items = it.items.filterNot { row -> row.id == movementId }, actionError = null) }
         undo.show(
-            UndoableAction(
-                message = if (movement.isGroupTransfer) Res.string.contribution_deleted else Res.string.movement_deleted,
-                argument = "",
-                amountCents = abs(movement.amountCents),
-                commit = {
-                    val void = if (movement.isGroupTransfer) {
-                        movements.voidGroupTransfer(movement)
-                    } else {
-                        movements.voidMovement(movement)
-                    }
-                    void
-                },
-                undo = { Result.success(Unit) },
-                restore = { _state.update { it.copy(items = it.items.withBack(movement)) } },
+            deletions.hiding(
+                movement.id,
+                UndoableAction(
+                    message = if (movement.isGroupTransfer) Res.string.contribution_deleted else Res.string.movement_deleted,
+                    argument = "",
+                    amountCents = abs(movement.amountCents),
+                    commit = {
+                        val void = if (movement.isGroupTransfer) {
+                            movements.voidGroupTransfer(movement)
+                        } else {
+                            movements.voidMovement(movement)
+                        }
+                        void
+                    },
+                    undo = { Result.success(Unit) },
+                    restore = { _state.update { it.copy(items = it.items.withBack(rows)) } },
+                ),
             ),
         )
     }
 
-    /** Puts [movement] back where the database's order (date, then entry time, then id) places it. */
-    private fun List<Movement>.withBack(movement: Movement): List<Movement> =
-        plusOnce(movement) { it.id to it.accountId }.sortedWith(
+    /** Puts [rows] back, once each, where the database's order (date, then entry time, then id) places them. */
+    private fun List<Movement>.withBack(rows: List<Movement>): List<Movement> =
+        rows.fold(this) { list, row -> list.plusOnce(row) { it.id to it.accountId } }.sortedWith(
             compareByDescending<Movement> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id },
         )
 

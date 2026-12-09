@@ -137,7 +137,7 @@ What every screen relies on. The screens themselves are described in `docs/featu
   5 s and the channel is removed when collection stops. `GroupViewModel` keeps `follow` collected while the group's entry is in
   the back stack (so it keeps listening under a detail) and reads the group again on each notice. Routes place
   `ui/realtime/RefreshOnRemoteChange(paused) { Refresh }`: while the screen is on display a notice sends its Refresh, and
-  `paused` (an Undo snackbar waiting) holds it until the snackbar ends, so a reload never takes the snackbar away. Used by the
+  `paused` (an Undo snackbar waiting) holds it until the snackbar ends, so a reload never takes the snackbar away. What a screen hides while a delete waits is held in a `PendingDeletions` (`ui/undo`) that filters every list it publishes, so a notice's reload, a read already in flight or a cache paint cannot bring the row back before the write is final. Used by the
   group shell (the Group tab and the tab on display), account detail (and its Commitments tab), envelope and commitment details,
   review, group settings and the account, envelope and tag movement lists. Checked on an emulator against the local stack: a
   movement inserted elsewhere showed within 3 s.

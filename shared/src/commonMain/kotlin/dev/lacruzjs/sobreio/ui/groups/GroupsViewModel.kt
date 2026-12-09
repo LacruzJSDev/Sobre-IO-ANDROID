@@ -15,6 +15,7 @@ import dev.lacruzjs.sobreio.generated.resources.group_deletion_cancelled
 import dev.lacruzjs.sobreio.generated.resources.group_reopened
 import dev.lacruzjs.sobreio.generated.resources.group_left
 import dev.lacruzjs.sobreio.ui.validation.validateRequired
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoController
@@ -42,6 +43,9 @@ class GroupsViewModel(
         onMessage = { message -> _state.update { it.copy(undoMessage = message) } },
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
+
+    /** Groups the user is leaving whose write is not final: a late read must not bring them back. */
+    private val leaving = PendingDeletions<String>()
 
     init {
         // Painted from the cache before the first frame when the list was seen recently
@@ -83,8 +87,9 @@ class GroupsViewModel(
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
                 // A delete made final as the previous screen closed is written before reading
                 PendingUndoCommits.await()
+                val readStartedAt = leaving.beginRead()
                 groups.getGroups()
-                    .onSuccess { list -> _state.update { it.withGroups(list) } }
+                    .onSuccess { list -> _state.update { it.withGroups(leaving.visible(list, readStartedAt) { g -> g.id }) } }
                     .onFailure { e ->
                         // A failed refresh keeps the list on screen and says so
                         _state.update { if (it.isLoading) it.copy(isLoading = false, error = e.asAppError()) else it.copy(actionError = e.asAppError()) }
@@ -210,12 +215,15 @@ class GroupsViewModel(
         undo.commit()
         _state.update { it.copy(groups = it.groups - group, actionError = null) }
         undo.show(
-            UndoableAction(
-                message = Res.string.group_left,
-                argument = group.name,
-                commit = { groups.leaveGroup(group.id).onSuccess { forgetAsLastGroup(group.id) } },
-                undo = { Result.success(Unit) },
-                restore = { _state.update { it.copy(groups = it.groups.plusOnce(group) { g -> g.id }.sortedByName()) } },
+            leaving.hiding(
+                group.id,
+                UndoableAction(
+                    message = Res.string.group_left,
+                    argument = group.name,
+                    commit = { groups.leaveGroup(group.id).onSuccess { forgetAsLastGroup(group.id) } },
+                    undo = { Result.success(Unit) },
+                    restore = { _state.update { it.copy(groups = it.groups.plusOnce(group) { g -> g.id }.sortedByName()) } },
+                ),
             ),
         )
     }

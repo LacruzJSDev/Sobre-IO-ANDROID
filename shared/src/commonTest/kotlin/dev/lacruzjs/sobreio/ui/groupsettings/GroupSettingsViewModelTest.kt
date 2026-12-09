@@ -18,6 +18,7 @@ import dev.lacruzjs.sobreio.generated.resources.invitation_revoked
 import dev.lacruzjs.sobreio.generated.resources.member_removed
 import dev.lacruzjs.sobreio.generated.resources.role_changed
 import dev.lacruzjs.sobreio.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -382,5 +383,76 @@ class GroupSettingsViewModelTest : MainDispatcherTest() {
         assertEquals("Hogar", viewModel.state.value.group?.name)
         assertEquals(listOf(ana), viewModel.state.value.members)
         assertFalse(viewModel.state.value.isLoading)
+    }
+
+    @Test
+    fun aRefreshAtTheInstantTheRemovalBecomesFinalDoesNotBringTheMemberBack() {
+        val viewModel = viewModel()
+        viewModel.onEvent(GroupSettingsEvent.RemoveMemberClicked("u3"))
+        memberRepository.removeGate = CompletableDeferred()
+
+        viewModel.onEvent(GroupSettingsEvent.UndoExpired)
+        viewModel.onEvent(GroupSettingsEvent.Refresh)
+        memberRepository.removeGate?.complete(Unit)
+
+        assertEquals(listOf("u1", "u2"), viewModel.state.value.members.map { it.userId })
+    }
+
+    @Test
+    fun aMembersReadStartedBeforeTheRemovalDoesNotBringTheMemberBack() {
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        memberRepository.readGate = gate
+        viewModel.onEvent(GroupSettingsEvent.Refresh)
+        memberRepository.readGate = null
+
+        viewModel.onEvent(GroupSettingsEvent.RemoveMemberClicked("u3"))
+        gate.complete(Unit)
+
+        assertEquals(listOf("u1", "u2"), viewModel.state.value.members.map { it.userId })
+        assertTrue(viewModel.state.value.undoMessage != null)
+
+        viewModel.onEvent(GroupSettingsEvent.UndoClicked)
+        assertEquals(listOf("u1", "u2", "u3"), viewModel.state.value.members.map { it.userId })
+    }
+
+    @Test
+    fun aRefreshAtTheInstantTheRevocationBecomesFinalDoesNotBringTheInvitationBack() {
+        val viewModel = viewModel()
+        viewModel.onEvent(GroupSettingsEvent.RevokeInvitationClicked("i1"))
+        groupRepository.revokeGate = CompletableDeferred()
+
+        viewModel.onEvent(GroupSettingsEvent.UndoExpired)
+        viewModel.onEvent(GroupSettingsEvent.Refresh)
+        groupRepository.revokeGate?.complete(Unit)
+
+        assertTrue(viewModel.state.value.pendingInvitations.isEmpty())
+    }
+
+    @Test
+    fun anInvitationsReadStartedBeforeTheRevocationDoesNotBringItBack() {
+        val viewModel = viewModel()
+        val gate = CompletableDeferred<Unit>()
+        groupRepository.invitationsGate = gate
+        viewModel.onEvent(GroupSettingsEvent.Refresh)
+        groupRepository.invitationsGate = null
+
+        viewModel.onEvent(GroupSettingsEvent.RevokeInvitationClicked("i1"))
+        gate.complete(Unit)
+
+        assertTrue(viewModel.state.value.pendingInvitations.isEmpty())
+    }
+
+    @Test
+    fun aFailedRemovalRestoresTheMemberAndLaterReadsKeepItOnce() {
+        val viewModel = viewModel()
+        viewModel.onEvent(GroupSettingsEvent.RemoveMemberClicked("u3"))
+        memberRepository.removeResult = Result.failure(AppError.Network)
+        viewModel.onEvent(GroupSettingsEvent.UndoExpired)
+        assertEquals(listOf("u1", "u2", "u3"), viewModel.state.value.members.map { it.userId })
+
+        viewModel.onEvent(GroupSettingsEvent.Refresh)
+
+        assertEquals(listOf("u1", "u2", "u3"), viewModel.state.value.members.map { it.userId })
     }
 }

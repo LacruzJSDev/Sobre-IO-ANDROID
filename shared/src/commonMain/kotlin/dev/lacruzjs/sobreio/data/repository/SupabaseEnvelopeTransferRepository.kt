@@ -93,7 +93,7 @@ class SupabaseEnvelopeTransferRepository(client: SupabaseClient) : EnvelopeTrans
         if (updated.isEmpty()) throw AppError.BusinessRule("FZ016")
     }
 
-    override suspend fun voidTransfer(id: String): Result<Unit> = safeCall {
+    override suspend fun voidTransfer(id: String): Result<Unit> = voidOnce {
         val updated = postgrest.from(TABLE)
             .update({ set("voided_at", Clock.System.now().toString()) }) {
                 select(Columns.list("id"))

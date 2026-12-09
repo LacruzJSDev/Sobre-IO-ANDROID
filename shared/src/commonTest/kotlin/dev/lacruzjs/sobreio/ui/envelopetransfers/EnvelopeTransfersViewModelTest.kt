@@ -12,6 +12,7 @@ import dev.lacruzjs.sobreio.fake.FakeGroupRepository
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.transfer_deleted
 import dev.lacruzjs.sobreio.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -123,5 +124,54 @@ class EnvelopeTransfersViewModelTest : MainDispatcherTest() {
 
         assertEquals(EnvelopeTransfersViewModel.PAGE_SIZE + 5, viewModel.state.value.rows.size)
         assertFalse(viewModel.state.value.hasMore)
+    }
+
+    @Test
+    fun aRefreshRightAfterTheDeleteDoesNotBringTheRowBack() {
+        transfers.transfers = listOf(transfer(2), transfer(1))
+        val viewModel = loaded()
+        viewModel.onEvent(EnvelopeTransfersEvent.DeleteClicked("t1"))
+        transfers.voidGate = CompletableDeferred()
+
+        viewModel.onEvent(EnvelopeTransfersEvent.Refresh)
+        transfers.voidGate?.complete(Unit)
+
+        assertEquals(listOf("t2"), viewModel.state.value.rows.map { it.transfer.id })
+        assertEquals(1, viewModel.state.value.total)
+    }
+
+    @Test
+    fun aReadStartedBeforeTheDeleteDoesNotBringTheRowBackWhileUndoShows() {
+        transfers.transfers = listOf(transfer(2), transfer(1))
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        transfers.readGate = gate
+        viewModel.onEvent(EnvelopeTransfersEvent.Refresh)
+        transfers.readGate = null
+
+        viewModel.onEvent(EnvelopeTransfersEvent.DeleteClicked("t1"))
+        gate.complete(Unit)
+
+        assertEquals(listOf("t2"), viewModel.state.value.rows.map { it.transfer.id })
+        assertEquals(1, viewModel.state.value.total)
+        assertTrue(viewModel.state.value.undoMessage != null)
+
+        viewModel.onEvent(EnvelopeTransfersEvent.UndoClicked)
+        assertEquals(listOf("t2", "t1"), viewModel.state.value.rows.map { it.transfer.id })
+    }
+
+    @Test
+    fun aPageThatOverlapsTheRowsOnScreenAddsNoDuplicate() {
+        val size = EnvelopeTransfersViewModel.PAGE_SIZE
+        transfers.transfers = (1..(size + 5)).map { transfer(1).copy(id = "t$it", createdAt = Instant.fromEpochSeconds(10_000L - it)) }
+        val viewModel = loaded()
+        // A newer move arrives meanwhile: the offset of the next page now starts on a row already shown
+        transfers.transfers = listOf(transfer(1).copy(id = "new", createdAt = Instant.fromEpochSeconds(20_000))) + transfers.transfers
+
+        viewModel.onEvent(EnvelopeTransfersEvent.LoadMore)
+
+        val ids = viewModel.state.value.rows.map { it.transfer.id }
+        assertEquals(ids.size, ids.toSet().size)
+        assertEquals(size + 5, ids.size)
     }
 }

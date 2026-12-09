@@ -23,6 +23,6 @@ The only place where due dates are confirmed or skipped: the ones already due an
   explains). A failure of that read only hides the line. The difference is only a sentence: the database refills the envelope (D-56). `confirm_occurrence` returns the created fact;
   the row goes and an Undo snackbar "<name> registered" voids that fact (`transactions` / `account_transfers` `voided_at`,
   `void_group_transfer` for a contribution), after which the database frees the due date. Skip hides the row at once, shows "<name>
-  skipped" and writes `skip_occurrence` only when the snackbar ends without Undo (`UndoController`; `hiddenKeys` stop a reload bringing
+  skipped" and writes `skip_occurrence` only when the snackbar ends without Undo (`UndoController`; `PendingDeletions` keeps the row out of every reload, and releases it after the first read that follows the write, so it does not come
   the row back meanwhile; the back arrow and `onCleared` make a waiting skip final). A skipped row comes back to its own list on Undo. With nothing in either list it shows "All caught up: nothing to review
   and nothing due in the next 30 days" and a button back to the group. `FlatButton`, `PrimaryButton` and `SecondaryButton` take `compact` for small row buttons.
