@@ -30,7 +30,7 @@ The ledger with filters, search, totals, reports and export.
   not on an envelope's own list; a transfer shows "To/From <account>" there), line 2 ALWAYS filled (22 dp): the tags as small
   chips with their colour dot (`MovementTags`: up to 3, or 2 and "+N") or a muted "No tags", so rows keep one height; the amount
   on the right (unsigned for a transfer in the group ledger). Swipe: Delete only (`deleteAction`), hidden at once with Undo; the void (`voided_at` on
-  `transactions` or `account_transfers`) is written only when the snackbar ends without Undo. Contribution legs (`group_transfer`)
+  `transactions` or `account_transfers`) is written only when the snackbar ends without Undo. The row stays out of every page published (first page, reload, next page) while its delete is not final (`PendingDeletions`), even when a read started before the swipe answers after it. Contribution legs (`group_transfer`)
   swipe Delete only (no Edit): the row hides with an Undo snackbar "Contribution of X deleted in both groups" and, when it ends
   without Undo, `MovementRepository.voidGroupTransfer` reads the leg's `group_transfers` link and calls `void_group_transfer`,
   which voids both legs (the other one lives in the other group's ledger); the database decides who may (only a member of both

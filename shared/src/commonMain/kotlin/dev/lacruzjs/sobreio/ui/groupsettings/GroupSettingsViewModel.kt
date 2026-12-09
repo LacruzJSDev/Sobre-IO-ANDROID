@@ -17,6 +17,8 @@ import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.invitation_revoked
 import dev.lacruzjs.sobreio.generated.resources.member_removed
 import dev.lacruzjs.sobreio.generated.resources.role_changed
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
+import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
@@ -53,6 +55,10 @@ class GroupSettingsViewModel(
         onError = { error -> _state.update { it.copy(actionError = error) } },
     )
 
+    /** Members removed and invitations revoked whose write is not final: a late read must not bring them back. */
+    private val removedMembers = PendingDeletions<String>()
+    private val revokedInvitations = PendingDeletions<String>()
+
     init {
         load()
     }
@@ -87,7 +93,11 @@ class GroupSettingsViewModel(
     private fun load() {
         _state.update { it.copy(isLoading = it.group == null, error = null) }
         viewModelScope.launch {
+            // A removal made final a moment ago (a refresh at the very instant the snackbar ends) is written first
+            PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
+                val membersFrom = removedMembers.beginRead()
+                val invitationsFrom = revokedInvitations.beginRead()
                 val userId = currentUserId()
                 groups.getGroup(groupId)
                     .onSuccess { group ->
@@ -102,16 +112,20 @@ class GroupSettingsViewModel(
                             }
                             launch {
                                 members.getMembers(groupId)
-                                    .onSuccess { list -> _state.update { it.copy(members = list) } }
+                                    .onSuccess { list ->
+                                        val shown = removedMembers.visible(list, membersFrom) { m -> m.userId }
+                                        _state.update { it.copy(members = shown) }
+                                    }
                                     .onFailure { e -> _state.update { it.copy(actionError = e.asAppError()) } }
                             }
                             if (group.canEdit) {
                                 groups.getInvitations(groupId)
                                     .onSuccess { list ->
                                         val now = clock.now()
+                                        val live = revokedInvitations.visible(list, invitationsFrom) { i -> i.id }
                                         _state.update {
                                             it.copy(
-                                                pendingInvitations = list.filter { i ->
+                                                pendingInvitations = live.filter { i ->
                                                     i.status == InvitationStatus.Pending && !i.isExpired(now)
                                                 },
                                                 acceptedInvitations = list.filter { i -> i.status == InvitationStatus.Accepted },
@@ -189,14 +203,17 @@ class GroupSettingsViewModel(
         val index = _state.value.members.indexOf(member)
         _state.update { it.copy(members = it.members - member, actionError = null) }
         undo.show(
-            UndoableAction(
-                message = Res.string.member_removed,
-                argument = member.displayName,
-                commit = { members.removeMember(groupId, member.userId) },
-                undo = { Result.success(Unit) },
-                restore = {
-                    _state.update { it.copy(members = it.members.withInserted(index, member)) }
-                },
+            removedMembers.hiding(
+                member.userId,
+                UndoableAction(
+                    message = Res.string.member_removed,
+                    argument = member.displayName,
+                    commit = { members.removeMember(groupId, member.userId) },
+                    undo = { Result.success(Unit) },
+                    restore = {
+                        _state.update { it.copy(members = it.members.withInserted(index, member)) }
+                    },
+                ),
             ),
         )
     }
@@ -243,14 +260,17 @@ class GroupSettingsViewModel(
         val index = current.pendingInvitations.indexOf(invitation)
         _state.update { it.copy(pendingInvitations = it.pendingInvitations - invitation, actionError = null) }
         undo.show(
-            UndoableAction(
-                message = Res.string.invitation_revoked,
-                argument = invitation.code,
-                commit = { groups.revokeInvitation(invitation.id) },
-                undo = { Result.success(Unit) },
-                restore = {
-                    _state.update { it.copy(pendingInvitations = it.pendingInvitations.withInserted(index, invitation)) }
-                },
+            revokedInvitations.hiding(
+                invitation.id,
+                UndoableAction(
+                    message = Res.string.invitation_revoked,
+                    argument = invitation.code,
+                    commit = { groups.revokeInvitation(invitation.id) },
+                    undo = { Result.success(Unit) },
+                    restore = {
+                        _state.update { it.copy(pendingInvitations = it.pendingInvitations.withInserted(index, invitation)) }
+                    },
+                ),
             ),
         )
     }

@@ -5,6 +5,7 @@ import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransferDraft
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransferPage
+import kotlinx.coroutines.CompletableDeferred
 
 /** Calls are recorded in [calls]; set the `*Result` fields to script failures. */
 class FakeEnvelopeTransferRepository(var transfers: List<EnvelopeTransfer> = emptyList()) : EnvelopeTransferRepository {
@@ -19,10 +20,16 @@ class FakeEnvelopeTransferRepository(var transfers: List<EnvelopeTransfer> = emp
     var updateResult: Result<Unit> = Result.success(Unit)
     var voidResult: Result<Unit> = Result.success(Unit)
 
+    /** When set, a void waits for it (the write is on its way), and a read answers only once released. */
+    var voidGate: CompletableDeferred<Unit>? = null
+    var readGate: CompletableDeferred<Unit>? = null
+
     override suspend fun getTransfers(groupId: String, envelopeId: String?, offset: Int, limit: Int): Result<EnvelopeTransferPage> {
         calls += if (envelopeId == null) "getTransfers($groupId, $offset, $limit)" else "getTransfers($groupId, $envelopeId, $offset, $limit)"
         val rows = if (envelopeId == null) transfers else transfers.filter { it.fromEnvelopeId == envelopeId || it.toEnvelopeId == envelopeId }
-        return pageResult ?: Result.success(EnvelopeTransferPage(rows.drop(offset).take(limit), rows.size))
+        val answer = pageResult ?: Result.success(EnvelopeTransferPage(rows.drop(offset).take(limit), rows.size))
+        readGate?.await()
+        return answer
     }
 
     override suspend fun getTransfer(id: String): Result<EnvelopeTransfer> {
@@ -44,6 +51,10 @@ class FakeEnvelopeTransferRepository(var transfers: List<EnvelopeTransfer> = emp
 
     override suspend fun voidTransfer(id: String): Result<Unit> {
         calls += "voidTransfer($id)"
-        return voidResult.onSuccess { voided += id }
+        voidGate?.await()
+        return voidResult.onSuccess {
+            voided += id
+            transfers = transfers.filter { it.id != id }
+        }
     }
 }

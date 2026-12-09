@@ -207,8 +207,13 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   Every commit (`commit`, and `commitDetached` as a screen closes) is registered in `PendingUndoCommits`, and the screens
   that reload money when shown or refreshed (Groups, Accounts, Envelopes, Group tab, account and envelope details, movements)
   call `PendingUndoCommits.await()` before reading, so they never read the row back or show figures from before the delete.
+  Hiding a row means recording it, not just dropping it from the list: every list the ViewModel publishes (first page,
+  reload, next page, realtime refresh, cache paint) goes through a `PendingDeletions` (`ui/undo`), wrapped around the action
+  with `deletions.hiding(key, UndoableAction(...))`, which keeps the key until the Undo, a failed commit, or the first
+  database read that started after the commit finished (`beginRead()` before the read, `visible(list, ticket) { key }`
+  on its answer). Without it any read still in flight, or one that wins a race with the commit, brings the row back.
   A `restore` puts an item back once (`plusOnce`): a reload may already have brought it back, and two rows with the same
-  lazy-list key close the app. A void of a row already voided counts as done (`voidOnce`). Navigation 3 clears a
+  lazy-list key close the app. A page appended by offset also drops the ids already shown. A void of a row already voided counts as done (`voidOnce`). Navigation 3 clears a
   popped entry's ViewModel only after its exit animation, so a level 2 screen with deletes commits on back itself: its
   `BackClicked` calls `commitDetached` and its Route adds `CommitUndoOnBack(pending = state.undoMessage != null)`, which
   sends system back and the gesture the same way while a delete waits (envelope moves, account detail, review).

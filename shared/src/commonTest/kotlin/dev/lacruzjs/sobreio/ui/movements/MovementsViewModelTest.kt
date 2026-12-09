@@ -579,4 +579,48 @@ class MovementsViewModelTest : MainDispatcherTest() {
         assertEquals(MovementType.Income, ledger.totalsFilters.last().type)
         assertNull(viewModel.state.value.report)
     }
+
+    @Test
+    fun aReadStartedBeforeTheDeleteDoesNotBringTheRowBackWhileUndoShows() {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        ledger.searchGate = gate
+        viewModel.onEvent(MovementsEvent.Refresh)
+        ledger.searchGate = null
+
+        viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))
+        gate.complete(Unit)
+
+        assertEquals(listOf("m1", "m3"), viewModel.state.value.items.map { it.id })
+        assertTrue(viewModel.state.value.undoMessage != null)
+    }
+
+    @Test
+    fun undoPutsTheRowBackExactlyOnceEvenAfterAReadThatStillHadIt() {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        ledger.searchGate = gate
+        viewModel.onEvent(MovementsEvent.Refresh)
+        ledger.searchGate = null
+        viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))
+        gate.complete(Unit)
+
+        viewModel.onEvent(MovementsEvent.UndoClicked)
+
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.items.map { it.id })
+        assertTrue(ledger.voided.isEmpty())
+    }
+
+    @Test
+    fun aFailedCommitRestoresTheRowAndLaterReadsKeepItOnce() {
+        val viewModel = loaded()
+        viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))
+        ledger.voidResult = Result.failure(AppError.Network)
+        viewModel.onEvent(MovementsEvent.UndoExpired)
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.items.map { it.id })
+
+        viewModel.onEvent(MovementsEvent.Refresh)
+
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.items.map { it.id })
+    }
 }

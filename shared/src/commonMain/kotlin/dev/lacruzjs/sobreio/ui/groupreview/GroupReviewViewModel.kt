@@ -18,6 +18,7 @@ import dev.lacruzjs.sobreio.generated.resources.occurrence_recorded
 import dev.lacruzjs.sobreio.generated.resources.occurrence_skipped
 import dev.lacruzjs.sobreio.ui.format.formatMoneyInput
 import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
@@ -62,8 +63,8 @@ class GroupReviewViewModel(
     private var today: LocalDate? = null
     private var hasLoaded = false
 
-    /** Skipped due dates whose skip is still waiting for the snackbar: a reload must not bring them back. */
-    private val hiddenKeys = mutableSetOf<String>()
+    /** Skipped due dates whose skip is not final: a reload must not bring them back. */
+    private val skipped = PendingDeletions<String>()
 
     init {
         // Painted from the cache before the first frame when it was seen recently
@@ -100,6 +101,7 @@ class GroupReviewViewModel(
     private fun load() {
         loads.start {
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
+                val readStartedAt = skipped.beginRead()
                 val reads = coroutineScope {
                     val groupD = async { groups.getGroup(groupId) }
                     val todayD = async { calendar.getToday(groupId) }
@@ -125,15 +127,16 @@ class GroupReviewViewModel(
                 val day = reads.today.getOrThrow()
                 today = day
                 hasLoaded = true
+                val pendingNow = skipped.visible(reads.pending.getOrThrow().filter { o -> o.isReviewable }, readStartedAt) { o -> o.key }
+                val upcomingNow = skipped.visible(reads.upcoming.getOrThrow().filter { o -> o.isReviewable }, readStartedAt) { o -> o.key }
                 _state.update {
                     it.copy(
                         groupName = group.name,
                         currencyCode = group.currencyCode,
                         canRecord = !group.isArchived && !group.isPendingDeletion,
                         today = day,
-                        pending = reads.pending.getOrThrow().filter { o -> o.isReviewable && o.key !in hiddenKeys },
-                        upcoming = reads.upcoming.getOrThrow().filter { o -> o.isReviewable && o.key !in hiddenKeys }
-                            .sortedWith(BY_DATE),
+                        pending = pendingNow,
+                        upcoming = upcomingNow.sortedWith(BY_DATE),
                         accounts = reads.accounts.getOrThrow(),
                         envelopes = reads.envelopes.getOrThrow(),
                         isLoading = false,
@@ -220,27 +223,29 @@ class GroupReviewViewModel(
         if (!current.canRecord) return
         val occurrence = current.find(key) ?: return
         val wasPending = current.pending.any { it.key == key }
-        hiddenKeys += key
         _state.update { it.without(key).copy(actionError = null) }
         val restore = {
-            hiddenKeys -= key
             _state.update { s ->
                 if (wasPending) s.copy(pending = s.pending.plusOnce(occurrence) { o -> o.key }.sortedWith(BY_DATE))
                 else s.copy(upcoming = s.upcoming.plusOnce(occurrence) { o -> o.key }.sortedWith(BY_DATE))
             }
         }
         undo.show(
-            UndoableAction(
-                message = Res.string.occurrence_skipped,
-                argument = occurrence.name,
-                commit = {
-                    summary.skip(occurrence.commitmentId, occurrence.dueDate).onSuccess {
-                        hiddenKeys -= key
-                        load()
-                    }
-                },
-                undo = { Result.success(Unit) },
-                restore = restore,
+            skipped.hiding(
+                key,
+                UndoableAction(
+                    message = Res.string.occurrence_skipped,
+                    argument = occurrence.name,
+                    commit = {
+                        summary.skip(occurrence.commitmentId, occurrence.dueDate).onSuccess {
+                            // Marked before the reload, so that reload is the one that releases the key
+                            skipped.committed(key)
+                            load()
+                        }
+                    },
+                    undo = { Result.success(Unit) },
+                    restore = restore,
+                ),
             ),
         )
     }

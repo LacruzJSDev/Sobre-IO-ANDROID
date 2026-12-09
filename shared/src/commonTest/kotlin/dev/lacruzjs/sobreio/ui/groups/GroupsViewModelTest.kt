@@ -16,6 +16,7 @@ import dev.lacruzjs.sobreio.generated.resources.group_reopened
 import dev.lacruzjs.sobreio.generated.resources.group_left
 import dev.lacruzjs.sobreio.generated.resources.validation_required
 import dev.lacruzjs.sobreio.testing.MainDispatcherTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlin.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -382,5 +383,49 @@ class GroupsViewModelTest : MainDispatcherTest() {
         viewModel.onEvent(GroupsEvent.UndoClicked)
 
         assertTrue("requestGroupDeletion(4)" in repository.calls)
+    }
+
+    @Test
+    fun aRefreshAtTheInstantTheLeaveBecomesFinalDoesNotBringTheGroupBack() {
+        val viewModel = loaded()
+        viewModel.onEvent(GroupsEvent.LeaveClicked("2"))
+        repository.leaveGate = CompletableDeferred()
+
+        viewModel.onEvent(GroupsEvent.UndoExpired)
+        viewModel.onEvent(GroupsEvent.Refresh)
+        repository.leaveGate?.complete(Unit)
+
+        assertEquals(listOf(casa), viewModel.state.value.groups)
+    }
+
+    @Test
+    fun aReadStartedBeforeTheLeaveDoesNotBringTheGroupBackWhileUndoShows() {
+        val viewModel = loaded()
+        val gate = CompletableDeferred<Unit>()
+        repository.readGate = gate
+        viewModel.onEvent(GroupsEvent.Refresh)
+        repository.readGate = null
+
+        viewModel.onEvent(GroupsEvent.LeaveClicked("2"))
+        gate.complete(Unit)
+
+        assertEquals(listOf(casa), viewModel.state.value.groups)
+        assertTrue(viewModel.state.value.undoMessage != null)
+
+        viewModel.onEvent(GroupsEvent.UndoClicked)
+        assertEquals(listOf(casa, piso), viewModel.state.value.groups)
+    }
+
+    @Test
+    fun aRefusedLeaveRestoresTheGroupOnceAndLaterReadsKeepIt() {
+        repository.leaveResult = Result.failure(AppError.BusinessRule("FZ009"))
+        val viewModel = loaded()
+        viewModel.onEvent(GroupsEvent.LeaveClicked("2"))
+        viewModel.onEvent(GroupsEvent.UndoExpired)
+        assertEquals(listOf(casa, piso), viewModel.state.value.groups)
+
+        viewModel.onEvent(GroupsEvent.Refresh)
+
+        assertEquals(listOf(casa, piso), viewModel.state.value.groups)
     }
 }

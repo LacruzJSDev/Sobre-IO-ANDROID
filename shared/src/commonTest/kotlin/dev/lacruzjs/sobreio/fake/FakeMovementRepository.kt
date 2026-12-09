@@ -28,6 +28,9 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
     /** When set, a void waits for it: the write is still on its way while the screen does something else. */
     var voidGate: CompletableDeferred<Unit>? = null
 
+    /** When set, a search reads its rows at once but answers only when released: a slow read already in flight. */
+    var searchGate: CompletableDeferred<Unit>? = null
+
     override suspend fun search(
         groupId: String,
         filter: MovementFilter,
@@ -39,6 +42,7 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
         // Like the database: in the list's order, the rows after the cursor's row, which may have been voided since
         val ordered = all.sortedWith(compareByDescending<Movement> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id })
         val rest = if (after == null) ordered else ordered.filter { it.comesAfter(after) }
+        searchGate?.await()
         return Result.success(MovementPage(rest.take(limit), hasMore = rest.size > limit))
     }
 

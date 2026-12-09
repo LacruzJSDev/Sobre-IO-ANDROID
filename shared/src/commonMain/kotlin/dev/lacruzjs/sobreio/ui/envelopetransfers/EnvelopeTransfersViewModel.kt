@@ -12,6 +12,8 @@ import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.transfer_deleted
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
+import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoMessage
@@ -113,7 +115,10 @@ class EnvelopeTransfersViewModel(
     private var loadMoreJob: Job? = null
     private var hasLoaded = false
 
-    /** Moves already read (the hidden one included) and how many live ones the database has. */
+    /** Moves whose delete is not final: every list published goes through it (a late read, a page, a cache paint). */
+    private val deletions = PendingDeletions<String>()
+
+    /** Moves already read (the hidden ones included) and how many live ones the database has. */
     private var fetched = 0
     private var serverTotal = 0
 
@@ -154,6 +159,8 @@ class EnvelopeTransfersViewModel(
         loads.start {
             // A new first page replaces the pages after it
             loadMoreJob?.cancel()
+            // A delete made final a moment ago (Refresh, the screen shown again) is written before reading
+            PendingUndoCommits.await()
             revalidate(onRefreshing = { refreshing -> _state.update { it.copy(isRefreshing = refreshing) } }) {
                 val failure = loadAll()
                 if (failure != null) {
@@ -165,6 +172,7 @@ class EnvelopeTransfersViewModel(
     }
 
     private suspend fun loadAll(): AppError? = coroutineScope {
+        val readStartedAt = deletions.beginRead()
         val group = async { groups.getGroup(groupId) }
         val envelopeList = async { envelopes.getEnvelopes(groupId) }
         val page = async { transfers.getTransfers(groupId, envelopeId, 0, PAGE_SIZE) }
@@ -179,6 +187,7 @@ class EnvelopeTransfersViewModel(
         val items = pageResult.getOrThrow()
         fetched = items.items.size
         serverTotal = items.total
+        val visible = deletions.visible(items.items, readStartedAt) { t -> t.id }
         _state.update {
             it.copy(
                 isLoading = false,
@@ -189,8 +198,8 @@ class EnvelopeTransfersViewModel(
                 envelopeIsUnassigned = envelopeId?.let { id -> envelopeById[id]?.kind == EnvelopeKind.System } ?: false,
                 currencyCode = g.currencyCode,
                 canWrite = !g.isArchived && !g.isPendingDeletion,
-                rows = items.items.map { t -> t.toRow() },
-                total = items.total,
+                rows = visible.map { t -> t.toRow() },
+                total = (serverTotal - deletions.stillCountedBy(readStartedAt)).coerceAtLeast(0),
                 hasMore = fetched < serverTotal,
                 isLoadingMore = false,
                 loadMoreFailed = false,
@@ -212,14 +221,24 @@ class EnvelopeTransfersViewModel(
         if (current.isLoading || current.isLoadingMore || !current.hasMore) return
         _state.update { it.copy(isLoadingMore = true, loadMoreFailed = false) }
         loadMoreJob = viewModelScope.launch {
+            val readStartedAt = deletions.beginRead()
             transfers.getTransfers(groupId, envelopeId, fetched, PAGE_SIZE)
                 .onSuccess { page ->
                     fetched += page.items.size
                     serverTotal = page.total
+                    val fresh = deletions.visible(page.items, readStartedAt) { t -> t.id }
                     _state.update {
                         // An empty page ends the list even if the total said otherwise (rows voided meanwhile)
                         val more = page.items.isNotEmpty() && fetched < serverTotal
-                        it.copy(rows = it.rows + page.items.map { t -> t.toRow() }, hasMore = more, isLoadingMore = false)
+                        // Pages are cut by offset: a move added or voided between two of them shifts the rows, so a row
+                        // already on screen can come again, and a lazy list must not hold one key twice
+                        val known = it.rows.mapTo(HashSet()) { r -> r.transfer.id }
+                        it.copy(
+                            rows = it.rows + fresh.filter { t -> t.id !in known }.map { t -> t.toRow() },
+                            total = (serverTotal - deletions.stillCountedBy(readStartedAt)).coerceAtLeast(0),
+                            hasMore = more,
+                            isLoadingMore = false,
+                        )
                     }
                 }
                 .onFailure { _state.update { it.copy(isLoadingMore = false, loadMoreFailed = true) } }
@@ -234,28 +253,31 @@ class EnvelopeTransfersViewModel(
         undo.commit()
         _state.update { it.copy(rows = it.rows - row, total = (it.total - 1).coerceAtLeast(0), actionError = null) }
         undo.show(
-            UndoableAction(
-                message = Res.string.transfer_deleted,
-                argument = "",
-                amountCents = row.transfer.amountCents,
-                commit = {
-                    transfers.voidTransfer(transferId).onSuccess {
-                        // The database no longer has the row, so the next page starts one row earlier
-                        fetched = (fetched - 1).coerceAtLeast(0)
-                        serverTotal = (serverTotal - 1).coerceAtLeast(0)
-                    }
-                },
-                undo = { Result.success(Unit) },
-                restore = {
-                    _state.update {
-                        it.copy(
-                            rows = it.rows.plusOnce(row) { r -> r.transfer.id }.sortedWith(
-                                compareByDescending<GroupTransferRow> { r -> r.transfer.createdAt }.thenBy { r -> r.transfer.id },
-                            ),
-                            total = it.total + 1,
-                        )
-                    }
-                },
+            deletions.hiding(
+                transferId,
+                UndoableAction(
+                    message = Res.string.transfer_deleted,
+                    argument = "",
+                    amountCents = row.transfer.amountCents,
+                    commit = {
+                        transfers.voidTransfer(transferId).onSuccess {
+                            // The database no longer has the row, so the next page starts one row earlier. The total
+                            // on screen was already lowered when the row was hidden
+                            fetched = (fetched - 1).coerceAtLeast(0)
+                        }
+                    },
+                    undo = { Result.success(Unit) },
+                    restore = {
+                        _state.update {
+                            it.copy(
+                                rows = it.rows.plusOnce(row) { r -> r.transfer.id }.sortedWith(
+                                    compareByDescending<GroupTransferRow> { r -> r.transfer.createdAt }.thenBy { r -> r.transfer.id },
+                                ),
+                                total = it.total + 1,
+                            )
+                        }
+                    },
+                ),
             ),
         )
     }

@@ -10,7 +10,7 @@ Every move between envelopes of the group, or of one envelope.
   the group, newest first, 50 per page with load-more: destination envelope avatar, "From → To", origin label and day, `MoneyText`
   Transfer. Members of a live group swipe Edit (manual moves and monthly targets, also a tap) and Delete (manual, target and
   commitment reserve rows, `TransferOrigin.canEdit`/`canVoid`): hidden at once, Undo snackbar, `voided_at` written when it ends
-  without Undo; a voided target is not generated again in its period, D-53; covers and releases stay read only. The header "+"
+  without Undo; a voided target is not generated again in its period, D-53; covers and releases stay read only. The hidden move stays out of every list the screen publishes until the write is final (`PendingDeletions`), and its total subtracts it; `load` waits for deletes in flight (`PendingUndoCommits`). Pages are cut by offset (the table is read directly, no cursor RPC): a page that overlaps rows already shown adds only the new ones, so a lazy-list key is never repeated; voiding a move that is already voided (FZ005) counts as done (`voidOnce`). The header "+"
   opens the form for a new manual move. The same screen limited to one envelope is `EnvelopeTransfersOf(groupId, envelopeId)`
   (level 3, extra pane above the envelope detail; `EnvelopeTransfersViewModel(groupId, envelopeId)`,
   `EnvelopeTransferRepository.getTransfers(groupId, envelopeId, …)` filters from or to it; the subtitle names the envelope and
