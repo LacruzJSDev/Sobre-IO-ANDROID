@@ -19,6 +19,7 @@ import dev.lacruzjs.sobreio.generated.resources.occurrence_skipped
 import dev.lacruzjs.sobreio.ui.format.formatMoneyInput
 import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
 import dev.lacruzjs.sobreio.ui.undo.UndoController
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
 import dev.lacruzjs.sobreio.ui.loading.revalidate
@@ -224,8 +225,8 @@ class GroupReviewViewModel(
         val restore = {
             hiddenKeys -= key
             _state.update { s ->
-                if (wasPending) s.copy(pending = (s.pending + occurrence).sortedWith(BY_DATE))
-                else s.copy(upcoming = (s.upcoming + occurrence).sortedWith(BY_DATE))
+                if (wasPending) s.copy(pending = s.pending.plusOnce(occurrence) { o -> o.key }.sortedWith(BY_DATE))
+                else s.copy(upcoming = s.upcoming.plusOnce(occurrence) { o -> o.key }.sortedWith(BY_DATE))
             }
         }
         undo.show(

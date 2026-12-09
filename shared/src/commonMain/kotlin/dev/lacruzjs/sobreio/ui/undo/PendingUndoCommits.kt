@@ -6,10 +6,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 
 /**
- * The deletes that became final when their screen closed ([UndoController.commitDetached]) and are still being written.
- * Leaving a screen right after a swipe Delete commits it while the screen below reloads: without this, that reload can
- * read the data before the write and show figures from before the delete. Screens that reload money when shown call
- * [await] before reading.
+ * The deletes that became final ([UndoController.commit], [UndoController.commitDetached]) and are still being written.
+ * A reload that starts as a delete becomes final (a Refresh, a new filter, the screen below once this one closes) could
+ * otherwise read the data before the write: the row would come back and the figures would be from before the delete.
+ * Screens that read after a delete call [await] before reading.
  */
 object PendingUndoCommits {
     private val jobs = MutableStateFlow<Set<Job>>(emptySet())

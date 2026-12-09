@@ -16,6 +16,7 @@ import dev.lacruzjs.sobreio.generated.resources.tags_merged
 import dev.lacruzjs.sobreio.generated.resources.validation_tag_merge_target
 import dev.lacruzjs.sobreio.ui.theme.TagColor
 import dev.lacruzjs.sobreio.ui.undo.UndoController
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
 import dev.lacruzjs.sobreio.ui.validation.validateTagName
@@ -212,7 +213,7 @@ class TagsViewModel(
             )
         }
         val restore = {
-            _state.update { it.copy(tags = (it.tags + tag).sortedByName(), archivedTags = it.archivedTags - archived) }
+            _state.update { it.copy(tags = it.tags.plusOnce(tag) { t -> t.id }.sortedByName(), archivedTags = it.archivedTags - archived) }
             load()
         }
         viewModelScope.launch {

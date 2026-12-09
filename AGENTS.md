@@ -204,9 +204,11 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   delete) and an Undo snackbar follows. ViewModels use `UndoController` (`ui/undo`): `show(UndoableAction(commit, undo,
   restore))`; `commit` runs when the snackbar ends, another destructive action starts, the screen is shown again or the
   ViewModel is cleared; failures restore the row and show the error. The screen shows `UndoMessage` with `UndoSnackbarHost`.
-  A commit made as a screen closes (`commitDetached`) is registered in `PendingUndoCommits`, and the screens that reload
-  money when shown (Groups, Accounts, Envelopes, Group tab, account and envelope details, movements) call
-  `PendingUndoCommits.await()` before reading, so they never show figures from before the delete. Navigation 3 clears a
+  Every commit (`commit`, and `commitDetached` as a screen closes) is registered in `PendingUndoCommits`, and the screens
+  that reload money when shown or refreshed (Groups, Accounts, Envelopes, Group tab, account and envelope details, movements)
+  call `PendingUndoCommits.await()` before reading, so they never read the row back or show figures from before the delete.
+  A `restore` puts an item back once (`plusOnce`): a reload may already have brought it back, and two rows with the same
+  lazy-list key close the app. A void of a row already voided counts as done (`voidOnce`). Navigation 3 clears a
   popped entry's ViewModel only after its exit animation, so a level 2 screen with deletes commits on back itself: its
   `BackClicked` calls `commitDetached` and its Route adds `CommitUndoOnBack(pending = state.undoMessage != null)`, which
   sends system back and the gesture the same way while a delete waits (envelope moves, account detail, review).

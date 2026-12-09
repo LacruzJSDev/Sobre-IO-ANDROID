@@ -16,6 +16,7 @@ import dev.lacruzjs.sobreio.generated.resources.group_reopened
 import dev.lacruzjs.sobreio.generated.resources.group_left
 import dev.lacruzjs.sobreio.ui.validation.validateRequired
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.revalidate
@@ -179,7 +180,7 @@ class GroupsViewModel(
         val group = _state.value.groups.firstOrNull { it.id == groupId && it.isOwner } ?: return
         undo.commit()
         _state.update { it.copy(groups = it.groups - group, actionError = null) }
-        val restore = { _state.update { it.copy(groups = (it.groups + group).sortedByName()) } }
+        val restore = { _state.update { it.copy(groups = it.groups.plusOnce(group) { g -> g.id }.sortedByName()) } }
         viewModelScope.launch {
             groups.requestGroupDeletion(group.id)
                 .onSuccess {
@@ -214,7 +215,7 @@ class GroupsViewModel(
                 argument = group.name,
                 commit = { groups.leaveGroup(group.id).onSuccess { forgetAsLastGroup(group.id) } },
                 undo = { Result.success(Unit) },
-                restore = { _state.update { it.copy(groups = (it.groups + group).sortedByName()) } },
+                restore = { _state.update { it.copy(groups = it.groups.plusOnce(group) { g -> g.id }.sortedByName()) } },
             ),
         )
     }

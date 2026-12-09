@@ -255,6 +255,7 @@ class GroupSettingsViewModel(
         )
     }
 
+    /** Back at its place, once: a reload may already have brought it back, and a lazy list must not hold it twice. */
     private fun <T> List<T>.withInserted(index: Int, item: T): List<T> =
-        toMutableList().apply { add(index.coerceIn(0, size), item) }
+        if (item in this) this else toMutableList().apply { add(index.coerceIn(0, size), item) }
 }

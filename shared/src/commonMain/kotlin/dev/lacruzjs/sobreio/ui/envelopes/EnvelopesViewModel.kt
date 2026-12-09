@@ -20,6 +20,7 @@ import dev.lacruzjs.sobreio.generated.resources.envelope_reopened
 import dev.lacruzjs.sobreio.generated.resources.validation_source_invalid
 import dev.lacruzjs.sobreio.ui.format.parseMoneyInput
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
+import dev.lacruzjs.sobreio.ui.undo.plusOnce
 import dev.lacruzjs.sobreio.ui.undo.UndoController
 import dev.lacruzjs.sobreio.ui.undo.UndoableAction
 import dev.lacruzjs.sobreio.ui.loading.ScreenLoad
@@ -215,7 +216,7 @@ class EnvelopesViewModel(
         val restore = {
             _state.update {
                 it.copy(
-                    envelopes = (it.envelopes + envelope).sortedByName(),
+                    envelopes = it.envelopes.plusOnce(envelope) { e -> e.id }.sortedByName(),
                     archivedEnvelopes = it.archivedEnvelopes - archived,
                 )
             }

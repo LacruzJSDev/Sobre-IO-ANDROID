@@ -27,15 +27,15 @@ interface MovementRepository {
     ): Result<MovementPage>
 
     /**
-     * Voids the movement (`voided_at`) in the table it lives in. The ledger is never deleted. Fails with FZ005 when it
-     * is already voided and with FZ016 when row level security hides it.
+     * Voids the movement (`voided_at`) in the table it lives in. The ledger is never deleted. A row already voided
+     * (by this user a moment ago, or by another member) counts as done; fails with FZ016 when row level security hides it.
      */
     suspend fun voidMovement(movement: Movement): Result<Unit>
 
     /**
      * Voids the contribution between groups that [movement] (either leg) belongs to: `void_group_transfer` voids both
      * legs and the link at once. Fails with FZ016 when the caller cannot see the link (not a member of both groups) and
-     * with FZ005 when it is already voided.
+     * succeeds when it is already voided (the goal is met).
      */
     suspend fun voidGroupTransfer(movement: Movement): Result<Unit>
 
