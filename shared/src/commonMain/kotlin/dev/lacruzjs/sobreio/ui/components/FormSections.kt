@@ -75,15 +75,7 @@ fun FormSection(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(start = 4.dp, bottom = 2.dp),
-            )
-            action?.invoke()
-        }
+        SectionTitle(text = title, action = action)
         if (segmented) {
             CompositionLocalProvider(LocalTileShape provides InnerTileShape) {
                 Column(

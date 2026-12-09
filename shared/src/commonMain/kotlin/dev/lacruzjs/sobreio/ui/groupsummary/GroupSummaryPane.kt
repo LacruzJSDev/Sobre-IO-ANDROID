@@ -94,7 +94,6 @@ private fun SummaryContent(state: GroupSummaryUiState, outlook: GroupOutlook, on
             GroupHero(state, outlook, languageTag, onEvent)
             NextMovementsSection(state, languageTag, onEvent)
             if (state.warnings.isNotEmpty()) WarningsCard(state, languageTag, onEvent)
-            LookAheadSection(state, languageTag, onEvent)
         },
         right = {
             if (state.spending.isNotEmpty()) SpendingSection(state, onEvent)
@@ -108,7 +107,7 @@ private fun SummaryContent(state: GroupSummaryUiState, outlook: GroupOutlook, on
  * next pay day or a date past the end of the period. Every figure is the database's.
  */
 @Composable
-private fun LookAheadSection(state: GroupSummaryUiState, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
+internal fun LookAheadSection(state: GroupSummaryUiState, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
     FormSection(title = stringResource(Res.string.group_look_ahead_title)) {
         DateFormTile(
             label = stringResource(Res.string.outlook_until_label),

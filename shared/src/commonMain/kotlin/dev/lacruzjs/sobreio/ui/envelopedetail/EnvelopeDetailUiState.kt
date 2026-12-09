@@ -6,6 +6,7 @@ import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
 import dev.lacruzjs.sobreio.domain.model.EnvelopeOutlook
 import dev.lacruzjs.sobreio.domain.model.EnvelopePeriod
+import dev.lacruzjs.sobreio.domain.model.EnvelopeSummary
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
 import dev.lacruzjs.sobreio.domain.model.Movement
 import kotlinx.datetime.LocalDate
@@ -53,6 +54,8 @@ data class EnvelopeDetailUiState(
     val hasSeveralMembers: Boolean = false,
     /** The row of the current period in `envelope_periods`; null when none has been created yet. */
     val period: EnvelopePeriod? = null,
+    /** `envelopes_summary` (already cached by the Envelopes tab), read only for Unassigned: "Where it comes from". */
+    val summary: EnvelopeSummary? = null,
     /** The last periods, oldest first, for the chart. */
     val chartPeriods: List<EnvelopePeriod> = emptyList(),
     /** Null for the system envelope and archived ones, which the outlook skips. */

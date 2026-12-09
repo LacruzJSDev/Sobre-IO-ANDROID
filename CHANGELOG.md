@@ -17,6 +17,10 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+### Mejoras
+
+- Las tarjetas negras de Grupo, Cuentas, Sobres y Movimientos son más compactas y miden lo mismo: una cifra y una línea; tocarlas abre la gráfica o el informe. Los títulos de sección llevan un filete negro, Movimientos abre en «Este periodo» con su tarjeta «Neto del periodo» y el desglose de «Por repartir» está en su detalle.
+
 ## [1.4.1] · 2026-12-09
 
 ### Arreglos

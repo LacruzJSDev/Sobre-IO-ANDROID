@@ -704,7 +704,6 @@
     <string name="warning_account_shortfall">%1$s bajará a %2$s el %3$s</string>
     <string name="warning_commitments_shortfall">Faltan %1$s para los compromisos de este periodo</string>
     <string name="tab_group_badge">%1$d por revisar</string>
-    <string name="group_hero_projected_on">Previsto el %1$s</string>
     <string name="group_hero_note_commitments">Para compromisos</string>
     <string name="group_hero_note_contributions">En aportaciones</string>
     <string name="group_hero_note_income">Ingresos previstos</string>
@@ -792,12 +791,6 @@
     <string name="envelopes_hero_covered">+%1$s de ingresos previstos lo cubren el %2$s</string>
     <string name="envelopes_hero_uncovered">Ningún ingreso previsto lo cubre</string>
     <string name="chart_hero_range">%1$s – %2$s</string>
-    <string name="accounts_hero_shared">Se reparte en sobres</string>
-    <string name="accounts_hero_outside">Fuera de los sobres</string>
-    <plurals name="accounts_hero_count">
-        <item quantity="one">%1$d cuenta</item>
-        <item quantity="other">%1$d cuentas</item>
-    </plurals>
     <string name="profile_delete_account">Eliminar cuenta</string>
     <string name="profile_app_version">Versión %1$s</string>
     <string name="delete_account_title">Eliminar cuenta</string>
@@ -985,9 +978,9 @@
     <string name="envelopes_payments_empty">Ningún sobre tiene más pagos este periodo</string>
     <string name="envelopes_latest_moves_title">Últimos movimientos entre sobres</string>
     <string name="action_what_is_this">¿Qué es «%1$s»?</string>
-    <string name="info_free_today_1">Lo que podrías gastar hoy sin quitárselo a ningún sobre: el dinero de «Sin asignar» menos lo que los sobres han quedado por debajo de cero.</string>
-    <string name="info_free_today_2">La línea muestra cómo cambia día a día hasta fin de periodo, según se pagan los vencimientos y entran los ingresos previstos; la parte discontinua es el futuro.</string>
-    <string name="info_free_today_3">«Previsto» es cómo acabará. La cifra de al lado explica la diferencia: compromisos que los sobres no cubren, aportaciones a otros grupos o ingresos previstos.</string>
+    <string name="info_free_today_1">Lo que quedará libre a fin de periodo: el dinero de «Sin asignar» menos lo que los sobres han quedado por debajo de cero, una vez pagados los vencimientos y recibidos los ingresos previstos.</string>
+    <string name="info_free_today_2">Toca la tarjeta para ver cómo cambia día a día (la parte discontinua es el futuro) y para mirar hacia delante hasta otro día.</string>
+    <string name="info_free_today_3">La línea bajo la cifra son los ingresos previstos, que explican la diferencia con lo que está libre hoy.</string>
     <string name="info_free_to_distribute_1">El dinero de tus cuentas que aún no está en ningún sobre («Sin asignar»). Dale un destino asignándolo a los sobres.</string>
     <string name="info_free_to_distribute_2">Las filas muestran de dónde sale: lo que hay en tus cuentas, menos los pagos de este periodo, lo reservado para más adelante y el resto de los sobres.</string>
     <string name="info_free_to_distribute_3">Por debajo de cero significa que los sobres tienen más de lo que hay en tus cuentas: saca dinero de algún sobre o espera el ingreso que lo cubra.</string>
@@ -999,14 +992,7 @@
     <string name="info_envelope_period_2">Lo que queda pasa al siguiente periodo. En los sobres mensuales y de recibos, además, rebaja lo que el siguiente periodo toma de Sin asignar.</string>
     <string name="info_envelope_free_1">El saldo del sobre menos lo que los compromisos pendientes aún le quitarán hasta fin de periodo (o hasta el día que elijas).</string>
     <string name="info_envelope_free_2">Cuando los compromisos necesitan más de lo que tiene el sobre, la diferencia tendrá que salir de otro sitio.</string>
-    <plurals name="movements_totals_title">
-        <item quantity="one">%1$d movimiento</item>
-        <item quantity="other">%1$d movimientos</item>
-    </plurals>
-    <string name="movements_totals_in">Entradas</string>
-    <string name="movements_totals_out">Salidas</string>
     <string name="movements_totals_net">Neto</string>
-    <string name="movements_totals_hint">Elige un filtro (una cuenta, un sobre, unas fechas, una etiqueta…) para ver cuánto entró y cuánto salió.</string>
     <string name="movements_report_open">Ver informe</string>
     <string name="movements_report_title">Informe</string>
     <string name="movements_report_loading">Leyendo el informe…</string>
@@ -1042,4 +1028,12 @@
     <string name="install_not_now">Ahora no</string>
     <string name="install_ios_body">En Safari, toca el botón Compartir y después «Añadir a la pantalla de inicio» para abrir Sobre-IO como cualquier otra app.</string>
     <string name="install_ios_got_it">Entendido</string>
+    <string name="group_hero_free_end">Libre a fin de periodo</string>
+    <string name="group_hero_income_until">+%1$s de ingresos previstos hasta el %2$s</string>
+    <string name="group_hero_open">Abrir la proyección</string>
+    <string name="accounts_hero_footer">En sobres %1$s · Fuera %2$s</string>
+    <string name="envelope_detail_where_from">De dónde sale</string>
+    <string name="movements_totals_net_period">Neto del periodo</string>
+    <string name="movements_totals_footer">Entradas %1$s · Salidas %2$s</string>
+    <string name="movements_totals_all_dates">Todas las fechas</string>
 </resources>

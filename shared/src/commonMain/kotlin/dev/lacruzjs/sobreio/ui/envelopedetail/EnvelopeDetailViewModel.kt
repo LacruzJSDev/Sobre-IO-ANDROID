@@ -149,6 +149,7 @@ class EnvelopeDetailViewModel(
             val memberList = async { members.getMembers(groupId) }
             val envelopeNames = async { envelopes.getEnvelopes(groupId) }
             val accountList = async { accounts.getAccounts(groupId) }
+            val summaryRead = async { if (isUnassigned) envelopes.getSummary(groupId) else null }
 
             val periodsResult = periods.await()
             val outlookResult = outlook.await()
@@ -196,6 +197,7 @@ class EnvelopeDetailViewModel(
                     envelope = envelope,
                     holderName = people.firstOrNull { m -> m.userId == envelope.ownerUserId }?.displayName,
                     hasSeveralMembers = people.hasSeveralMembers(),
+                    summary = summaryRead.await()?.getOrNull(),
                     period = periodRows.firstOrNull { p -> p.contains(today) } ?: periodRows.lastOrNull(),
                     chartPeriods = periodRows,
                     outlook = outlookResult.getOrThrow(),

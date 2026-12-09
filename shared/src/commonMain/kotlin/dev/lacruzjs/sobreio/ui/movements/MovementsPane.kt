@@ -82,7 +82,7 @@ fun MovementsPane(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     FilterChipsFlow(state, onEvent)
-                    if (state.showsTotals) TotalsCard(state, onEvent) else TotalsHint()
+                    if (state.showsTotals) TotalsCard(state, onEvent)
                 }
             },
             right = { MovementRows(state, onEvent, withTotals = false, contentPadding = RightColumnPadding) },

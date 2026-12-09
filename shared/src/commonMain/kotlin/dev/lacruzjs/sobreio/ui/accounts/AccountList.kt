@@ -59,12 +59,11 @@ import dev.lacruzjs.sobreio.generated.resources.row_subtitle
 import dev.lacruzjs.sobreio.generated.resources.accounts_in_envelopes_title
 import dev.lacruzjs.sobreio.generated.resources.accounts_outside_envelopes_title
 import dev.lacruzjs.sobreio.generated.resources.accounts_hero_chart_description
-import dev.lacruzjs.sobreio.generated.resources.accounts_hero_count
+import dev.lacruzjs.sobreio.generated.resources.accounts_hero_footer
 import dev.lacruzjs.sobreio.generated.resources.chart_hero_range
 import dev.lacruzjs.sobreio.ui.components.charts.ChartRangeChips
 import androidx.compose.ui.draw.alpha
-import dev.lacruzjs.sobreio.generated.resources.accounts_hero_outside
-import dev.lacruzjs.sobreio.generated.resources.accounts_hero_shared
+import androidx.compose.ui.draw.clip
 import dev.lacruzjs.sobreio.generated.resources.accounts_total
 import dev.lacruzjs.sobreio.generated.resources.groups_archived_title
 import dev.lacruzjs.sobreio.generated.resources.holder_joint
@@ -73,7 +72,6 @@ import dev.lacruzjs.sobreio.ui.components.HeroCard
 import dev.lacruzjs.sobreio.ui.components.HeroFigure
 import dev.lacruzjs.sobreio.ui.components.HeroLabel
 import dev.lacruzjs.sobreio.ui.components.MoneyText
-import dev.lacruzjs.sobreio.ui.components.charts.FreeProjectionChart
 import dev.lacruzjs.sobreio.ui.components.charts.LineChartPoint
 import dev.lacruzjs.sobreio.ui.format.formatDayMonth
 import dev.lacruzjs.sobreio.ui.theme.LocalHeroColors
@@ -202,15 +200,12 @@ private fun AccountRows(
 
 
 /**
- * The hero card of the tab: the total in accounts with, when the chart is shown, the days it spans on the right; the chart
- * of the total from the first movement (at most the chosen months back) and where it is heading over the next periods
- * (D-59); and, when some accounts are outside the envelopes, a footer with the two database figures and the accounts
- * behind each.
+ * The hero card of the tab: the total in accounts, the days the chart spans on the right and one footer line with the
+ * two database figures (in envelopes, outside them). No chart inside: a tap opens the page with the chart of the total
+ * from the first movement (at most the chosen months back) and where it is heading over the next periods (D-59).
  */
 @Composable
 private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Unit) {
-    val hero = LocalHeroColors.current
-    val ink = hero.onContainer
     val languageTag = Locale.current.toLanguageTag()
     val today = state.today
     // The past ends today and the projection starts today: today's point is drawn once
@@ -219,8 +214,56 @@ private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Uni
             .sortedBy { it.day }
     }
     val showChart = today != null && chartPoints.size > 1
-    HeroCard(modifier = Modifier.padding(bottom = 8.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val zoom = rememberChartZoom(ZOOM_ACCOUNTS_TOTAL, stringResource(Res.string.accounts_total)) {
+        if (today != null && chartPoints.size > 1) {
+            val points = chartPoints.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) }
+            val starts = state.periodStarts.map { it.toEpochDays() }
+            val todayCents = chartPoints.lastOrNull { it.day <= today }?.balanceCents ?: state.totalCents
+            val description = stringResource(
+                Res.string.accounts_hero_chart_description,
+                formatDayMonth(chartPoints.first().day, languageTag),
+                formatDayMonth(chartPoints.last().day, languageTag),
+                formatMoney(chartPoints.first().balanceCents, state.currencyCode, languageTag),
+                formatMoney(todayCents, state.currencyCode, languageTag),
+                formatMoney(chartPoints.last().balanceCents, state.currencyCode, languageTag),
+            )
+            ChartRangeChips(
+                past = state.pastRange,
+                onPastSelected = { onEvent(AccountsEvent.PastRangeSelected(it)) },
+                ahead = state.aheadRange,
+                onAheadSelected = { onEvent(AccountsEvent.AheadRangeSelected(it)) },
+            )
+            SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
+                DayLineChart(
+                    points = points,
+                    todayX = today.toEpochDays(),
+                    seriesLabel = stringResource(Res.string.chart_table_balance),
+                    currencyCode = state.currencyCode,
+                    languageTag = languageTag,
+                    contentDescription = description,
+                    periodStarts = starts,
+                )
+            }
+            ChartTable(
+                columns = listOf(stringResource(Res.string.chart_table_balance)),
+                rows = chartPoints.asReversed().map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.balanceCents)) },
+                currencyCode = state.currencyCode,
+                role = MoneyRole.Balance,
+            )
+        }
+    }
+    ZoomableChart(ZOOM_ACCOUNTS_TOTAL, Modifier.padding(bottom = 8.dp)) {
+        HeroCard(
+            modifier = Modifier
+                .clip(MaterialTheme.shapes.large)
+                .then(
+                    if (showChart) {
+                        Modifier.clickable(onClickLabel = stringResource(Res.string.chart_enlarge), role = Role.Button, onClick = zoom)
+                    } else {
+                        Modifier
+                    },
+                ),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 HeroLabelWithInfo(
                     text = stringResource(Res.string.accounts_total),
@@ -240,113 +283,15 @@ private fun AccountsHero(state: AccountsUiState, onEvent: (AccountsEvent) -> Uni
                 }
             }
             HeroFigure(amountCents = state.totalCents, currencyCode = state.currencyCode)
-        }
-        if (showChart) {
-            val points = remember(chartPoints) { chartPoints.map { LineChartPoint(it.day.toEpochDays(), it.balanceCents) } }
-            val starts = remember(state.periodStarts) { state.periodStarts.map { it.toEpochDays() } }
-            val todayCents = chartPoints.lastOrNull { it.day <= today }?.balanceCents ?: state.totalCents
-            val description = stringResource(
-                Res.string.accounts_hero_chart_description,
-                formatDayMonth(chartPoints.first().day, languageTag),
-                formatDayMonth(chartPoints.last().day, languageTag),
-                formatMoney(chartPoints.first().balanceCents, state.currencyCode, languageTag),
-                formatMoney(todayCents, state.currencyCode, languageTag),
-                formatMoney(chartPoints.last().balanceCents, state.currencyCode, languageTag),
-            )
-            // A tap opens the chart full screen: the range chips, axes, crosshair and every point's figure
-            val zoom = rememberChartZoom(ZOOM_ACCOUNTS_TOTAL, stringResource(Res.string.accounts_total)) {
-                ChartRangeChips(
-                    past = state.pastRange,
-                    onPastSelected = { onEvent(AccountsEvent.PastRangeSelected(it)) },
-                    ahead = state.aheadRange,
-                    onAheadSelected = { onEvent(AccountsEvent.AheadRangeSelected(it)) },
-                )
-                SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
-                    DayLineChart(
-                        points = points,
-                        todayX = today.toEpochDays(),
-                        seriesLabel = stringResource(Res.string.chart_table_balance),
-                        currencyCode = state.currencyCode,
-                        languageTag = languageTag,
-                        contentDescription = description,
-                        periodStarts = starts,
-                    )
-                }
-                ChartTable(
-                    columns = listOf(stringResource(Res.string.chart_table_balance)),
-                    rows = chartPoints.asReversed().map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.balanceCents)) },
-                    currencyCode = state.currencyCode,
-                    role = MoneyRole.Balance,
-                )
-            }
-            ZoomableChart(
-                ZOOM_ACCOUNTS_TOTAL,
-                Modifier.clickable(onClickLabel = stringResource(Res.string.chart_enlarge), role = Role.Button, onClick = zoom),
-            ) {
-                // Solid up to today, dashed after it
-                FreeProjectionChart(
-                    points = points,
-                    todayX = today.toEpochDays(),
-                    lineColor = ink,
-                    negativeColor = hero.negativeOnContainer,
-                    ringColor = hero.container,
-                    height = 56.dp,
-                    contentDescription = description,
-                    periodStarts = starts,
-                )
-            }
-        }
-        if (state.outsideEnvelopes.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                HeroFooterColumn(
-                    label = stringResource(Res.string.accounts_hero_shared),
-                    amountCents = state.inEnvelopesCents,
-                    currencyCode = state.currencyCode,
-                    ink = ink,
-                    accounts = state.inEnvelopes,
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier.weight(1f),
-                )
-                HeroFooterColumn(
-                    label = stringResource(Res.string.accounts_hero_outside),
-                    amountCents = state.outsideCents,
-                    currencyCode = state.currencyCode,
-                    ink = ink,
-                    accounts = state.outsideEnvelopes,
-                    horizontalAlignment = Alignment.End,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
-}
-
-/** A label, its database figure and a muted line naming the accounts: the name when it is one, otherwise their count. */
-@Composable
-private fun HeroFooterColumn(
-    label: String,
-    amountCents: Long,
-    currencyCode: String,
-    ink: Color,
-    accounts: List<Account>,
-    horizontalAlignment: Alignment.Horizontal,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
-        HeroLabel(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        MoneyText(amountCents, currencyCode, MoneyRole.Plain, style = MaterialTheme.typography.titleMedium, maxLines = 1, ink = ink)
-        val naming = when (accounts.size) {
-            0 -> null
-            1 -> accounts.first().name
-            else -> pluralStringResource(Res.plurals.accounts_hero_count, accounts.size, accounts.size)
-        }
-        if (naming != null) {
             HeroLabel(
-                text = naming,
-                style = MaterialTheme.typography.labelSmall,
+                text = stringResource(
+                    Res.string.accounts_hero_footer,
+                    formatMoney(state.inEnvelopesCents, state.currencyCode, languageTag),
+                    formatMoney(state.outsideCents, state.currencyCode, languageTag),
+                ),
+                style = MaterialTheme.typography.bodySmall,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                alpha = 0.6f,
             )
         }
     }

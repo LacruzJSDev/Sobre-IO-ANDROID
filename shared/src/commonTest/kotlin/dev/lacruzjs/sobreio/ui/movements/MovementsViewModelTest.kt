@@ -535,11 +535,30 @@ class MovementsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun theTabOpensOnThisPeriodWithItsNetCard() {
+        ledger.totals = MovementTotals(inflowCents = 1_000, outflowCents = 4_500, netCents = -3_500, count = 3)
+        val viewModel = loaded()
+
+        val state = viewModel.state.value
+        assertEquals(DatePreset.ThisPeriod, state.datePreset)
+        assertEquals(LocalDate(2026, 11, 1), ledger.searches.first().filter.from)
+        assertEquals(LocalDate(2026, 11, 30), ledger.totalsFilters.first().to)
+        assertTrue(state.showsTotals)
+    }
+
+    @Test
+    fun theListOfAnAccountOpensWithoutDates() {
+        val viewModel = loaded(fixedAccountId = "a1")
+
+        assertNull(viewModel.state.value.datePreset)
+        assertNull(ledger.searches.first().filter.from)
+    }
+
+    @Test
     fun aFilterShowsTheDatabaseTotalsOfWhatItPicks() {
         ledger.totals = MovementTotals(inflowCents = 1_000, outflowCents = 4_500, netCents = -3_500, count = 3)
         val viewModel = loaded()
-        // The plain group ledger shows no totals
-        assertFalse(viewModel.state.value.showsTotals)
+        assertTrue(viewModel.state.value.showsTotals)
 
         viewModel.onEvent(MovementsEvent.TagsApplied(setOf("t1")))
 

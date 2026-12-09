@@ -10,6 +10,7 @@ import dev.lacruzjs.sobreio.data.repository.MemberRepository
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.TagRepository
 import dev.lacruzjs.sobreio.domain.error.asAppError
+import dev.lacruzjs.sobreio.domain.model.DateContext
 import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
@@ -81,6 +82,12 @@ class MovementsViewModel(
     private val deletions = PendingDeletions<String>()
 
     private var searchJob: Job? = null
+
+    /**
+     * The Movements tab opens on "This period" (D2). Its dates need the group's calendar, so the first read applies them
+     * before asking for the first page; a list of one account, envelope or tag opens unfiltered by date.
+     */
+    private var defaultDatesPending = fixedAccountId == null && fixedEnvelopeId == null && initialTagIds.isEmpty()
 
     /** Bumped by every reload, so a slow answer to an old filter is dropped. */
     private var generation = 0
@@ -170,8 +177,16 @@ class MovementsViewModel(
             launch { envelopes.getEnvelopes(groupId).onSuccess { list -> _state.update { it.copy(envelopes = list) } } }
             launch { members.getMembers(groupId).onSuccess { list -> _state.update { it.copy(members = list) } } }
             launch { tags.getTags(groupId).onSuccess { list -> _state.update { it.copy(tags = list) } } }
-            launch { calendar.getDateContext(groupId).onSuccess { context -> _state.update { it.copy(dateContext = context) } } }
-            launch { readFirstPage(request) }
+            val contextD = async { calendar.getDateContext(groupId) }
+            launch {
+                val context = contextD.await()
+                context.onSuccess { value -> _state.update { it.copy(dateContext = value) } }
+                if (defaultDatesPending) {
+                    defaultDatesPending = false
+                    context.getOrNull()?.let { value -> applyDefaultDates(value) }
+                }
+                readFirstPage(request)
+            }
             groupD.await()
                 .onSuccess { group ->
                     _state.update {
@@ -185,6 +200,15 @@ class MovementsViewModel(
                         if (it.isLoading) it.copy(isLoading = false, error = e.asAppError()) else it.copy(actionError = e.asAppError())
                     }
                 }
+        }
+    }
+
+    /** Puts the "This period" dates on the filter the first page is about to be read with (nothing is read here). */
+    private fun applyDefaultDates(context: DateContext) {
+        val range = datePresetRange(DatePreset.ThisPeriod, context) ?: return
+        _state.update {
+            if (it.filter.from != null || it.filter.to != null) it
+            else it.copy(filter = it.filter.copy(from = range.first, to = range.second), datePreset = DatePreset.ThisPeriod)
         }
     }
 

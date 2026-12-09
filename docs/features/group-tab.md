@@ -6,20 +6,17 @@ The group's summary: really free money, the next movements with what to review, 
 
 - Group tab (`ui/groupsummary`, `GroupSummaryViewModel(groupId)` with `GroupSummaryRepository`, `AccountDetailRepository`,
   `AccountRepository`, `EnvelopeRepository`; `GroupSummaryPane`): read only, it lists the next due dates, counts the ones to review and opens the review
-  screen. Top to bottom: (1) the `HeroCard` (see "Look and feel" in [architecture](../architecture.md)): a row "Really
-  free today" and "N days left" / "Last day of the period" (`GroupSummaryUiState.daysLeft`, a display count, plural `group_hero_days_left`), the big `free_today` figure (`HeroFigure`: always white, a
-  "Below zero" chip when negative), a compact 56 dp `FreeProjectionChart` (`ui/components/charts`, paper line, step-after,
-  solid up to today and dashed after, the part below zero in `LocalMoneyColors.negative`, end dot) of `group_free_projection` up to the end of the last of 3 periods (D-59: the current one and two
-  more from `period_calendar`, so on the last day of the period the chart is not a single dot; a faint dotted line at each
-  later period start; without the calendar it stops at the end of the period). A tap opens the zoomed page: the Ahead chips
-  (3M/6M/1Y = 3, 6 or 12 periods, `AheadRangeSelected`; a range that cannot be read goes back to the previous one, chips and
-  chart, with no error over the tab), the `DayLineChart` and a `ChartTable` with the first day and each
-  day the figure changes. Then a row
-  "Projected on <period end>" with `free_projected` (`titleLarge`) and, right-aligned, a label and figure (`MoneyText` Plain, `titleMedium`) with the database figure that
-  explains the difference (`GroupSummaryUiState.projectionNote`, nothing is subtracted in the app): `committed_shortfall` ("For
-  commitments"), else `pending_out` ("In contributions"), else `pending_income` ("Expected income"), none when all are 0;
-  when the projection goes below zero after today, a line "Will drop to X on <day>" in the negative colour (`lowestPoint`: the
-  smallest row of the database within the current period, a selection, in `HeroColors.negativeOnContainer`). No bars.
+  screen. Top to bottom: (1) the `HeroCard` (see "Look and feel" in [architecture](../architecture.md); three lines, no chart inside): a row "Free at end of
+  period" (D1) and "N days left" / "Last day of the period" (`GroupSummaryUiState.daysLeft`, a display count, plural `group_hero_days_left`), the big
+  `free_projected` figure (`HeroFigure`: always white, a "Below zero" chip when negative) and ONE footer line: "+X of expected
+  income until <period end>" (`pending_income`, `group_hero_income_until`) or, when there is none, "Will drop to X on <day>" in the
+  negative colour (`lowestPoint`: the smallest row of the database within the current period, a selection, in
+  `HeroColors.negativeOnContainer`). The whole card is a `ZoomableChart` that opens the zoomed page: the Ahead chips (3M/6M/1Y = 3, 6
+  or 12 periods, `AheadRangeSelected`; a range that cannot be read goes back to the previous one, chips and chart, with no error
+  over the tab), the `DayLineChart` of `group_free_projection` up to the end of the last of 3 periods (D-59: the current one and two
+  more from `period_calendar`, so on the last day of the period the chart is not a single dot; a faint dotted line at each later period
+  start; without the calendar it stops at the end of the period, solid up to today and dashed after), a `ChartTable` with the first day and each day the figure
+  changes, and "Look ahead" (`LookAheadSection`, moved there from the tab's column). `projectionNote` is gone.
   (2) "Next movements" (`NextMovementsSection`, a `FormSection` with one `SoftTile`): the first 4 (`MAX_NEXT_MOVEMENTS`) rows of
   `upcoming_occurrences` from tomorrow to today + 30 days (`NEXT_DUE_WINDOW_DAYS`, past the period end on purpose, so the list is
   never empty only because the period ends), soonest first, without the receiving half of a contribution; each row a kind-icon avatar

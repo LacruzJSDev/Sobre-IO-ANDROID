@@ -180,29 +180,6 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun theNoteIsTheCommitmentsShortfallFirst() {
-        summary.outlook = summary.outlook.copy(committedShortfallCents = 7_000, pendingOutCents = 3_000, pendingIncomeCents = 9_000)
-        loaded()
-
-        assertEquals(ProjectionNote(ProjectionNoteKind.Commitments, 7_000), viewModel.state.value.projectionNote)
-    }
-
-    @Test
-    fun theNoteFallsBackToContributionsThenIncomeThenNothing() {
-        summary.outlook = summary.outlook.copy(pendingOutCents = 3_000, pendingIncomeCents = 9_000)
-        loaded()
-        assertEquals(ProjectionNote(ProjectionNoteKind.Contributions, 3_000), viewModel.state.value.projectionNote)
-
-        summary.outlook = summary.outlook.copy(pendingOutCents = 0)
-        viewModel.onEvent(GroupSummaryEvent.Refresh)
-        assertEquals(ProjectionNote(ProjectionNoteKind.Income, 9_000), viewModel.state.value.projectionNote)
-
-        summary.outlook = summary.outlook.copy(pendingIncomeCents = 0)
-        viewModel.onEvent(GroupSummaryEvent.Refresh)
-        assertNull(viewModel.state.value.projectionNote)
-    }
-
-    @Test
     fun refreshingThePendingReadsOnlyTheBadgesDueDates() {
         val viewModel = loaded()
         summary.calls.clear()

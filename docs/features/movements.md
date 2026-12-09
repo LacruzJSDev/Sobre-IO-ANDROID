@@ -43,11 +43,13 @@ The ledger with filters, search, totals, reports and export.
 - Movement reports (plan phase 5.3, D-54 in the DB repo): `MovementRepository.getTotals` (`search_movements_summary`) and
   `getReport` (`search_movements_by_period` + `search_movements_by_envelope`) take the screen's `MovementFilter`
   (`domain/model/MovementReport.kt`). `MovementsViewModel` reads the totals after each first page (secondary: a failure hides
-  the card) and the report on `ReportOpened`. `MovementsUiState.showsTotals`: a filter is on, or the list is an account's,
-  envelope's or tag's (the plain ledger shows none). `ui/movements/MovementsTotals.kt`: `TotalsCard` (a `StatCard` "N movements"
-  with in, out and net emphasised, and "See report") is a `ZoomableChart` that grows into the report page (by period: in/out
+  the card) and the report on `ReportOpened`. `MovementsUiState.showsTotals`: the totals of the current filter are here and the rows match it (always, then). The tab opens
+  on "This period" (D2: `MovementsViewModel` reads the group's calendar before the first page and puts `DatePreset.ThisPeriod` on the filter; the list of an
+  account, envelope or tag opens without dates). `ui/movements/MovementsTotals.kt`: `TotalsCard` is a `HeroCard` "Net of the period"
+  (`movements_totals_net_period`, plain "Net" when the dates are not a period) with the date filter in force at the right (preset name, the range, or "All dates"), the
+  net figure and one line "In X · Out Y" (`MovementTotals`); it is a `ZoomableChart` that grows into the report page (by period: in/out
   columns and a `ChartTable`; by envelope: name, amount and a bar). Wide pane: `MovementsPane` is a `TwoColumnSplit` (left:
-  `FilterChipsFlow` and the totals card, or a hint without a filter; right: the rows); narrow: the chips row and the card as the
+  `FilterChipsFlow` and the totals card; right: the rows); narrow: the chips row and the card as the
   list's first item. The group shell and `FixedFilterMovementsScreen` are `ContentWidth.TwoColumns` wide. Tapping a tag in Tags
   (any member; editing stays a swipe) opens `TagMovements(groupId, tagId)` (level 4, extra pane): the same pane through
   `TagMovementsRoute`, starting filtered by the tag, so its totals and report are the tag's.
