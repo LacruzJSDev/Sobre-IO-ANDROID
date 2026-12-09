@@ -311,3 +311,10 @@ terminar la fase 0.
   caché caliente ninguna pantalla pide nada; un gasto nuevo no vuelve a leer el catálogo y un cambio del catálogo solo
   lee el catálogo. Las reglas (ámbito de cada lectura nueva, catálogo desde la caché, nada de `OFFSET` en listas nuevas,
   presupuesto en el mismo cambio) están en `AGENTS.md`.
+- Fase 2.1 hecha (2026-12-09), paginación por cursor: `search_movements` recibe la última fila leída (`p_after_date`,
+  `p_after_created_at`, `p_after_id`; `Sobre-IO-DB` #32, que conserva `p_offset` para las versiones publicadas) y
+  Movimientos pide cada página a partir de ella. Medido en «Casa grande» (15.128 movimientos): una página de 51 cuesta
+  16–20 ms con offset 0, offset 10.000 o cursor, porque lo caro es filtrar la vista, no saltar filas. La ganancia es que
+  un movimiento apuntado o borrado mientras se baja por la lista ya no repite ni salta filas. Las transferencias entre
+  sobres y los vencimientos de un compromiso siguen por offset: listas cortas, sin prisa. `search_movements_count` y
+  `p_offset` se pueden quitar de la base cuando ninguna versión publicada los use.

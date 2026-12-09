@@ -69,6 +69,15 @@ data class MovementFilter(
 /** One page of the list, and whether the filter matches more rows after it. */
 data class MovementPage(val items: List<Movement>, val hasMore: Boolean)
 
+/**
+ * Where the next page of `search_movements` starts: right after this row in the list's order (date, then creation, then
+ * id). [createdAt] is the database's own text, so the comparison keeps its microseconds.
+ */
+data class MovementCursor(val date: LocalDate, val createdAt: String, val id: String)
+
+/** The cursor that asks for the rows after this one. */
+val Movement.cursor: MovementCursor get() = MovementCursor(date, createdAt, id)
+
 /** A free label of the group that movements can carry. */
 data class Tag(val id: String, val groupId: String, val name: String, val color: String? = null)
 

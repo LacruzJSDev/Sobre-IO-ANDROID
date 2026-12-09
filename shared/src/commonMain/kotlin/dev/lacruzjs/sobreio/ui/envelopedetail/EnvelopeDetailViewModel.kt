@@ -141,7 +141,7 @@ class EnvelopeDetailViewModel(
             val periods = async { detail.getPeriods(envelopeId, CHART_PERIODS) }
             val outlook = async { if (hasOutlook) detail.getOutlook(groupId, envelopeId) else Result.success<EnvelopeOutlook?>(null) }
             val transfers = async { detail.getTransfers(envelopeId, 0, LATEST_TRANSFERS) }
-            val latest = async { movements.search(groupId, MovementFilter(envelopeId = envelopeId), LATEST_MOVEMENTS, 0) }
+            val latest = async { movements.search(groupId, MovementFilter(envelopeId = envelopeId), LATEST_MOVEMENTS, after = null) }
             val context = async { calendar.getDateContext(groupId) }
             val fundingCandidates = async {
                 if (isUnassigned) Result.success(emptyList<FundingCommitment>()) else detail.getFundingCommitments(envelopeId)

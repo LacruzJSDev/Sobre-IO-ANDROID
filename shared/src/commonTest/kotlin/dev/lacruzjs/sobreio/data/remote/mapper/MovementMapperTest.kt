@@ -1,6 +1,7 @@
 package dev.lacruzjs.sobreio.data.remote.mapper
 
 import dev.lacruzjs.sobreio.data.remote.dto.MovementSearchDto
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementKind
 import dev.lacruzjs.sobreio.domain.model.MovementSource
@@ -77,7 +78,8 @@ class MovementMapperTest {
             query = " 42,30 ",
         )
 
-        val params = searchParams("g1", filter, limit = 50, offset = 100)
+        val after = MovementCursor(LocalDate(2026, 11, 14), "2026-11-14T10:00:00.123456+00:00", "m9")
+        val params = searchParams("g1", filter, limit = 50, after = after)
 
         assertEquals("a1", params.getValue("p_account_id").jsonPrimitive.content)
         assertEquals("e1", params.getValue("p_envelope_id").jsonPrimitive.content)
@@ -88,7 +90,10 @@ class MovementMapperTest {
         assertEquals("u1", params.getValue("p_created_by").jsonPrimitive.content)
         assertEquals("42,30", params.getValue("p_query").jsonPrimitive.content)
         assertEquals("50", params.getValue("p_limit").jsonPrimitive.content)
-        assertEquals("100", params.getValue("p_offset").jsonPrimitive.content)
+        assertEquals("2026-11-14", params.getValue("p_after_date").jsonPrimitive.content)
+        assertEquals("2026-11-14T10:00:00.123456+00:00", params.getValue("p_after_created_at").jsonPrimitive.content)
+        assertEquals("m9", params.getValue("p_after_id").jsonPrimitive.content)
+        assertFalse("p_offset" in params)
     }
 
     @Test
@@ -96,7 +101,7 @@ class MovementMapperTest {
         val params = searchParams("g1", MovementFilter(query = "rent"))
 
         assertFalse("p_limit" in params)
-        assertFalse("p_offset" in params)
+        assertFalse("p_after_date" in params)
     }
 
     @Test

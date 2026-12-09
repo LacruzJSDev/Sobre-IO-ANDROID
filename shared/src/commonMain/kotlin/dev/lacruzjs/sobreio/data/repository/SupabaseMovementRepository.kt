@@ -11,6 +11,7 @@ import dev.lacruzjs.sobreio.data.remote.mapper.toDomain
 import dev.lacruzjs.sobreio.data.remote.safeCall
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementPage
 import dev.lacruzjs.sobreio.domain.model.MovementSource
@@ -36,10 +37,10 @@ class SupabaseMovementRepository(client: SupabaseClient) : MovementRepository {
         groupId: String,
         filter: MovementFilter,
         limit: Int,
-        offset: Int,
+        after: MovementCursor?,
     ): Result<MovementPage> = safeCall {
         // One row more than the page says whether another page follows, without counting the whole filter
-        val rows = postgrest.rpc("search_movements", searchParams(groupId, filter, limit + 1, offset))
+        val rows = postgrest.rpc("search_movements", searchParams(groupId, filter, limit + 1, after))
             .decodeList<MovementSearchDto>()
         MovementPage(rows.take(limit).map { it.toDomain() }, hasMore = rows.size > limit)
     }

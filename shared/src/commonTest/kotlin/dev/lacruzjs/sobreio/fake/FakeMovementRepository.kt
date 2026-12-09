@@ -4,11 +4,12 @@ import dev.lacruzjs.sobreio.domain.model.MovementReport
 import dev.lacruzjs.sobreio.domain.model.MovementTotals
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementPage
 
 /** One call of [FakeMovementRepository.search], to check what the ViewModel asked for. */
-data class SearchCall(val filter: MovementFilter, val limit: Int, val offset: Int)
+data class SearchCall(val filter: MovementFilter, val limit: Int, val after: MovementCursor?)
 
 /**
  * Serves [all] in pages of the requested size, whatever the filter (the database filters, not the app), and records every
@@ -27,11 +28,13 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
         groupId: String,
         filter: MovementFilter,
         limit: Int,
-        offset: Int,
+        after: MovementCursor?,
     ): Result<MovementPage> {
-        searches += SearchCall(filter, limit, offset)
+        searches += SearchCall(filter, limit, after)
         searchResult.onFailure { return Result.failure(it) }
-        val rest = all.drop(offset)
+        // Like the database: in the list's order, the rows after the cursor's row, which may have been voided since
+        val ordered = all.sortedWith(compareByDescending<Movement> { it.date }.thenByDescending { it.createdAt }.thenBy { it.id })
+        val rest = if (after == null) ordered else ordered.filter { it.comesAfter(after) }
         return Result.success(MovementPage(rest.take(limit), hasMore = rest.size > limit))
     }
 
@@ -57,4 +60,11 @@ class FakeMovementRepository(var all: List<Movement> = emptyList()) : MovementRe
     }
 
     override suspend fun getReport(groupId: String, filter: MovementFilter): Result<MovementReport> = Result.success(report)
+}
+
+/** Whether the row follows [cursor] in the list's order: newest date, then newest creation, then id ascending. */
+private fun Movement.comesAfter(cursor: MovementCursor): Boolean = when {
+    date != cursor.date -> date < cursor.date
+    createdAt != cursor.createdAt -> createdAt < cursor.createdAt
+    else -> id > cursor.id
 }

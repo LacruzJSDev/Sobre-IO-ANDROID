@@ -31,6 +31,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   leer la pestaña Grupo mientras miras otra (#85).
 - En Android la app abre antes, y las listas largas se mueven con más soltura al bajar por ellas; en la web la app empieza a
   descargarse nada más abrir la página (#86).
+- Si alguien del grupo apunta o borra un movimiento mientras bajas por la lista de Movimientos, al cargar más ya no se
+  repite ni se salta ninguno (#88).
 
 ### Arreglos
 
@@ -39,6 +41,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
   resumen del filtro (#76).
 - En Android, la copia de seguridad y el paso a un móvil nuevo ya no se llevan tu sesión: la app nueva te pide entrar
   otra vez en lugar de compartir la sesión con el móvil antiguo (#75).
+
+**Base de datos:** necesita la migración `movements_cursor` (Sobre-IO-DB #32).
 
 ## [1.3.0] · 2026-12-07
 

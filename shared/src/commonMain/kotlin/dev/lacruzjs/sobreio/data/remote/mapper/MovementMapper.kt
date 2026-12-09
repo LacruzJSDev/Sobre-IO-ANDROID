@@ -4,6 +4,7 @@ import dev.lacruzjs.sobreio.data.remote.dto.MovementSearchDto
 import dev.lacruzjs.sobreio.data.remote.dto.TagDto
 import dev.lacruzjs.sobreio.data.remote.dto.TagUsageDto
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.domain.model.Tag
@@ -39,7 +40,7 @@ internal fun TagUsageDto.toDomain() = TagUsage(id = tagId, name = name, color = 
  * The arguments of `search_movements` (and, without the page, of the `search_movements_summary` reports) for a filter. A filter that is
  * not set is left out, so the function's defaults apply.
  */
-internal fun searchParams(groupId: String, filter: MovementFilter, limit: Int? = null, offset: Int? = null): JsonObject =
+internal fun searchParams(groupId: String, filter: MovementFilter, limit: Int? = null, after: MovementCursor? = null): JsonObject =
     buildJsonObject {
         put("p_group_id", groupId)
         filter.accountId?.let { put("p_account_id", it) }
@@ -51,5 +52,9 @@ internal fun searchParams(groupId: String, filter: MovementFilter, limit: Int? =
         filter.createdBy?.let { put("p_created_by", it) }
         filter.query.trim().takeIf { it.isNotEmpty() }?.let { put("p_query", it) }
         limit?.let { put("p_limit", it) }
-        offset?.let { put("p_offset", it) }
+        after?.let {
+            put("p_after_date", it.date.toString())
+            put("p_after_created_at", it.createdAt)
+            put("p_after_id", it.id)
+        }
     }
