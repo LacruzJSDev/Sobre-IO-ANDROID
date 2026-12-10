@@ -18,7 +18,9 @@ import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
 import dev.lacruzjs.sobreio.domain.model.GroupOutlook
 import dev.lacruzjs.sobreio.domain.model.GroupWarning
 import dev.lacruzjs.sobreio.domain.model.NEXT_DUE_WINDOW_DAYS
+import dev.lacruzjs.sobreio.domain.model.PaymentState
 import dev.lacruzjs.sobreio.domain.model.ProgressState
+import dev.lacruzjs.sobreio.domain.model.SpendingPace
 import dev.lacruzjs.sobreio.domain.model.TransferHint
 import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 import dev.lacruzjs.sobreio.domain.model.shortfallDate
@@ -66,8 +68,6 @@ class GroupSummaryViewModel(
             GroupSummaryEvent.ReviewClicked,
             GroupSummaryEvent.ProjectionClicked,
             is GroupSummaryEvent.WarningClicked,
-            is GroupSummaryEvent.SpendingClicked,
-            GroupSummaryEvent.SeeAllEnvelopesClicked,
             is GroupSummaryEvent.TransferClicked,
             -> Unit
         }
@@ -87,10 +87,9 @@ class GroupSummaryViewModel(
     }
 
     /**
-     * Two steps (plan de rendimiento, phase 3.1). What the top of the tab shows (the hero, the next movements, the
-     * warnings) is read at once and painted; the next movements ask as soon as today's date is in, not after the rest.
-     * Then what sits below the fold (spending per envelope, the flows of the last periods), so it does not compete for
-     * the database with what is on screen. It used to take three rounds one after another before anything was painted.
+     * Everything the tab shows is read at once and painted (the hero, the "To do" items, the next movements); the next
+     * movements ask as soon as today's date is in, not after the rest. Spending per envelope and the flows of the last
+     * periods are no longer here: the Movements report has them.
      */
     private suspend fun read() {
         val top = coroutineScope {
@@ -138,17 +137,6 @@ class GroupSummaryViewModel(
                 actionError = null,
             )
         }
-
-        val (spendingResult, flowsResult) = coroutineScope {
-            val spendingD = async { summary.getEnvelopeSpending(groupId, outlook.periodStart) }
-            val flowsD = async { summary.getPeriodFlows(groupId, FLOW_PERIODS) }
-            spendingD.await() to flowsD.await()
-        }
-        val spending = spendingResult.getOrDefault(emptyList())
-            .mapNotNull { row -> envelopeList.firstOrNull { it.id == row.envelopeId }?.let { SpendingBar(it, row.spentCents) } }
-            .sortedWith(compareByDescending<SpendingBar> { it.spentCents }.thenBy { it.envelope.name.lowercase() })
-            .take(GroupSummaryUiState.MAX_SPENDING_BARS)
-        _state.update { it.copy(spending = spending, flows = flowsResult.getOrDefault(emptyList())) }
     }
 
     /** The reviewable due dates from tomorrow on, the first few: the "Next movements" section. */
@@ -183,6 +171,13 @@ class GroupSummaryViewModel(
         shortfalls: List<AccountShortfall>,
         plan: List<TransferSuggestion>,
     ): List<GroupWarning> = buildList {
+        // Bills past their due date that nobody registered: the first thing to do
+        progress.forEach { p ->
+            val envelope = envelopeList.firstOrNull { it.id == p.envelopeId } ?: return@forEach
+            p.payments.orEmpty().filter { it.state == PaymentState.Overdue }.forEach { payment ->
+                add(GroupWarning.BillOverdue(envelope.id, envelope.name, payment.name, payment.due, payment.amountCents))
+            }
+        }
         progress
             .filter { it.state == ProgressState.Overspent }
             .mapNotNull { p -> envelopeList.firstOrNull { it.id == p.envelopeId }?.let { GroupWarning.EnvelopeOverspent(it.id, it.name, abs(p.currentCents)) } }
@@ -206,6 +201,12 @@ class GroupSummaryViewModel(
             add(GroupWarning.AccountShortfallOn(account.id, account.name, shortfall.lowestCents, date ?: outlook.periodEnd, hints))
         }
         if (outlook.committedShortfallCents > 0) add(GroupWarning.CommitmentsShortfall(outlook.committedShortfallCents))
+        // Going fast: spending ahead of the days gone by, for envelopes not already overspent (those have their own line)
+        progress
+            .filter { it.pace == SpendingPace.Ahead && it.state != ProgressState.Overspent }
+            .mapNotNull { p -> envelopeList.firstOrNull { it.id == p.envelopeId }?.let { GroupWarning.EnvelopeFast(it.id, it.name) } }
+            .sortedBy { it.name.lowercase() }
+            .let { addAll(it) }
     }
 
     private class TopReads(
@@ -220,8 +221,4 @@ class GroupSummaryViewModel(
         val plan: Result<List<TransferSuggestion>>,
         val upcoming: Result<List<DueOccurrence>>,
     )
-
-    private companion object {
-        const val FLOW_PERIODS = 6
-    }
 }

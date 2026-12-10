@@ -155,24 +155,17 @@ data class EnvelopeDetail(val groupId: String, val envelopeId: String) : NavKey
 data class EnvelopeMovements(val groupId: String, val envelopeId: String) : NavKey
 
 /**
- * Every move between envelopes of the group (level 2 of the Envelopes tab): edit, delete with Undo and "+" for a new
- * one. Opened by the moves button of the Envelopes tab header; back goes to [Group].
- */
-@Serializable
-data class EnvelopeTransfers(val groupId: String) : NavKey
-
-/**
  * The moves of one envelope (level 3 of the Envelopes tab), opened by the icon of the moves section in its detail: the
- * same screen as [EnvelopeTransfers], limited to the envelope, where they are edited and deleted (the detail only shows
+ * list of moves limited to the envelope, where they are edited and deleted (the detail only shows
  * the latest). Back returns to the [EnvelopeDetail].
  */
 @Serializable
 data class EnvelopeTransfersOf(val groupId: String, val envelopeId: String) : NavKey
 
 /**
- * Record (`transferId` null) or edit a move between envelopes, as a full screen, opened from [EnvelopeTransfers] or
- * [EnvelopeTransfersOf] (a new one there starts with that envelope as the destination, [toEnvelopeId]); back returns
- * there, which reads its list again.
+ * Record (`transferId` null) or edit a move between envelopes, as a full screen, opened by the moves button of the Envelopes tab header
+ * (new move) or from [EnvelopeTransfersOf] (a new one there starts with that envelope as the destination, [toEnvelopeId]);
+ * back returns there, which reads its list again.
  */
 @Serializable
 data class EnvelopeTransferForm(val groupId: String, val transferId: String?, val toEnvelopeId: String? = null) : NavKey

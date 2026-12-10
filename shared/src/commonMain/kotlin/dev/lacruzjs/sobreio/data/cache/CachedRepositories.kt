@@ -125,10 +125,6 @@ class CachedGroupSummaryRepository(
     override suspend fun getFreeProjection(groupId: String, until: LocalDate?) =
         cache.get("group.freeProjection", groupId, until) { remote.getFreeProjection(groupId, until) }
     override suspend fun getTransferPlan(groupId: String) = cache.get("group.transferPlan", groupId) { remote.getTransferPlan(groupId) }
-    override suspend fun getPeriodFlows(groupId: String, periods: Int) =
-        cache.get("group.periodFlows", groupId, periods) { remote.getPeriodFlows(groupId, periods) }
-    override suspend fun getEnvelopeSpending(groupId: String, periodStart: LocalDate) =
-        cache.get("group.envelopeSpending", groupId, periodStart) { remote.getEnvelopeSpending(groupId, periodStart) }
 }
 
 class CachedCommitmentRepository(private val remote: CommitmentRepository, private val cache: QueryCache) : CommitmentRepository by remote {

@@ -106,7 +106,7 @@ class InitialBackStackTest {
     @Test
     fun onlyDetailsAndExtraPanesAreReplacedBesideTheList() {
         val panes = listOf(
-            AccountDetail("g", "a"), EnvelopeDetail("g", "e"), EnvelopeTransfers("g"), GroupSettings("g"), GroupReview("g"),
+            AccountDetail("g", "a"), EnvelopeDetail("g", "e"), GroupSettings("g"), GroupReview("g"),
             Profile, CommitmentDetail("g", "a", "c"), AccountMovements("g", "a"), EnvelopeMovements("g", "e"),
             EnvelopeTransfersOf("g", "e"), Tags("g"), TagMovements("g", "t"),
         )

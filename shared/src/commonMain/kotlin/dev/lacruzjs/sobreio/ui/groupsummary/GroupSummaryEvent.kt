@@ -27,10 +27,4 @@ sealed interface GroupSummaryEvent {
      * transfer. Nothing is written from the tab.
      */
     data class TransferClicked(val suggestion: TransferSuggestion) : GroupSummaryEvent
-
-    /** Handled by the Route, which opens the envelope's detail. */
-    data class SpendingClicked(val envelopeId: String) : GroupSummaryEvent
-
-    /** Handled by the Route, which selects the Envelopes tab. */
-    data object SeeAllEnvelopesClicked : GroupSummaryEvent
 }

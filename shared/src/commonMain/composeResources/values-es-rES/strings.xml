@@ -697,7 +697,7 @@
     <string name="group_summary_confirm_title">Registrar %1$s</string>
     <string name="occurrence_recorded">%1$s registrado</string>
     <string name="occurrence_skipped">%1$s saltado</string>
-    <string name="group_summary_warnings_title">Avisos</string>
+    <string name="group_summary_todo_title">Por hacer</string>
     <string name="warning_envelope_overspent">%1$s: gastado de más %2$s</string>
     <string name="transfer_hint_move">Mueve %1$s desde %2$s antes del %3$s</string>
     <string name="transfer_hint_enters">· entra en el reparto</string>
@@ -706,6 +706,8 @@
     <string name="transfer_action">Transferir</string>
     <string name="warning_account_shortfall">%1$s bajará a %2$s el %3$s</string>
     <string name="warning_commitments_shortfall">Faltan %1$s para los compromisos de este periodo</string>
+    <string name="warning_bill_overdue">%1$s (%2$s) venció el %3$s y no está registrado</string>
+    <string name="warning_envelope_fast">%1$s gasta más deprisa de lo que pasan los días</string>
     <string name="tab_group_badge">%1$d por revisar</string>
     <string name="group_hero_note_commitments">Para compromisos</string>
     <string name="group_hero_note_contributions">En aportaciones</string>
@@ -718,14 +720,11 @@
     <string name="group_review_section_next">Próximos: puedes apuntarlos ya</string>
     <string name="group_review_due_on">%1$s · vence el %2$s</string>
     <string name="group_review_nothing">Todo al día: nada por revisar ni nada que venza en los próximos %1$d días</string>
-    <string name="group_next_title">Próximos movimientos</string>
+    <string name="group_next_title">Próximos %1$d días</string>
     <string name="group_next_empty">Nada que venza en los próximos %1$d días</string>
     <string name="group_next_open">Revisar y adelantar</string>
     <string name="group_next_open_pending">Revisar: %1$d por revisar</string>
     <string name="group_review_back">Volver al grupo</string>
-    <string name="group_summary_spending_title">En qué se ha ido este periodo</string>
-    <string name="group_summary_spending_all">Ver todos los sobres</string>
-    <string name="group_summary_flows_title">Entradas y salidas por periodo</string>
     <string name="tag_color_sky">Cielo</string>
     <string name="tag_color_lavender">Lavanda</string>
     <string name="tag_color_rose">Rosa</string>

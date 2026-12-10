@@ -698,7 +698,7 @@
     <string name="group_summary_confirm_title">Register %1$s</string>
     <string name="occurrence_recorded">%1$s registered</string>
     <string name="occurrence_skipped">%1$s skipped</string>
-    <string name="group_summary_warnings_title">Warnings</string>
+    <string name="group_summary_todo_title">To do</string>
     <string name="warning_envelope_overspent">%1$s: overspent by %2$s</string>
     <string name="transfer_hint_move">Move %1$s from %2$s before %3$s</string>
     <string name="transfer_hint_enters">· enters the distribution</string>
@@ -707,6 +707,8 @@
     <string name="transfer_action">Transfer</string>
     <string name="warning_account_shortfall">%1$s will drop to %2$s on %3$s</string>
     <string name="warning_commitments_shortfall">%1$s missing for this period's commitments</string>
+    <string name="warning_bill_overdue">%1$s (%2$s) was due on %3$s and is not registered</string>
+    <string name="warning_envelope_fast">%1$s is spending faster than the days go by</string>
     <string name="tab_group_badge">%1$d to review</string>
     <string name="group_hero_note_commitments">For commitments</string>
     <string name="group_hero_note_contributions">In contributions</string>
@@ -719,14 +721,11 @@
     <string name="group_review_section_next">Coming up: you can record them now</string>
     <string name="group_review_due_on">%1$s · due on %2$s</string>
     <string name="group_review_nothing">All caught up: nothing to review and nothing due in the next %1$d days</string>
-    <string name="group_next_title">Next movements</string>
+    <string name="group_next_title">Next %1$d days</string>
     <string name="group_next_empty">Nothing due in the next %1$d days</string>
     <string name="group_next_open">Review and record early</string>
     <string name="group_next_open_pending">Review: %1$d to review</string>
     <string name="group_review_back">Back to the group</string>
-    <string name="group_summary_spending_title">Where this period's money went</string>
-    <string name="group_summary_spending_all">See all envelopes</string>
-    <string name="group_summary_flows_title">In and out by period</string>
     <string name="tag_color_sky">Sky</string>
     <string name="tag_color_lavender">Lavender</string>
     <string name="tag_color_rose">Rose</string>

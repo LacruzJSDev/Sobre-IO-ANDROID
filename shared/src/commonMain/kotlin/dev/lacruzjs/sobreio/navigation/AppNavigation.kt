@@ -162,7 +162,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenEnvelopeForm = { envelopeId -> backStack.add(EnvelopeForm(key.groupId, envelopeId)) },
                     onOpenEnvelope = { envelopeId -> backStack.openDetail(EnvelopeDetail(key.groupId, envelopeId)) },
                     onOpenUnassigned = { tabState.unassignedEnvelopeId?.let { openCardPage(EnvelopeDetail(key.groupId, it)) } },
-                    onOpenEnvelopeTransfers = { backStack.openDetail(EnvelopeTransfers(key.groupId)) },
+                    onOpenEnvelopeTransferForm = { backStack.add(EnvelopeTransferForm(key.groupId, null)) },
                     onOpenMovementForm = { movementId, source ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, null))
                     },
@@ -265,14 +265,6 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenCommitment = { accountId, commitmentId ->
                         backStack.add(CommitmentDetail(key.groupId, accountId, commitmentId))
                     },
-                )
-            }
-            entry<EnvelopeTransfers>(metadata = detailPane) { key ->
-                EnvelopeTransfersRoute(
-                    groupId = key.groupId,
-                    onBack = { backStack.popToPrevious() },
-                    onNew = { backStack.add(EnvelopeTransferForm(key.groupId, null)) },
-                    onEdit = { transferId -> backStack.add(EnvelopeTransferForm(key.groupId, transferId)) },
                 )
             }
             entry<EnvelopeTransfersOf>(metadata = extraPane) { key ->

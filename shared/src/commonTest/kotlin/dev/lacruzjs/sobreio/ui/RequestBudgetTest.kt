@@ -167,11 +167,15 @@ class RequestBudgetTest : MainDispatcherTest() {
     }
 
     private companion object {
-        /** The reads of a cold Group tab, `CachedRepositories.kt` names. Changing it is a decision: say why in the PR. */
+        /**
+         * The reads of a cold Group tab, `CachedRepositories.kt` names. Changing it is a decision: say why in the PR.
+         * Phase 4 of the redesign dropped `group.envelopeSpending` and `group.periodFlows`: the spending bars and the flows
+         * chart left the tab (the Movements report has them), and the "To do" items come from `envelopes.progress`.
+         */
         val GROUP_TAB_BUDGET = setOf(
             "today", "accounts", "envelopes", "envelopes.progress",
             "group.outlook", "group.pending", "group.upcoming", "group.shortfalls", "group.freeProjection",
-            "group.transferPlan", "group.envelopeSpending", "group.periodFlows",
+            "group.transferPlan",
         )
 
         /**

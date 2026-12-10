@@ -1,7 +1,6 @@
 package dev.lacruzjs.sobreio.data.remote.mapper
 
 import dev.lacruzjs.sobreio.data.remote.dto.DueOccurrenceDto
-import dev.lacruzjs.sobreio.data.remote.dto.EnvelopeSpendingDto
 import dev.lacruzjs.sobreio.data.remote.dto.ForecastDto
 import dev.lacruzjs.sobreio.data.remote.dto.FreePointDto
 import dev.lacruzjs.sobreio.data.remote.dto.GroupOutlookDto
@@ -65,14 +64,6 @@ class GroupSummaryMapperTest {
 
         assertEquals(LocalDate(2026, 11, 20), point.day)
         assertEquals(-1_500, point.freeCents)
-    }
-
-    @Test
-    fun spendingTurnsTheNegativeActivityIntoAPositiveAmount() {
-        val spending = EnvelopeSpendingDto("e1", -12_050).toDomain()
-
-        assertEquals("e1", spending.envelopeId)
-        assertEquals(12_050, spending.spentCents)
     }
 
     @Test

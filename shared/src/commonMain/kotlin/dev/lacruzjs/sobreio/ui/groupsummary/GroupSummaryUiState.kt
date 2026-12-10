@@ -2,16 +2,11 @@ package dev.lacruzjs.sobreio.ui.groupsummary
 
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
-import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.FreePoint
 import dev.lacruzjs.sobreio.domain.model.GroupOutlook
 import dev.lacruzjs.sobreio.domain.model.GroupWarning
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
-
-/** A bar of "Where this period's money went": an envelope and what it spent in the period (positive). */
-data class SpendingBar(val envelope: Envelope, val spentCents: Long)
 
 data class GroupSummaryUiState(
     val currencyCode: String = "EUR",
@@ -36,10 +31,6 @@ data class GroupSummaryUiState(
     /** The first [MAX_NEXT_MOVEMENTS] due dates from tomorrow on (within [dev.lacruzjs.sobreio.domain.model.NEXT_DUE_WINDOW_DAYS]), soonest first. */
     val upcoming: List<DueOccurrence> = emptyList(),
     val warnings: List<GroupWarning> = emptyList(),
-    /** The envelopes that spent most in the period, biggest first, at most [MAX_SPENDING_BARS]. */
-    val spending: List<SpendingBar> = emptyList(),
-    /** Money in and out of the group in the last periods, oldest first. */
-    val flows: List<PeriodFlow> = emptyList(),
     /** Failure of reading again while there is content to show. */
     val actionError: AppError? = null,
 ) {
@@ -68,14 +59,7 @@ data class GroupSummaryUiState(
             return lowest.takeIf { it.freeCents < 0 && it.day > first.day }
         }
 
-    /** Length of a spending bar relative to the biggest one, 0..1: only a display ratio. */
-    fun spendingFraction(bar: SpendingBar): Float {
-        val biggest = spending.maxOfOrNull { it.spentCents }?.takeIf { it > 0 } ?: return 0f
-        return (bar.spentCents.toFloat() / biggest).coerceIn(0f, 1f)
-    }
-
     companion object {
-        const val MAX_SPENDING_BARS = 6
         const val MAX_NEXT_MOVEMENTS = 4
     }
 }

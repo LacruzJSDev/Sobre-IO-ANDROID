@@ -33,7 +33,7 @@ fun EnvelopesTabRoute(
     onOpenUnassigned: () -> Unit,
     /** The id of "Unassigned", once the list is read: the page beside the tab on a tablet is its detail. */
     onUnassignedKnown: (envelopeId: String) -> Unit,
-    onOpenEnvelopeTransfers: () -> Unit,
+    onOpenEnvelopeTransferForm: () -> Unit,
     viewModel: EnvelopesViewModel = koinViewModel { parametersOf(group.id) },
 ) {
     // The currency and rights reach the ViewModel before the first frame of the tab (a plain state update, safe to repeat)
@@ -50,7 +50,7 @@ fun EnvelopesTabRoute(
         IconActionButton(
             icon = Icons.Filled.SwapHoriz,
             label = stringResource(Res.string.envelope_detail_section_transfers),
-            onClick = onOpenEnvelopeTransfers,
+            onClick = onOpenEnvelopeTransferForm,
         )
         if (state.canEdit) {
             AddIconButton(contentDescription = stringResource(Res.string.action_new_envelope), onClick = { onOpenEnvelopeForm(null) })

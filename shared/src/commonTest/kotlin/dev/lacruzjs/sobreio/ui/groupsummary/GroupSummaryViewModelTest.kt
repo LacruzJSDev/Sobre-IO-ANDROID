@@ -9,11 +9,12 @@ import dev.lacruzjs.sobreio.domain.model.CommitmentKind
 import dev.lacruzjs.sobreio.domain.model.DueOccurrence
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
+import dev.lacruzjs.sobreio.domain.model.BillPayment
 import dev.lacruzjs.sobreio.domain.model.EnvelopeProgress
-import dev.lacruzjs.sobreio.domain.model.EnvelopeSpending
+import dev.lacruzjs.sobreio.domain.model.PaymentState
+import dev.lacruzjs.sobreio.domain.model.SpendingPace
 import dev.lacruzjs.sobreio.domain.model.FreePoint
 import dev.lacruzjs.sobreio.domain.model.GroupWarning
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProgressState
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.BoundaryCrossing
@@ -149,18 +150,6 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun theTopIsReadBeforeWhatSitsBelowTheFold() {
-        summary.upcoming = listOf(due("o1", day = 20))
-        loaded()
-
-        val below = listOf(summary.calls.indexOfFirst { it.startsWith("getEnvelopeSpending") }, summary.calls.indexOfFirst { it.startsWith("getPeriodFlows") })
-        val top = listOf("getOutlook", "getPending", "getUpcoming", "getFreeProjection", "getTransferPlan")
-            .map { name -> summary.calls.indexOfFirst { it.startsWith(name) } }
-        assertTrue(top.all { it >= 0 } && below.all { it >= 0 })
-        assertTrue(top.max() < below.min(), summary.calls.toString())
-    }
-
-    @Test
     fun theReviewBadgeIsEmptyWithNothingPending() {
         loaded()
 
@@ -184,98 +173,8 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
         val before = viewModel.state.value
 
         viewModel.onEvent(GroupSummaryEvent.ReviewClicked)
-        viewModel.onEvent(GroupSummaryEvent.SpendingClicked("e2"))
-        viewModel.onEvent(GroupSummaryEvent.SeeAllEnvelopesClicked)
 
         assertEquals(before, viewModel.state.value)
-    }
-
-    @Test
-    fun spendingIsAskedForThePeriodStartAndSortedByAmount() {
-        summary.spending = listOf(EnvelopeSpending("e1", 3_000), EnvelopeSpending("e2", 12_000), EnvelopeSpending("e0", 500))
-        loaded()
-
-        assertEquals(LocalDate(2026, 11, 1), summary.spendingPeriodStart)
-        assertEquals(listOf("Food", "Bills", "Sin asignar"), viewModel.state.value.spending.map { it.envelope.name })
-        assertEquals(listOf(12_000L, 3_000L, 500L), viewModel.state.value.spending.map { it.spentCents })
-    }
-
-    @Test
-    fun spendingKeepsOnlyTheTopSixAndBreaksTiesByName() {
-        val many = (1..8).map { Envelope("x$it", "g1", "Env $it", EnvelopeKind.Spending, 0, 0) }
-        envelopes.envelopes = many
-        summary.spending = many.mapIndexed { i, e -> EnvelopeSpending(e.id, if (i < 2) 1_000L else 1_000L * (i + 1)) }
-        loaded()
-
-        val names = viewModel.state.value.spending.map { it.envelope.name }
-        assertEquals(6, names.size)
-        // 8_000, 7_000, 6_000, 5_000, 4_000, 3_000 and the two 1_000 rows are cut
-        assertEquals(listOf("Env 8", "Env 7", "Env 6", "Env 5", "Env 4", "Env 3"), names)
-    }
-
-    @Test
-    fun equalSpendingIsOrderedByName() {
-        summary.spending = listOf(EnvelopeSpending("e2", 1_000), EnvelopeSpending("e1", 1_000))
-        loaded()
-
-        assertEquals(listOf("Bills", "Food"), viewModel.state.value.spending.map { it.envelope.name })
-    }
-
-    @Test
-    fun spendingBarsAreProportionalToTheBiggest() {
-        summary.spending = listOf(EnvelopeSpending("e1", 3_000), EnvelopeSpending("e2", 12_000))
-        loaded()
-
-        val bars = viewModel.state.value.spending
-        assertEquals(1f, viewModel.state.value.spendingFraction(bars[0]))
-        assertEquals(0.25f, viewModel.state.value.spendingFraction(bars[1]))
-    }
-
-    @Test
-    fun spendingOfAnEnvelopeThatIsNotListedIsLeftOut() {
-        summary.spending = listOf(EnvelopeSpending("gone", 9_000), EnvelopeSpending("e1", 3_000))
-        loaded()
-
-        assertEquals(listOf("e1"), viewModel.state.value.spending.map { it.envelope.id })
-    }
-
-    @Test
-    fun nothingSpentLeavesNoBars() {
-        loaded()
-
-        assertTrue(viewModel.state.value.spending.isEmpty())
-    }
-
-    @Test
-    fun aFailedSpendingReadLeavesOnlyThatCardOut() {
-        summary.spendingResult = Result.failure(AppError.Network)
-        loaded()
-
-        val state = viewModel.state.value
-        assertNull(state.error)
-        assertTrue(state.spending.isEmpty())
-        assertNotNull(state.outlook)
-    }
-
-    @Test
-    fun flowsAreTheLastSixPeriodsOfTheDatabase() {
-        summary.periodFlows = listOf(
-            PeriodFlow("p1", LocalDate(2026, 10, 1), LocalDate(2026, 10, 31), 200_000, 150_000),
-            PeriodFlow("p2", LocalDate(2026, 11, 1), LocalDate(2026, 11, 30), 100_000, 90_000),
-        )
-        loaded()
-
-        assertEquals(6, summary.flowPeriods)
-        assertEquals(listOf("p1", "p2"), viewModel.state.value.flows.map { it.periodId })
-    }
-
-    @Test
-    fun aFailedFlowsReadLeavesOnlyThatCardOut() {
-        summary.flowsResult = Result.failure(AppError.Network)
-        loaded()
-
-        assertTrue(viewModel.state.value.flows.isEmpty())
-        assertNull(viewModel.state.value.error)
     }
 
     @Test
@@ -325,6 +224,37 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
             ),
             viewModel.state.value.warnings,
         )
+    }
+
+    @Test
+    fun anOverdueBillAndAnEnvelopeGoingFastAreToDoItemsThatOpenTheirEnvelope() {
+        envelopes.progress = listOf(
+            EnvelopeProgress(
+                "e1", null, ProgressState.Reserving, 0, 3_000,
+                payments = listOf(
+                    BillPayment("Rent", LocalDate(2026, 11, 5), 90_000, PaymentState.Overdue),
+                    BillPayment("Water", LocalDate(2026, 11, 20), 3_000, PaymentState.Reserved),
+                ),
+            ),
+            EnvelopeProgress("e2", null, ProgressState.Remaining, 5_000, 20_000, pace = SpendingPace.Ahead),
+        )
+        loaded()
+
+        assertEquals(
+            listOf(
+                GroupWarning.BillOverdue("e1", "Bills", "Rent", LocalDate(2026, 11, 5), 90_000),
+                GroupWarning.EnvelopeFast("e2", "Food"),
+            ),
+            viewModel.state.value.warnings,
+        )
+    }
+
+    @Test
+    fun anOverspentEnvelopeIsNotAlsoListedAsGoingFast() {
+        envelopes.progress = listOf(EnvelopeProgress("e2", null, ProgressState.Overspent, -2_500, 0, pace = SpendingPace.Ahead))
+        loaded()
+
+        assertEquals(listOf<GroupWarning>(GroupWarning.EnvelopeOverspent("e2", "Food", 2_500)), viewModel.state.value.warnings)
     }
 
     private val savings = Account("a2", "g1", "Savings", AccountKind.Savings, inEnvelopes = false, balanceCents = 900_000)
