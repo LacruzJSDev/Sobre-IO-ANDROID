@@ -5,6 +5,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lacruzjs.sobreio.domain.model.Group
+import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.ui.components.TabHeader
 import dev.lacruzjs.sobreio.ui.export.ExportEvent
@@ -24,6 +25,10 @@ fun MovementsTabRoute(
     group: Group,
     header: TabHeader,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
+    /** The card's page: the report of this filter (a route; on a tablet it is the page beside the list). */
+    onOpenReport: (MovementFilter) -> Unit,
+    /** The filter whose rows are on screen changed: the report beside the list follows it. */
+    onShownFilterChanged: (MovementFilter) -> Unit,
     viewModel: MovementsViewModel = koinViewModel { parametersOf(group.id, null, null) },
     exportViewModel: ExportViewModel = koinViewModel { parametersOf(group.id) },
 ) {
@@ -32,6 +37,8 @@ fun MovementsTabRoute(
     // Shown again each time the tab is selected, so it reads the ledger again; the filters are kept
     LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
+    // Only a filter whose rows are on screen: the first one (the whole ledger) is replaced by "This period" before it shows
+    state.shownFilter?.let { shown -> LaunchedEffect(shown) { onShownFilterChanged(shown) } }
 
     if (state.searchOpen) {
         MovementsSearchHeader(
@@ -51,6 +58,7 @@ fun MovementsTabRoute(
     }
     MovementsPane(
         state = state,
+        onOpenReport = { onOpenReport(state.filter) },
         onEvent = { event ->
             when (event) {
                 is MovementsEvent.EditClicked -> onOpenMovementForm(event.movementId, event.source)

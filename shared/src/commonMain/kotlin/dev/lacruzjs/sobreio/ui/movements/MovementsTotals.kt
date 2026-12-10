@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lacruzjs.sobreio.domain.model.Envelope
+import dev.lacruzjs.sobreio.domain.model.MovementReport
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.chart_flows_description
 import dev.lacruzjs.sobreio.generated.resources.chart_flows_period
@@ -69,15 +71,18 @@ private const val ZOOM_REPORT = "movements-report"
 
 /**
  * The hero card of the Movements list: "Net of the period" (the total of what the filters pick) with the date filter in
- * force at the right, and one footer line with what came in and went out. A tap opens the report page.
+ * force at the right, and one footer line with what came in and went out. A tap opens the report page: [onOpenReport] is
+ * the Movements tab's route to it; the level 3 lists of an account, an envelope or a tag (which sit in an extra pane, where
+ * no other pane may open) pass null and zoom the report over the list.
  */
 @Composable
-internal fun TotalsCard(state: MovementsUiState, onEvent: (MovementsEvent) -> Unit) {
+internal fun TotalsCard(state: MovementsUiState, onEvent: (MovementsEvent) -> Unit, onOpenReport: (() -> Unit)?) {
     val totals = state.totals ?: return
     val languageTag = Locale.current.toLanguageTag()
-    val openReport = rememberChartZoom(ZOOM_REPORT, stringResource(Res.string.movements_report_title)) {
-        ReportPage(state)
+    val zoomReport = rememberChartZoom(ZOOM_REPORT, stringResource(Res.string.movements_report_title)) {
+        ReportPage(state.report, state.currencyCode, state::envelope)
     }
+    val openReport = onOpenReport ?: zoomReport
     val period = state.datePreset == DatePreset.ThisPeriod || state.datePreset == DatePreset.PreviousPeriod
     val datesText = when {
         state.datePreset != null && state.datePreset != DatePreset.Custom -> stringResource(state.datePreset.labelRes())
@@ -96,7 +101,8 @@ internal fun TotalsCard(state: MovementsUiState, onEvent: (MovementsEvent) -> Un
                     onClickLabel = stringResource(Res.string.movements_report_open),
                     role = Role.Button,
                     onClick = {
-                        onEvent(MovementsEvent.ReportOpened)
+                        // Only the zoom needs the tab to read the report: the page reads its own
+                        if (onOpenReport == null) onEvent(MovementsEvent.ReportOpened)
                         openReport()
                     },
                 ),
@@ -125,11 +131,10 @@ internal fun TotalsCard(state: MovementsUiState, onEvent: (MovementsEvent) -> Un
     }
 }
 
-/** The zoomed page: the totals, in and out per period (chart and table) and what each envelope took or received. */
+/** The report: in and out per period (chart and table) and what each envelope took or received. */
 @Composable
-private fun ReportPage(state: MovementsUiState) {
+internal fun ReportPage(report: MovementReport?, currencyCode: String, envelope: (String?) -> Envelope?) {
     val languageTag = Locale.current.toLanguageTag()
-    val report = state.report
     if (report == null) {
         Text(
             text = stringResource(Res.string.movements_report_loading),
@@ -148,7 +153,7 @@ private fun ReportPage(state: MovementsUiState) {
                     ),
                     groups = report.periods.map { ColumnGroup(formatMonthShort(it.start, languageTag), listOf(it.inflowCents, it.outflowCents)) },
                     formatY = { compactAmount(it, languageTag) },
-                    formatValue = { formatMoney(it, state.currencyCode, languageTag) },
+                    formatValue = { formatMoney(it, currencyCode, languageTag) },
                     contentDescription = stringResource(
                         Res.string.chart_flows_description,
                         report.periods.size,
@@ -156,8 +161,8 @@ private fun ReportPage(state: MovementsUiState) {
                             stringResource(
                                 Res.string.chart_flows_period,
                                 formatMonthShort(it.start, languageTag),
-                                formatMoney(it.inflowCents, state.currencyCode, languageTag),
-                                formatMoney(it.outflowCents, state.currencyCode, languageTag),
+                                formatMoney(it.inflowCents, currencyCode, languageTag),
+                                formatMoney(it.outflowCents, currencyCode, languageTag),
                             )
                         }.joinToString(" "),
                     ),
@@ -169,7 +174,7 @@ private fun ReportPage(state: MovementsUiState) {
                 rows = report.periods.asReversed().map {
                     ChartTableRow(formatMonthShort(it.start, languageTag), listOf(it.inflowCents, -it.outflowCents))
                 },
-                currencyCode = state.currencyCode,
+                currencyCode = currencyCode,
                 role = MoneyRole.Flow,
             )
         }
@@ -180,7 +185,7 @@ private fun ReportPage(state: MovementsUiState) {
         FormSection(title = stringResource(Res.string.movements_report_by_envelope)) {
             SoftTile {
                 report.envelopes.forEach { row ->
-                    val envelope = state.envelope(row.envelopeId)
+                    val envelope = envelope(row.envelopeId)
                     val name = envelope?.displayName() ?: unknown
                     val spent = row.outflowCents >= row.inflowCents
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -188,7 +193,7 @@ private fun ReportPage(state: MovementsUiState) {
                             Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                             MoneyText(
                                 amountCents = if (spent) -row.outflowCents else row.inflowCents,
-                                currencyCode = state.currencyCode,
+                                currencyCode = currencyCode,
                                 role = MoneyRole.Flow,
                                 style = MaterialTheme.typography.titleSmall,
                             )

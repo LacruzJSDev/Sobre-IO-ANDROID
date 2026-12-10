@@ -6,9 +6,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import dev.lacruzjs.sobreio.ui.components.SingleColumnPadding
-import dev.lacruzjs.sobreio.ui.components.RightColumnPadding
-import dev.lacruzjs.sobreio.ui.components.LeftColumnPadding
-import dev.lacruzjs.sobreio.ui.components.TwoColumnSplit
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,35 +68,6 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun EnvelopeList(state: EnvelopesUiState, onEvent: (EnvelopesEvent) -> Unit) {
-    // Wide pane: the money to distribute stays on the left while the envelopes scroll on the right
-    TwoColumnSplit(
-        narrow = { EnvelopeRows(state, onEvent, withHero = true, contentPadding = SingleColumnPadding) },
-        left = {
-            // Under the hero, the payments to come and the latest moves between envelopes
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LeftColumnPadding),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (state.unassigned != null && state.summary != null) {
-                    EnvelopesHero(state = state, onClick = { onEvent(EnvelopesEvent.OpenClicked(state.unassigned.id)) })
-                }
-                PaymentsSection(state)
-                LatestMovesSection(state, onEvent)
-            }
-        },
-        right = { EnvelopeRows(state, onEvent, withHero = false, contentPadding = RightColumnPadding) },
-        leftWeight = 5f,
-        rightWeight = 6f,
-    )
-}
-
-@Composable
-private fun EnvelopeRows(
-    state: EnvelopesUiState,
-    onEvent: (EnvelopesEvent) -> Unit,
-    withHero: Boolean,
-    contentPadding: PaddingValues,
-) {
     // Not saved: a row is always drawn closed when its screen is composed again
     var openEnvelopeId by remember { mutableStateOf<String?>(null) }
     var archivedExpanded by rememberSaveable { mutableStateOf(false) }
@@ -138,10 +106,10 @@ private fun EnvelopeRows(
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize(),
-        contentPadding = contentPadding,
+        contentPadding = SingleColumnPadding,
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        if (withHero && state.unassigned != null && state.summary != null) {
+        if (state.unassigned != null && state.summary != null) {
             item(key = "hero") {
                 EnvelopesHero(
                     state = state,

@@ -29,11 +29,26 @@ What every screen relies on. The screens themselves are described in `docs/featu
   widens it while the detail slides out WITH its content (the popped entry is kept on screen until its pane has left;
   Navigation 3 cleans up an entry only once it leaves composition), and system back from a detail is a predictive gesture that
   scrubs the panes and then pops (`previousEntries` = the stack minus the top, so back from a detail never leaves the app).
-  On a phone (one partition) it gives no scene. Entry metadata (ours, same file): `listPane` for `Group` and `Groups` (`Groups`
-  also keeps its back-animation `transitionSpec`, combined with `+`); `detailPane` for `AccountDetail`, `EnvelopeDetail`, `EnvelopeTransfers`,
-  `GroupSettings`, `GroupReview` and `Profile`; `extraPane` for `CommitmentDetail`, `AccountMovements`, `EnvelopeMovements`,
-  `EnvelopeTransfersOf` and `Tags`. Forms, `TimeZonePicker`, `DeleteAccount` and `BankImport` have no pane metadata (full-screen scenes). Beside a detail the list takes half of a medium
-  window and 420 dp from expanded (`listWidth`).
+  On a phone (one partition) it gives no scene. Entry metadata (ours, same file): `listPaneWithDefault` for `Group` (see "The right side is
+  never empty"), `listPane` for `Groups` (which also keeps its back-animation `transitionSpec`, combined with `+`); `detailPane` for
+  `AccountDetail`, `EnvelopeDetail`, `EnvelopeTransfers`, `GroupSettings`, `GroupReview`, `Profile` and the three card pages
+  (`GroupProjection`, `AccountsTotal`, `MovementsReport`); `defaultDetailPane` for `DefaultDetail`; `extraPane` for `CommitmentDetail`,
+  `AccountMovements`, `EnvelopeMovements`, `EnvelopeTransfersOf` and `Tags`. Forms, `TimeZonePicker`, `DeleteAccount` and `BankImport`
+  have no pane metadata (full-screen scenes). Beside a detail the list is 400 dp in an expanded window and half in a medium one
+  (`listWidth`, `ListPaneWidth`); the detail takes the rest, its content held to `ContentWidth.List` and centred.
+  **The right side is never empty (D-card pages).** With two partitions the group's right side always shows a page: the one of the
+  selected tab's card (Group: `GroupProjection`, Accounts: `AccountsTotal`, Envelopes: the detail of "Unassigned", Movements:
+  `MovementsReport` of the list's filter). `NavDisplay` receives `backStack.withDefaultDetail(defaultDetail(...))`
+  (`InitialBackStack.kt`): a `DefaultDetail(groupId, page)` is appended to the SHOWN stack only when two panes fit and the top of
+  the real stack is `Group`; it is never in the saved back stack, so a detail opened on top replaces it, closing the detail brings it
+  back, a tab change (`closeDetails()`) switches it to the new tab's page, and back from it does what back does from the list
+  (the scene gives it no `previousEntries` and no back gesture; its page shows no back arrow). Its page (null while the tab does
+  not know it yet: a skeleton) comes from `GroupTabState` (`ui/group/GroupTabState.kt`), hoisted in `AppNavigation`: the selected tab
+  (saved), the Unassigned envelope's id and the Movements filter, both published by the tabs. Groups has no default page and stays in
+  one centred column. On a phone the same cards push their page full screen (`openCardPage`); on a tablet tapping the card closes
+  the detail that covers it. When the Movements list's filters change with its report open, the report is replaced
+  (`openDetail(MovementsReport(...))`), never stacked. The movement lists of level 3 (account, envelope, tag) keep the report as a
+  zoom over their card (`TotalsCard(onOpenReport = null)`).
   Window classes: compact < 600 dp, medium 600-840, expanded >= 840. Two panes from medium (a tablet in portrait, an open foldable; the directive keeps them off a
   vertical hinge), so only phones keep one pane, and the back stack rules do not change. `MutableList<NavKey>.openDetail(key)` (next to
   `openGroup` in `InitialBackStack.kt`, unit tested; `NavKey.isPaneDetail()` lists the pane keys) replaces any detail or extra
@@ -41,21 +56,12 @@ What every screen relies on. The screens themselves are described in `docs/featu
   `closeDetails()` (same file, unit tested) leaves the list alone: every tab change of the group shell (the tab bar, the
   Commitments warning and "See all envelopes") goes through `selectTab` in `GroupRoute`, which calls it through `onCloseDetails`,
   so a detail never stays beside a tab it does not belong to.
-  Content width, by the pane's own width: `ui/components/ContentWidth.kt` (`ContentWidth.Form` 640, `List` 720, `TwoColumns` 1120,
-  `TwoColumnsMinPane` 720 dp, so each column gets about a phone's content width and `Modifier.contentMaxWidth(max)`, which centres and caps while the `Surface` keeps the full width).
-  Applied once on the root column of `FormScaffold`, the group shell (List, or TwoColumns on the Group tab), Groups, group settings,
-  review, tags, movements lists, commitment detail, profile and the time zone picker. Two columns (decided 2026-11-18, `ui/components/TwoColumnLayout.kt`): a pane of 720 dp or more
-  (`ContentWidth.TwoColumnsMinPane`, the pane's own width) shows two columns, EACH WITH ITS OWN SCROLL, so a short column stays
-  put while the other scrolls; below it the same pieces stack in one scrolling column, left first. Left = what sums the screen
-  up, right = what is gone through. `TwoColumnLayout(left, right, top)` scrolls plain columns; `TwoColumnSplit(narrow, left,
-  right)` is for a lazy list (the right column a `LazyColumn` with `RightColumnPadding`, the narrow version the same list with the
-  summary as its first items). Screens: Group tab (left: hero, review, warnings; right: where the money went, in and out, next
-  due items), Accounts (left: hero; right: the list; weights 5/6), Envelopes (same), account detail Summary (left: balance, chart,
-  forecast; right: in/out, next due, latest movements, bank), envelope detail (left: available, this period, really free, chart;
-  right: commitments, transfers, latest movements), commitment detail (left: amount, reservation, changes; right: history) and
-  group settings (left: details and tags; right: members and invitations). The group shell, commitment detail and group settings
-  are held to `ContentWidth.TwoColumns`; Movements stays one column (`ContentWidth.List`) until a filter summary gives its left
-  side content; forms and Profile stay `ContentWidth.Form`. `FlatBottomSheet` sets `sheetMaxWidth` to 640 dp.
+  A screen never splits (decided 2026-12, replacing the two-column layout): every screen is its one-column (phone) version, held
+  to `ContentWidth.List` and centred at any width (`ui/components/ContentWidth.kt`: `Form` 640, `List` 720,
+  `Modifier.contentMaxWidth(max)`, which centres and caps while the `Surface` keeps the full width; `SingleColumnLayout` in
+  `ui/components/SingleColumnLayout.kt` is the scrolling column of the detail screens). Wide windows get more screens beside each
+  other (list and detail), never more columns inside one. The top bars of the list and the detail share the same height and the
+  title line, so they read as one row split at the panel edge. `FlatBottomSheet` sets `sheetMaxWidth` to 640 dp.
 
 ## Configuration
 
@@ -226,8 +232,8 @@ What every screen relies on. The screens themselves are described in `docs/featu
   page share their bounds (`sharedElementWithCallerManagedVisibility`, 350 ms), so the card grows into the page and shrinks back
   on the X, system back or the gesture (`NavigationBackHandler` while open). Section charts open from `ChartZoomButton` (an
   "Enlarge chart" icon in `FormSection(action = …)`): account balance (range chips, chart at `ZoomedChartHeight` 360 dp and every
-  point), account and Group in/out and the envelope chart (each period's figures in a `ChartTable`). The small hero charts
-  (Group really free, Accounts total) open on tap and show a `DayLineChart` (a `BalanceLineChart` with axes and crosshair) and
+  point), account and Group in/out and the envelope chart (each period's figures in a `ChartTable`). The hero cards of Group and Accounts and the Movements totals card no longer
+  zoom: they open the routes `GroupProjection`, `AccountsTotal` and `MovementsReport` ("Adaptive layout"), which show a `DayLineChart` (a `BalanceLineChart` with axes and crosshair) and
   every day's figure. `ChartTable` only shows the rows the chart draws; nothing is computed. `BalanceLineChart` and
   `GroupedColumnChart` take `height` (defaults `BalanceChartHeight` 220 dp and `FlowsChartHeight` 200 dp).
 - Chart horizons (D-59, `domain/model/ChartWindow.kt`): a balance chart starts at `history_start` (the first movement) when

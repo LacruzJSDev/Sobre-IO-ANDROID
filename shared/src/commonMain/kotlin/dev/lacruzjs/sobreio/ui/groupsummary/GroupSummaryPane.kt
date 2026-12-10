@@ -47,7 +47,7 @@ import dev.lacruzjs.sobreio.generated.resources.group_summary_free_today
 import dev.lacruzjs.sobreio.ui.components.EmptyState
 import dev.lacruzjs.sobreio.ui.components.ListSkeleton
 import dev.lacruzjs.sobreio.ui.components.ErrorText
-import dev.lacruzjs.sobreio.ui.components.TwoColumnLayout
+import dev.lacruzjs.sobreio.ui.components.SingleColumnLayout
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.ui.components.PrimaryButton
 import dev.lacruzjs.sobreio.ui.error.messageRes
@@ -86,67 +86,14 @@ fun GroupSummaryPane(
 @Composable
 private fun SummaryContent(state: GroupSummaryUiState, outlook: GroupOutlook, onEvent: (GroupSummaryEvent) -> Unit) {
     val languageTag = Locale.current.toLanguageTag()
-    // What needs attention now on the left (the free money, the next movements with what to review, the warnings); how
-    // the period went on the right. Each column scrolls by itself on a wide pane.
-    TwoColumnLayout(
+    SingleColumnLayout(
         top = { ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp)) },
-        left = {
-            GroupHero(state, outlook, languageTag, onEvent)
-            NextMovementsSection(state, languageTag, onEvent)
-            if (state.warnings.isNotEmpty()) WarningsCard(state, languageTag, onEvent)
-        },
-        right = {
-            if (state.spending.isNotEmpty()) SpendingSection(state, onEvent)
-            if (state.flows.isNotEmpty()) FlowsSection(state, languageTag)
-        },
-    )
-}
-
-/**
- * "Look until": the same figures as the hero card but up to a chosen day (`group_outlook(p_until)`), for example the
- * next pay day or a date past the end of the period. Every figure is the database's.
- */
-@Composable
-internal fun LookAheadSection(state: GroupSummaryUiState, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
-    FormSection(title = stringResource(Res.string.group_look_ahead_title)) {
-        DateFormTile(
-            label = stringResource(Res.string.outlook_until_label),
-            date = state.lookAheadDay,
-            onDateSelected = { onEvent(GroupSummaryEvent.LookAheadSelected(it)) },
-            emptyText = stringResource(Res.string.balance_on_day_choose),
-            onClear = if (state.lookAheadDay != null) ({ onEvent(GroupSummaryEvent.LookAheadCleared) }) else null,
-            note = if (state.lookAheadDay == null) stringResource(Res.string.group_look_ahead_note) else null,
-        )
-        val figures = state.lookAhead
-        val day = state.lookAheadDay
-        if (figures != null && day != null) {
-            StatCard(
-                currencyCode = state.currencyCode,
-                rows = buildList {
-                    add(StatRow(stringResource(Res.string.group_summary_free_today), figures.freeTodayCents, MoneyRole.Balance))
-                    if (figures.committedShortfallCents > 0) {
-                        add(StatRow(stringResource(Res.string.group_hero_note_commitments), -figures.committedShortfallCents, MoneyRole.Flow))
-                    }
-                    if (figures.pendingOutCents > 0) {
-                        add(StatRow(stringResource(Res.string.group_hero_note_contributions), -figures.pendingOutCents, MoneyRole.Flow))
-                    }
-                    if (figures.pendingTargetsCents > 0) {
-                        add(StatRow(stringResource(Res.string.group_look_ahead_targets), -figures.pendingTargetsCents, MoneyRole.Flow))
-                    }
-                    if (figures.pendingIncomeCents > 0) {
-                        add(StatRow(stringResource(Res.string.group_hero_note_income), figures.pendingIncomeCents, MoneyRole.Flow))
-                    }
-                    add(
-                        StatRow(
-                            stringResource(Res.string.group_look_ahead_free_on, formatDate(day, languageTag)),
-                            figures.freeProjectedCents,
-                            MoneyRole.Balance,
-                            emphasised = true,
-                        ),
-                    )
-                },
-            )
-        }
+    ) {
+        GroupHero(state, outlook, languageTag, onEvent)
+        NextMovementsSection(state, languageTag, onEvent)
+        if (state.warnings.isNotEmpty()) WarningsCard(state, languageTag, onEvent)
+        if (state.spending.isNotEmpty()) SpendingSection(state, onEvent)
+        if (state.flows.isNotEmpty()) FlowsSection(state, languageTag)
     }
 }
 

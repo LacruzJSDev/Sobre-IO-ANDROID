@@ -38,11 +38,23 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 /** Metadata key holding an entry's pane in the list-detail scene ([listPane], [detailPane], [extraPane]). */
 private const val PaneRoleKey: String = "dev.lacruzjs.sobreio.navigation.PaneRole"
 
+/** Metadata key of the [DefaultDetail] entry: the page beside a tab with nothing open, which back cannot leave. */
+private const val DefaultDetailKey: String = "dev.lacruzjs.sobreio.navigation.DefaultDetail"
+
+/** Metadata key of a list entry that always has a detail beside it (the group: its tab's default page). */
+private const val HasDefaultDetailKey: String = "dev.lacruzjs.sobreio.navigation.HasDefaultDetail"
+
 /** Metadata of a list pane entry (Group, Groups): the root the details open beside. */
 internal val listPane: Map<String, Any> = mapOf(PaneRoleKey to ListDetailPaneScaffoldRole.List)
 
-/** Metadata of a detail pane entry (account, envelope, settings, review, profile). */
+/** Metadata of the list entry of a group: its right side is never empty, see [defaultDetailPane]. */
+internal val listPaneWithDefault: Map<String, Any> = listPane + (HasDefaultDetailKey to true)
+
+/** Metadata of a detail pane entry (account, envelope, settings, review, profile, the page of a card). */
 internal val detailPane: Map<String, Any> = mapOf(PaneRoleKey to ListDetailPaneScaffoldRole.Detail)
+
+/** Metadata of the [DefaultDetail] entry: a detail pane that is not on the real back stack, so back never leaves it. */
+internal val defaultDetailPane: Map<String, Any> = detailPane + (DefaultDetailKey to true)
 
 /** Metadata of an extra pane entry, opened from a detail (commitment, a filtered movements list, tags). */
 internal val extraPane: Map<String, Any> = mapOf(PaneRoleKey to ListDetailPaneScaffoldRole.Extra)
@@ -56,11 +68,13 @@ private val NavEntry<*>.paneRole: ThreePaneScaffoldRole?
  * single-pane strategy shows every screen as before.
  *
  * It is ONE scene per root (the list entry: a group or Groups), with or without a detail open, so NavDisplay never
- * cross-fades while details open and close: the scaffold moves the panes itself. A list with nothing open takes the
- * whole width (the library's own strategy would keep an empty detail pane beside it), opening a detail narrows it while
- * the detail slides in, and closing one widens it back while the detail slides out WITH its content: the popped entry is
- * kept on screen until its pane has left (Navigation 3 cleans an entry up only once it leaves composition, so this is
- * safe). System back from a detail is a predictive gesture that scrubs the panes, then pops.
+ * cross-fades while details open and close: the scaffold moves the panes itself. A group is never alone: with no detail
+ * open its tab's default page ([DefaultDetail], added to the stack that is shown) fills the right side, so closing a detail
+ * only swaps the page. Groups has no default page: alone it takes the whole width (the library's own strategy would keep
+ * an empty detail pane beside it), opening a detail narrows it while the detail slides in, and closing one widens it back
+ * while the detail slides out WITH its content: the popped entry is kept on screen until its pane has left (Navigation 3
+ * cleans an entry up only once it leaves composition, so this is safe). System back from a detail is a predictive gesture
+ * that scrubs the panes, then pops; the default page is not on the real stack, so back from it is back from the list.
  *
  * [listWidth] is the list's width beside a detail; null shares the window in halves.
  */
@@ -76,10 +90,13 @@ internal class AdaptiveListDetail<T : Any>(
         val paneEntries = entries.takeLastWhile { it.paneRole != null }
         val list = paneEntries.lastOrNull { it.paneRole == ListDetailPaneScaffoldRole.List } ?: return null
         val scaffoldEntries = paneEntries.drop(paneEntries.indexOf(list))
+        // The default page is shown, not navigated to: nothing is behind it, so back leaves the group like the list did
+        val defaultOnTop = entries.last().metadata[DefaultDetailKey] == true
         return ListDetailScene(
             listEntry = list,
             entries = scaffoldEntries,
-            previousEntries = entries.dropLast(1),
+            previousEntries = if (defaultOnTop) emptyList() else entries.dropLast(1),
+            backEnabled = !defaultOnTop,
             directive = directive,
             listWidth = listWidth,
             onBack = onBack,
@@ -97,6 +114,7 @@ private class ListDetailScene<T : Any>(
     private val listEntry: NavEntry<T>,
     override val entries: List<NavEntry<T>>,
     override val previousEntries: List<NavEntry<T>>,
+    private val backEnabled: Boolean,
     private val directive: PaneScaffoldDirective,
     private val listWidth: Dp?,
     private val onBack: () -> Unit,
@@ -115,11 +133,17 @@ private class ListDetailScene<T : Any>(
 
     /** What back leads to inside this scene, or null when back leaves it (the list alone: back leaves the app). */
     private val previousValue: ThreePaneScaffoldValue? =
-        if (history.size > 1) valueFor(history.dropLast(1)).takeIf { it != scaffoldValue } else null
+        if (backEnabled && history.size > 1) valueFor(history.dropLast(1)).takeIf { it != scaffoldValue } else null
 
-    /** A list alone is laid out with a single partition, so it fills the window instead of leaving an empty detail. */
+    /** The list has a default page beside it (a group): it is never laid out alone, whatever the history says. */
+    private val listHasDefault: Boolean = listEntry.metadata[HasDefaultDetailKey] == true
+
+    /**
+     * A list alone (Groups) is laid out with a single partition, so it fills the window instead of leaving an empty
+     * detail. A group is not alone: its default page takes the detail pane when no other detail is open.
+     */
     private fun valueFor(history: List<ThreePaneScaffoldDestinationItem<Any>>): ThreePaneScaffoldValue {
-        val listAlone = history.all { it.pane == ListDetailPaneScaffoldRole.List }
+        val listAlone = !listHasDefault && history.all { it.pane == ListDetailPaneScaffoldRole.List }
         return calculateThreePaneScaffoldValue(
             maxHorizontalPartitions = if (listAlone) 1 else directive.maxHorizontalPartitions,
             adaptStrategies = ListDetailPaneScaffoldDefaults.adaptStrategies(),

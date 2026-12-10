@@ -49,7 +49,7 @@ import dev.lacruzjs.sobreio.generated.resources.row_subtitle
 import dev.lacruzjs.sobreio.generated.resources.row_subtitle_three
 import dev.lacruzjs.sobreio.ui.accounts.labelRes
 import dev.lacruzjs.sobreio.ui.components.ErrorText
-import dev.lacruzjs.sobreio.ui.components.TwoColumnLayout
+import dev.lacruzjs.sobreio.ui.components.SingleColumnLayout
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.ui.components.SecondaryButton
 import dev.lacruzjs.sobreio.ui.components.StatCard
@@ -80,23 +80,19 @@ internal fun AccountSummaryTab(
 ) {
     val account = state.account ?: return
     val languageTag = Locale.current.toLanguageTag()
-    // The account itself on the left; what happens around it on the right, each with its own scroll on a wide pane
-    TwoColumnLayout(
+    SingleColumnLayout(
         modifier = modifier,
         spacing = 12.dp,
         top = { ErrorText(state.actionError, modifier = Modifier.fillMaxWidth()) },
-        left = {
-            BalanceSection(account, state, languageTag)
-            BalanceChartSection(state, languageTag, onEvent)
-            state.forecast?.let { ForecastSection(state, it.scheduledInCents, it.scheduledOutCents, it.projectedEndCents, it.shortfallCents, languageTag) }
-        },
-        right = {
-            if (state.flows.isNotEmpty()) FlowsSection(state, languageTag)
-            if (state.upcoming.isNotEmpty()) UpcomingSection(state, languageTag)
-            LatestMovementsSection(state, languageTag, onEvent)
-            BankSection(state, languageTag, onEvent)
-        },
-    )
+    ) {
+        BalanceSection(account, state, languageTag)
+        BalanceChartSection(state, languageTag, onEvent)
+        state.forecast?.let { ForecastSection(state, it.scheduledInCents, it.scheduledOutCents, it.projectedEndCents, it.shortfallCents, languageTag) }
+        if (state.flows.isNotEmpty()) FlowsSection(state, languageTag)
+        if (state.upcoming.isNotEmpty()) UpcomingSection(state, languageTag)
+        LatestMovementsSection(state, languageTag, onEvent)
+        BankSection(state, languageTag, onEvent)
+    }
 }
 
 /**

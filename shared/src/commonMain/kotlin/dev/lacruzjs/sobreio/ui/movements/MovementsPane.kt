@@ -1,13 +1,6 @@
 package dev.lacruzjs.sobreio.ui.movements
 
 import dev.lacruzjs.sobreio.ui.components.displayName
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import dev.lacruzjs.sobreio.ui.components.RightColumnPadding
-import dev.lacruzjs.sobreio.ui.components.LeftColumnPadding
-import dev.lacruzjs.sobreio.ui.components.TwoColumnSplit
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,30 +58,14 @@ fun MovementsPane(
     state: MovementsUiState,
     onEvent: (MovementsEvent) -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the report of the filter on its own page (the Movements tab); null zooms it over the list. */
+    onOpenReport: (() -> Unit)? = null,
 ) {
     Column(modifier = modifier.fillMaxSize()) {
-        // Wide pane: the filters and the totals of what they pick on the left, the rows on the right
-        TwoColumnSplit(
-            modifier = Modifier.weight(1f),
-            narrow = {
-                Column(Modifier.fillMaxSize()) {
-                    FilterChips(state, onEvent)
-                    MovementRows(state, onEvent, withTotals = true, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
-                }
-            },
-            left = {
-                Column(
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(LeftColumnPadding),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    FilterChipsFlow(state, onEvent)
-                    if (state.showsTotals) TotalsCard(state, onEvent)
-                }
-            },
-            right = { MovementRows(state, onEvent, withTotals = false, contentPadding = RightColumnPadding) },
-            leftWeight = 5f,
-            rightWeight = 7f,
-        )
+        Column(Modifier.weight(1f).fillMaxWidth()) {
+            FilterChips(state, onEvent)
+            MovementRows(state, onEvent, onOpenReport, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp))
+        }
         UndoSnackbarHost(
             message = state.undoMessage?.let { message ->
                 val languageTag = Locale.current.toLanguageTag()
@@ -103,12 +80,12 @@ fun MovementsPane(
     MovementsSheets(state, onEvent)
 }
 
-/** The rows of the list with their loading, error and empty states; [withTotals] puts the totals card first. */
+/** The rows of the list with their loading, error and empty states; the totals card comes first. */
 @Composable
 private fun MovementRows(
     state: MovementsUiState,
     onEvent: (MovementsEvent) -> Unit,
-    withTotals: Boolean,
+    onOpenReport: (() -> Unit)?,
     contentPadding: PaddingValues,
 ) {
     Box(
@@ -133,7 +110,7 @@ private fun MovementRows(
             } else {
                 EmptyState(message = stringResource(Res.string.movements_empty))
             }
-            else -> MovementList(state, onEvent, withTotals, contentPadding)
+            else -> MovementList(state, onEvent, onOpenReport, contentPadding)
         }
     }
 }
@@ -148,15 +125,6 @@ private fun FilterChips(state: MovementsUiState, onEvent: (MovementsEvent) -> Un
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(movementChips(state), key = { it.name }) { chip -> MovementFilterChip(chip, state, onEvent) }
-    }
-}
-
-/** The same chips wrapped over several lines: the left column of a wide pane. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun FilterChipsFlow(state: MovementsUiState, onEvent: (MovementsEvent) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        movementChips(state).forEach { chip -> MovementFilterChip(chip, state, onEvent) }
     }
 }
 

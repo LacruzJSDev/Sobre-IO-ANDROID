@@ -29,6 +29,10 @@ fun EnvelopesTabRoute(
     header: TabHeader,
     onOpenEnvelopeForm: (envelopeId: String?) -> Unit,
     onOpenEnvelope: (envelopeId: String) -> Unit,
+    /** The hero card: the page of "Unassigned" (a route; on a tablet it is the page beside the list). */
+    onOpenUnassigned: () -> Unit,
+    /** The id of "Unassigned", once the list is read: the page beside the tab on a tablet is its detail. */
+    onUnassignedKnown: (envelopeId: String) -> Unit,
     onOpenEnvelopeTransfers: () -> Unit,
     viewModel: EnvelopesViewModel = koinViewModel { parametersOf(group.id) },
 ) {
@@ -38,6 +42,8 @@ fun EnvelopesTabRoute(
     // Shown again each time the tab is selected, so it reads the summary and the list again
     LaunchedEffect(Unit) { viewModel.onEvent(EnvelopesEvent.Refresh) }
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(EnvelopesEvent.Refresh) }
+
+    state.unassigned?.id?.let { id -> LaunchedEffect(id) { onUnassignedKnown(id) } }
 
     header(state.isRefreshing) {
         // Every member sees the moves between envelopes; only owner and admin create envelopes
@@ -55,8 +61,8 @@ fun EnvelopesTabRoute(
         onEvent = { event ->
             when (event) {
                 is EnvelopesEvent.EditClicked -> onOpenEnvelopeForm(event.envelopeId)
-                is EnvelopesEvent.OpenClicked -> onOpenEnvelope(event.envelopeId)
-                EnvelopesEvent.TransfersClicked -> onOpenEnvelopeTransfers()
+                is EnvelopesEvent.OpenClicked ->
+                    if (event.envelopeId == state.unassigned?.id) onOpenUnassigned() else onOpenEnvelope(event.envelopeId)
                 else -> viewModel.onEvent(event)
             }
         },

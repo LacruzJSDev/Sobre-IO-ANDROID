@@ -16,18 +16,8 @@ object ContentWidth {
     /** Forms, pickers and the sign-in family. */
     val Form: Dp = 640.dp
 
-    /** Lists and single-column detail content. */
+    /** Lists, tabs and detail content: every screen, whatever the pane's width. */
     val List: Dp = 720.dp
-
-    /** Two-column layouts (Group tab, account and envelope details). */
-    val TwoColumns: Dp = 1120.dp
-
-    /**
-     * A pane at least this wide lays its content out in two columns: each column then gets about a phone's content width
-     * (the hero card and charts are designed for that). An open foldable with the list alone qualifies; a pane beside a
-     * detail does not.
-     */
-    val TwoColumnsMinPane: Dp = 720.dp
 }
 
 /**

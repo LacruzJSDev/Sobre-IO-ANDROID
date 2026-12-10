@@ -60,103 +60,59 @@ import org.jetbrains.compose.resources.stringResource
 internal fun GroupHero(state: GroupSummaryUiState, outlook: GroupOutlook, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
     val hero = LocalHeroColors.current
     val today = state.today
-    val points = remember(state.freeProjection) { state.freeProjection.map { LineChartPoint(it.day.toEpochDays(), it.freeCents) } }
-    val starts = remember(state.periodStarts) { state.periodStarts.map { it.toEpochDays() } }
     val title = stringResource(Res.string.group_hero_free_end)
-    // A tap anywhere on the card opens the page: how far ahead, axes, crosshair, the figure of each day it changes and "Look ahead"
-    val zoom = rememberChartZoom(ZOOM_GROUP_FREE, title) {
-        if (state.freeProjection.isNotEmpty() && today != null) {
-            val first = state.freeProjection.first()
-            val last = state.freeProjection.last()
-            val description = stringResource(
-                Res.string.group_hero_chart_description,
-                formatDayMonth(first.day, languageTag),
-                formatDayMonth(last.day, languageTag),
-                formatMoney(first.freeCents, state.currencyCode, languageTag),
-                formatMoney(last.freeCents, state.currencyCode, languageTag),
+    HeroCard(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.large)
+            .clickable(
+                onClickLabel = stringResource(Res.string.group_hero_open),
+                role = Role.Button,
+                onClick = { onEvent(GroupSummaryEvent.ProjectionClicked) },
+            ),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HeroLabelWithInfo(
+                text = title,
+                infoTitle = title,
+                paragraphs = listOf(Res.string.info_free_today_1, Res.string.info_free_today_2, Res.string.info_free_today_3),
+                helpAnchor = "libre-de-verdad",
+                modifier = Modifier.weight(1f),
             )
-            ChartRangeChips(
-                past = null,
-                onPastSelected = {},
-                ahead = state.aheadRange,
-                onAheadSelected = { onEvent(GroupSummaryEvent.AheadRangeSelected(it)) },
-            )
-            SoftTile(modifier = Modifier.alpha(if (state.isChartLoading) 0.5f else 1f)) {
-                DayLineChart(
-                    points = points,
-                    todayX = today.toEpochDays(),
-                    seriesLabel = stringResource(Res.string.chart_table_free),
-                    currencyCode = state.currencyCode,
-                    languageTag = languageTag,
-                    contentDescription = description,
-                    periodStarts = starts,
+            state.daysLeft?.let { left ->
+                HeroLabel(
+                    text = if (left == 0) {
+                        stringResource(Res.string.group_hero_last_day)
+                    } else {
+                        pluralStringResource(Res.plurals.group_hero_days_left, left, left)
+                    },
                 )
             }
-            // One row per day of up to a year would bury the changes: the first day and each day the figure moves
-            val changes = remember(state.freeProjection) {
-                state.freeProjection.filterIndexed { i, p -> i == 0 || p.freeCents != state.freeProjection[i - 1].freeCents }
-            }
-            ChartTable(
-                columns = listOf(stringResource(Res.string.chart_table_free)),
-                rows = changes.map { ChartTableRow(formatDate(it.day, languageTag), listOf(it.freeCents)) },
-                currencyCode = state.currencyCode,
-                role = MoneyRole.Balance,
-            )
         }
-        LookAheadSection(state, languageTag, onEvent)
-    }
-    ZoomableChart(ZOOM_GROUP_FREE) {
-        HeroCard(
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.large)
-                .clickable(onClickLabel = stringResource(Res.string.group_hero_open), role = Role.Button, onClick = zoom),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                HeroLabelWithInfo(
-                    text = title,
-                    infoTitle = title,
-                    paragraphs = listOf(Res.string.info_free_today_1, Res.string.info_free_today_2, Res.string.info_free_today_3),
-                    helpAnchor = "libre-de-verdad",
-                    modifier = Modifier.weight(1f),
-                )
-                state.daysLeft?.let { left ->
-                    HeroLabel(
-                        text = if (left == 0) {
-                            stringResource(Res.string.group_hero_last_day)
-                        } else {
-                            pluralStringResource(Res.plurals.group_hero_days_left, left, left)
-                        },
-                    )
-                }
-            }
-            HeroFigure(amountCents = outlook.freeProjectedCents, currencyCode = state.currencyCode)
-            val lowest = state.lowestPoint
-            when {
-                outlook.pendingIncomeCents > 0 -> HeroLabel(
-                    text = stringResource(
-                        Res.string.group_hero_income_until,
-                        formatMoney(outlook.pendingIncomeCents, state.currencyCode, languageTag),
-                        formatDayMonth(outlook.periodEnd, languageTag),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                lowest != null -> Text(
-                    text = stringResource(
-                        Res.string.group_hero_drops,
-                        formatMoney(lowest.freeCents, state.currencyCode, languageTag),
-                        formatDayMonth(lowest.day, languageTag),
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = hero.negativeOnContainer,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                else -> Spacer(Modifier.height(0.dp))
-            }
+        HeroFigure(amountCents = outlook.freeProjectedCents, currencyCode = state.currencyCode)
+        val lowest = state.lowestPoint
+        when {
+            outlook.pendingIncomeCents > 0 -> HeroLabel(
+                text = stringResource(
+                    Res.string.group_hero_income_until,
+                    formatMoney(outlook.pendingIncomeCents, state.currencyCode, languageTag),
+                    formatDayMonth(outlook.periodEnd, languageTag),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            lowest != null -> Text(
+                text = stringResource(
+                    Res.string.group_hero_drops,
+                    formatMoney(lowest.freeCents, state.currencyCode, languageTag),
+                    formatDayMonth(lowest.day, languageTag),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = hero.negativeOnContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            else -> Spacer(Modifier.height(0.dp))
         }
     }
 }
-
-private const val ZOOM_GROUP_FREE = "group-free"

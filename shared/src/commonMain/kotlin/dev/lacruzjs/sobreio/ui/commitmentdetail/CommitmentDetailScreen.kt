@@ -1,7 +1,7 @@
 package dev.lacruzjs.sobreio.ui.commitmentdetail
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import androidx.compose.runtime.getValue
-import dev.lacruzjs.sobreio.ui.components.TwoColumnLayout
+import dev.lacruzjs.sobreio.ui.components.SingleColumnLayout
 import dev.lacruzjs.sobreio.ui.components.ContentWidth
 import dev.lacruzjs.sobreio.ui.components.contentMaxWidth
 
@@ -119,7 +119,7 @@ fun CommitmentDetailScreen(
 ) {
     val version = state.version
     Surface(modifier = modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.TwoColumns)) {
+        Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List)) {
             ScreenHeader(
                 isRefreshing = state.isRefreshing,
                 title = state.name,
@@ -168,59 +168,54 @@ private fun DetailContent(
     onEvent: (CommitmentDetailEvent) -> Unit,
 ) {
     val languageTag = Locale.current.toLanguageTag()
-    // What the commitment is and how it changed on the left; every due date on the right, each with its own scroll on a
-    // wide pane
-    TwoColumnLayout(
-        left = {
-            val rest = listOfNotNull(
-                frequencyText(version, languageTag),
-                if (state.isArchived) stringResource(Res.string.group_archived_label) else null,
-            ).reduceOrNull { acc, part -> stringResource(Res.string.row_subtitle, acc, part) }
-            Row(modifier = Modifier.padding(horizontal = 4.dp)) {
-                MoneyText(
-                    amountCents = state.signedCents,
-                    currencyCode = state.currencyCode,
-                    role = MoneyRole.Flow,
+    SingleColumnLayout {
+        val rest = listOfNotNull(
+            frequencyText(version, languageTag),
+            if (state.isArchived) stringResource(Res.string.group_archived_label) else null,
+        ).reduceOrNull { acc, part -> stringResource(Res.string.row_subtitle, acc, part) }
+        Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+            MoneyText(
+                amountCents = state.signedCents,
+                currencyCode = state.currencyCode,
+                role = MoneyRole.Flow,
+                style = MaterialTheme.typography.titleMedium,
+            )
+            // The separator comes from the same "a · b" resource, with nothing before it
+            if (rest != null) {
+                Text(
+                    text = stringResource(Res.string.row_subtitle, "", rest),
                     style = MaterialTheme.typography.titleMedium,
                 )
-                // The separator comes from the same "a · b" resource, with nothing before it
-                if (rest != null) {
-                    Text(
-                        text = stringResource(Res.string.row_subtitle, "", rest),
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                }
             }
+        }
 
-            state.funding?.let { FundingBlock(it, state.fundingEnvelopeName, state.currencyCode, languageTag) }
+        state.funding?.let { FundingBlock(it, state.fundingEnvelopeName, state.currencyCode, languageTag) }
 
-            CollapsibleListSection(
-                title = stringResource(Res.string.commitment_detail_changes_title),
-                count = state.versions.size,
-                items = state.versions,
-                // One version is nothing to hide; a long story starts folded
-                initiallyExpanded = state.versions.size == 1,
-                itemKey = { it.version.id },
-            ) { VersionItem(it, state.currencyCode, languageTag) }
-        },
-        right = {
-            CollapsibleListSection(
-                title = stringResource(Res.string.commitment_detail_history_title),
-                count = state.occurrencesTotal,
-                items = state.occurrences,
-                initiallyExpanded = true,
-                emptyText = stringResource(Res.string.commitment_detail_history_empty),
-                itemKey = { it.dueDate.toString() },
-                isLoadingMore = state.isLoadingMore,
-                loadMoreFailed = state.loadMoreFailed,
-                onLoadMore = if (state.hasMoreOccurrences) {
-                    { onEvent(CommitmentDetailEvent.LoadMoreOccurrences) }
-                } else {
-                    null
-                },
-            ) { OccurrenceItem(it, state.currencyCode, languageTag) }
-        },
-    )
+        CollapsibleListSection(
+            title = stringResource(Res.string.commitment_detail_changes_title),
+            count = state.versions.size,
+            items = state.versions,
+            // One version is nothing to hide; a long story starts folded
+            initiallyExpanded = state.versions.size == 1,
+            itemKey = { it.version.id },
+        ) { VersionItem(it, state.currencyCode, languageTag) }
+
+        CollapsibleListSection(
+            title = stringResource(Res.string.commitment_detail_history_title),
+            count = state.occurrencesTotal,
+            items = state.occurrences,
+            initiallyExpanded = true,
+            emptyText = stringResource(Res.string.commitment_detail_history_empty),
+            itemKey = { it.dueDate.toString() },
+            isLoadingMore = state.isLoadingMore,
+            loadMoreFailed = state.loadMoreFailed,
+            onLoadMore = if (state.hasMoreOccurrences) {
+                { onEvent(CommitmentDetailEvent.LoadMoreOccurrences) }
+            } else {
+                null
+            },
+        ) { OccurrenceItem(it, state.currencyCode, languageTag) }
+    }
 }
 
 /** The reservation of a funded commitment: what this period sets aside and how far the cycle has got. */

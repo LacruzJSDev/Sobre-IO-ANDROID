@@ -39,7 +39,7 @@ class EnvelopesViewModelTest : MainDispatcherTest() {
     private val memberRepository = FakeMemberRepository()
     private val old = Envelope("4", "g1", "Old", EnvelopeKind.Saving, 0, 0, archivedAt = "2026-11-01T10:00:00Z", purpose = EnvelopePurpose.Savings)
     private val calendar = FakeCalendarRepository()
-    private val viewModel by lazy { EnvelopesViewModel("g1", repository, memberRepository, FakeEnvelopeTransferRepository(), FakeGroupSummaryRepository(), calendar) }
+    private val viewModel by lazy { EnvelopesViewModel("g1", repository, memberRepository, calendar) }
 
     private fun EnvelopesUiState.section(purpose: EnvelopePurpose): List<Envelope> =
         sections.firstOrNull { it.first == purpose }?.second.orEmpty()

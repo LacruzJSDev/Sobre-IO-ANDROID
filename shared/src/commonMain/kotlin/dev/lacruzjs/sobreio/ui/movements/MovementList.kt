@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MovementList(
     state: MovementsUiState,
     onEvent: (MovementsEvent) -> Unit,
-    withTotals: Boolean,
+    onOpenReport: (() -> Unit)?,
     contentPadding: PaddingValues,
 ) {
     val languageTag = Locale.current.toLanguageTag()
@@ -90,7 +92,7 @@ internal fun MovementList(
 
     // A new filter's answer starts at the top, where its totals card is; the card arrives after the rows, so it scrolls
     // up again when the card appears and the list was at the top (inserted above the first row, it would stay hidden)
-    val totalsShown = withTotals && state.showsTotals
+    val totalsShown = state.showsTotals
     var topFor by remember { mutableStateOf(state.shownFilter) }
     LaunchedEffect(state.shownFilter, totalsShown) {
         if (state.shownFilter != topFor) {
@@ -120,7 +122,7 @@ internal fun MovementList(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (withTotals && state.showsTotals) item(key = "totals") { TotalsCard(state, onEvent) }
+        if (state.showsTotals) item(key = "totals") { TotalsCard(state, onEvent, onOpenReport) }
         if (state.actionError != null) {
             item(key = "action-error") {
                 ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp))
@@ -198,6 +200,7 @@ private fun DayHeader(section: DaySection, languageTag: String) {
  * account), and line 2 always reserved for the tags so rows keep the same height: up to 3, or 2 and "+N".
  * "Unassigned" is not named: it is the default and would repeat on most rows.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MovementRow(movement: Movement, state: MovementsUiState, languageTag: String) {
     // On an account's list each row is that account's side; in the group ledger a transfer is one row, shown unsigned
@@ -239,14 +242,14 @@ private fun MovementRow(movement: Movement, state: MovementsUiState, languageTag
             color = EntityColor.fromHex(account?.color),
         )
         Column(modifier = Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
-            Row {
+            // The concept comes first and takes the line; the secondary text goes under it when it does not fit beside it
+            FlowRow(verticalArrangement = Arrangement.Top) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    // Takes what is left, never pushing the envelope out
-                    modifier = Modifier.weight(1f, fill = false).alignByBaseline(),
+                    
                 )
                 if (aside != null) {
                     Text(
@@ -255,7 +258,7 @@ private fun MovementRow(movement: Movement, state: MovementsUiState, languageTag
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(start = 4.dp).widthIn(max = 130.dp).alignByBaseline(),
+                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
             }

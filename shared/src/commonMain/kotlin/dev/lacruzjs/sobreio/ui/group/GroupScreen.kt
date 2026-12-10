@@ -27,6 +27,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.lacruzjs.sobreio.domain.model.Group
+import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 import dev.lacruzjs.sobreio.generated.resources.Res
@@ -81,13 +82,19 @@ fun GroupRoute(
     onCloseDetails: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenReview: () -> Unit,
+    onOpenProjection: () -> Unit,
+    onOpenAccountsTotal: () -> Unit,
+    onOpenMovementsReport: (MovementFilter) -> Unit,
     onOpenAccountForm: (accountId: String?) -> Unit,
     onOpenAccount: (accountId: String) -> Unit,
     onOpenEnvelopeForm: (envelopeId: String?) -> Unit,
     onOpenEnvelope: (envelopeId: String) -> Unit,
+    onOpenUnassigned: () -> Unit,
     onOpenEnvelopeTransfers: () -> Unit,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
     onOpenTransferForm: (TransferSuggestion) -> Unit,
+    /** The tab selection and what the pages beside the tabs need to know; see [GroupTabState]. */
+    tabState: GroupTabState,
     modifier: Modifier = Modifier,
     viewModel: GroupViewModel = koinViewModel { parametersOf(groupId) },
     // The same instance the Group tab shows: the shell reads it for the tab's badge, whichever tab is open
@@ -95,22 +102,22 @@ fun GroupRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val summaryState by summaryViewModel.state.collectAsStateWithLifecycle()
-    // Saved as the enum's position: it is the one thing the platform savers are sure to handle
-    var selectedIndex by rememberSaveable { mutableStateOf(GroupTab.Group.ordinal) }
+    // Held above the group's entry, saved there: the page beside the tab follows it
+    val selectedTab = tabState.tab
     // Debug request log: each tab's requests under its own name (reported while composing, as AppNavigation does)
     val requestObserver: RequestObserver = koinInject()
-    remember(selectedIndex) { requestObserver.screen("Group · ${GroupTab.entries[selectedIndex].name}") }
+    remember(selectedTab) { requestObserver.screen("Group · ${selectedTab.name}") }
     // Every tab change goes through here: a detail open beside the list belongs to the tab being left, so it closes
     fun selectTab(tab: GroupTab) {
-        if (tab.ordinal == selectedIndex) return
-        selectedIndex = tab.ordinal
+        if (tab == selectedTab) return
+        tabState.tab = tab
         onCloseDetails()
     }
 
     // Changes made elsewhere in the group are read as they happen (D-55). Each tab route reads its own while it is on
     // display (the Group tab too); with another tab open the shell reads only what the Group tab's badge counts, the due
     // dates to review, not the whole tab (plan de rendimiento, phase 3.1)
-    val groupTabShown = selectedIndex == GroupTab.Group.ordinal
+    val groupTabShown = selectedTab == GroupTab.Group
     RefreshOnRemoteChange { if (!groupTabShown) summaryViewModel.onEvent(GroupSummaryEvent.RefreshPending) }
 
     // Back from the group settings: the group may have been renamed, archived or left
@@ -128,7 +135,7 @@ fun GroupRoute(
     }
 
     GroupScreen(
-        state = state.copy(selectedTab = GroupTab.entries[selectedIndex], pendingCount = summaryState.pendingCount),
+        state = state.copy(selectedTab = selectedTab, pendingCount = summaryState.pendingCount),
         onEvent = { event ->
             when (event) {
                 GroupEvent.MenuClicked -> onOpenGroups()
@@ -148,6 +155,7 @@ fun GroupRoute(
                     header = header,
                     onOpenSettings = onOpenSettings,
                     onOpenReview = onOpenReview,
+                    onOpenProjection = onOpenProjection,
                     onOpenAccount = onOpenAccount,
                     onOpenEnvelope = onOpenEnvelope,
                     onShowEnvelopes = { selectTab(GroupTab.Envelopes) },
@@ -159,16 +167,24 @@ fun GroupRoute(
                     header = header,
                     onOpenAccountForm = onOpenAccountForm,
                     onOpenAccount = onOpenAccount,
-                    onOpenTransferForm = onOpenTransferForm,
+                    onOpenTotal = onOpenAccountsTotal,
                 )
                 GroupTab.Envelopes -> EnvelopesTabRoute(
                     group = group,
                     header = header,
                     onOpenEnvelopeForm = onOpenEnvelopeForm,
                     onOpenEnvelope = onOpenEnvelope,
+                    onOpenUnassigned = onOpenUnassigned,
+                    onUnassignedKnown = { id -> tabState.unassignedEnvelopeId = id },
                     onOpenEnvelopeTransfers = onOpenEnvelopeTransfers,
                 )
-                GroupTab.Movements -> MovementsTabRoute(group = group, header = header, onOpenMovementForm = onOpenMovementForm)
+                GroupTab.Movements -> MovementsTabRoute(
+                    group = group,
+                    header = header,
+                    onOpenMovementForm = onOpenMovementForm,
+                    onOpenReport = onOpenMovementsReport,
+                    onShownFilterChanged = { filter -> tabState.movementsFilter = filter },
+                )
             }
         },
     )
@@ -244,8 +260,8 @@ fun GroupScreen(
     ) {
         Surface(modifier = Modifier.fillMaxSize()) {
             Column(
-                // Every tab lays out two columns on a wide pane (Movements: the filters and their totals beside the rows)
-                modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.TwoColumns),
+                // Every tab is its phone screen, held to a list's width and centred, whatever the pane
+                modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List),
             ) {
                 // Same header on every tab: the group, its menu button, and on the right what the tab adds
                 val header: TabHeader = { tabRefreshing, actions ->

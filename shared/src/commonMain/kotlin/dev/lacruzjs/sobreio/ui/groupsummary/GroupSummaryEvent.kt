@@ -1,7 +1,5 @@
 package dev.lacruzjs.sobreio.ui.groupsummary
 
-import kotlinx.datetime.LocalDate
-import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.GroupWarning
 import dev.lacruzjs.sobreio.domain.model.TransferSuggestion
 
@@ -15,12 +13,8 @@ sealed interface GroupSummaryEvent {
     /** Reads only the due dates to review: the badge of the Group tab while another tab is on display. */
     data object RefreshPending : GroupSummaryEvent
 
-    /** "Look until": the group's figures up to that day (`group_outlook(p_until)`); cleared hides them. */
-    data class LookAheadSelected(val day: LocalDate) : GroupSummaryEvent
-    data object LookAheadCleared : GroupSummaryEvent
-
-    /** The zoomed free-money chart's chips: how many periods the projection looks ahead (D-59). */
-    data class AheadRangeSelected(val range: AheadRange) : GroupSummaryEvent
+    /** A tap on the hero card: handled by the Route, which opens the projection's page. */
+    data object ProjectionClicked : GroupSummaryEvent
 
     /** Handled by the Route, which opens the review screen. */
     data object ReviewClicked : GroupSummaryEvent

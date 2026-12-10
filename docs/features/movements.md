@@ -47,10 +47,12 @@ The ledger with filters, search, totals, reports and export.
   on "This period" (D2: `MovementsViewModel` reads the group's calendar before the first page and puts `DatePreset.ThisPeriod` on the filter; the list of an
   account, envelope or tag opens without dates). `ui/movements/MovementsTotals.kt`: `TotalsCard` is a `HeroCard` "Net of the period"
   (`movements_totals_net_period`, plain "Net" when the dates are not a period) with the date filter in force at the right (preset name, the range, or "All dates"), the
-  net figure and one line "In X · Out Y" (`MovementTotals`); it is a `ZoomableChart` that grows into the report page (by period: in/out
-  columns and a `ChartTable`; by envelope: name, amount and a bar). Wide pane: `MovementsPane` is a `TwoColumnSplit` (left:
-  `FilterChipsFlow` and the totals card; right: the rows); narrow: the chips row and the card as the
-  list's first item. The group shell and `FixedFilterMovementsScreen` are `ContentWidth.TwoColumns` wide. Tapping a tag in Tags
+  net figure and one line "In X · Out Y" (`MovementTotals`); tapping it opens the report page `MovementsReport(groupId, filter)` (`ui/movementsreport/`: the `ReportPage` with the list's
+  filters in its key; a `detailPane` route, full screen on a phone). Beside the list the Movements tab's default page is that same
+  report, and when the filters change with it open the list replaces it (`openDetail`). In the level 3 lists (account, envelope, tag)
+  the card is still a `ZoomableChart` that grows into the report (by period: in/out columns and a `ChartTable`; by envelope: name,
+  amount and a bar). `MovementsPane` is always one column: the chips row and the card are the list's first items; there is no filter
+  column on a wide pane. The group shell and `FixedFilterMovementsScreen` are `ContentWidth.List` wide. Tapping a tag in Tags
   (any member; editing stays a swipe) opens `TagMovements(groupId, tagId)` (level 4, extra pane): the same pane through
   `TagMovementsRoute`, starting filtered by the tag, so its totals and report are the tag's.
 - Export (`ui/export`, D-36): a download icon in the

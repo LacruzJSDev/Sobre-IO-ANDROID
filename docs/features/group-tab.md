@@ -45,7 +45,8 @@ The group's summary: really free money, the next movements with what to review, 
   Reads in two steps (plan de rendimiento 3.1): the top of the tab (hero, projection, pending, next movements, which ask as soon
   as today's date is in, and what the warnings need) at once, then it paints; then what sits below the fold (spending per envelope
   and the flows) together. It used to take three rounds one after another before painting.
-- The Group tab's left column ends with a
+- The page `GroupProjection(groupId)` (`ui/groupprojection/`; opened by tapping the hero card, full screen on a phone, and the Group
+  tab's default page beside the list) holds the projection chart with its Ahead chips and a
   "Look ahead" section (`group_outlook(p_until)`, `GroupSummaryRepository.getOutlookUntil`: free today, the database figures that
   explain it when above 0 (`committed_shortfall`, `pending_targets` "Envelope targets of the next periods" when the day is past the
   period end, `pending_out`, `pending_income`), and "Free on <day>" emphasised).

@@ -973,14 +973,6 @@
     <string name="chart_enlarge">Enlarge chart</string>
     <string name="chart_table_balance">Balance</string>
     <string name="chart_table_free">Free</string>
-    <string name="accounts_plan_title">To keep every account above zero</string>
-    <string name="accounts_plan_move">Move %1$s from %2$s to %3$s before %4$s</string>
-    <string name="accounts_plan_uncovered">No other account can cover %1$s for %2$s</string>
-    <string name="accounts_upcoming_title">Coming up until %1$s</string>
-    <string name="accounts_upcoming_empty">Nothing else is due until the end of the period</string>
-    <string name="envelopes_payments_title">Payments until %1$s</string>
-    <string name="envelopes_payments_empty">No envelope has anything else to pay this period</string>
-    <string name="envelopes_latest_moves_title">Latest moves between envelopes</string>
     <string name="action_what_is_this">What is %1$s?</string>
     <string name="info_free_today_1">What will be free at the end of the period: the money in Unassigned minus what the envelopes have gone below zero, once the due payments are made and the expected income arrives.</string>
     <string name="info_free_today_2">Tap the card to see how it moves day by day (dashed is the future) and to look ahead to any other day.</string>
@@ -1035,6 +1027,7 @@
     <string name="group_hero_free_end">Free at end of period</string>
     <string name="group_hero_income_until">+%1$s of expected income until %2$s</string>
     <string name="group_hero_open">Open the projection</string>
+    <string name="accounts_total_open">Open the total in accounts</string>
     <string name="accounts_hero_footer">In envelopes %1$s · Outside %2$s</string>
     <string name="envelope_detail_where_from">Where it comes from</string>
     <string name="movements_totals_net_period">Net of the period</string>

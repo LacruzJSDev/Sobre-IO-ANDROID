@@ -94,40 +94,6 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun theProjectionLooksThreePeriodsAheadEvenOnTheLastDay() {
-        calendar.today = LocalDate(2026, 11, 30)
-        loaded()
-
-        // Not just the last day of the period: November, December and January
-        assertEquals(LocalDate(2027, 1, 31), summary.projectionUntil)
-        assertEquals(listOf(LocalDate(2026, 12, 1), LocalDate(2027, 1, 1)), viewModel.state.value.periodStarts)
-    }
-
-    @Test
-    fun theZoomedChipsReadTheProjectionAgain() {
-        loaded()
-        viewModel.onEvent(GroupSummaryEvent.AheadRangeSelected(AheadRange.OneYear))
-
-        assertEquals(LocalDate(2027, 10, 31), summary.projectionUntil)
-        assertEquals(AheadRange.OneYear, viewModel.state.value.aheadRange)
-        assertFalse(viewModel.state.value.isChartLoading)
-    }
-
-    @Test
-    fun aRangeThatCannotBeReadGoesBackToThePreviousOneWithoutAnError() {
-        summary.freeProjection = listOf(point(14, 100_000), point(30, 90_000))
-        loaded()
-        summary.projectionResult = Result.failure(AppError.Network)
-        viewModel.onEvent(GroupSummaryEvent.AheadRangeSelected(AheadRange.OneYear))
-
-        val state = viewModel.state.value
-        assertEquals(AheadRange.ThreePeriods, state.aheadRange)
-        assertEquals(listOf(point(14, 100_000), point(30, 90_000)), state.freeProjection)
-        assertFalse(state.isChartLoading)
-        assertNull(state.actionError)
-    }
-
-    @Test
     fun aRefreshThatCannotReadTheChartKeepsTheLastOne() {
         summary.freeProjection = listOf(point(14, 100_000), point(30, 90_000))
         loaded()
@@ -136,15 +102,6 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
 
         assertEquals(listOf(point(14, 100_000), point(30, 90_000)), viewModel.state.value.freeProjection)
         assertNull(viewModel.state.value.actionError)
-    }
-
-    @Test
-    fun withoutTheCalendarTheProjectionStopsAtTheEndOfThePeriod() {
-        calendar.calendarResult = Result.failure(AppError.Network)
-        loaded()
-
-        assertNull(summary.projectionUntil)
-        assertTrue(viewModel.state.value.periodStarts.isEmpty())
     }
 
     @Test
@@ -484,21 +441,4 @@ class GroupSummaryViewModelTest : MainDispatcherTest() {
         assertEquals(AppError.Network, state.actionError)
     }
 
-    @Test
-    fun lookingAheadAsksTheDatabaseForThatDayAndClearingHidesIt() {
-        val vm = loaded()
-        val day = LocalDate(2026, 12, 31)
-        summary.outlookUntil = summary.outlook.copy(periodEnd = day, freeProjectedCents = 12_300)
-
-        vm.onEvent(GroupSummaryEvent.LookAheadSelected(day))
-
-        assertTrue("getOutlookUntil($day)" in summary.calls)
-        assertEquals(day, vm.state.value.lookAheadDay)
-        assertEquals(12_300L, vm.state.value.lookAhead?.freeProjectedCents)
-
-        vm.onEvent(GroupSummaryEvent.LookAheadCleared)
-
-        assertNull(vm.state.value.lookAhead)
-        assertNull(vm.state.value.lookAheadDay)
-    }
 }
