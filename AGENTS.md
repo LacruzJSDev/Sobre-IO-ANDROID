@@ -238,8 +238,8 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   a connection has no URL. The key has no default: the client is created lazily by Koin and fails on first use
   without one. Changing `local.properties` needs a rebuild.
 - The iOS simulator shares the Mac's network, so there the local stack is `http://127.0.0.1:54321`. `DEV_SUPABASE_URL_IOS`
-  sets it; when missing it is `DEV_SUPABASE_URL` with `10.0.2.2` replaced by `127.0.0.1`. A physical iPhone running a
-  Debug build needs the Mac's LAN address in `DEV_SUPABASE_URL_IOS`; Release uses `PROD_SUPABASE_URL`.
+  sets it; when missing it is `DEV_SUPABASE_URL` with `10.0.2.2` replaced by `127.0.0.1`. A physical iPhone or iPad
+  always uses `PROD_SUPABASE_URL`, a Debug run from Xcode included.
 
 ## Navigation pattern (user actions and results)
 
