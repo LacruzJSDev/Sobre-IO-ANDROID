@@ -14,6 +14,7 @@ import kotlin.native.Platform
 @OptIn(ExperimentalNativeApi::class)
 fun setUpKoin(googleSignIn: IosGoogleSignInProvider?) {
     IosGoogleSignInRegistry.provider = googleSignIn
-    // A Debug build of the Xcode project links a debug framework: the request log is on there
-    initKoin(debugBuild = Platform.isDebugBinary)
+    // embedAndSignAppleFrameworkForXcode links a debug framework for the Debug configuration of the Xcode project and a
+    // release one for Release: Debug has the request log and the local stack, Release the hosted project
+    initKoin(debugBuild = Platform.isDebugBinary, production = !Platform.isDebugBinary)
 }

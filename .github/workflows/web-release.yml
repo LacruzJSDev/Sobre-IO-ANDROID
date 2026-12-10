@@ -3,7 +3,8 @@
 # (scripts/fetch-web-app.sh), so after this job: redeploy the website from Cloudflare or push to it.
 #
 # Needs these repository variables (Settings > Secrets and variables > Actions > Variables). They are public values,
-# the same the APK carries, so they are variables and not secrets:
+# the same the APK carries, so they are variables and not secrets. They become the PROD_… keys of local.properties: the
+# production bundle of wasmJsBrowserDistribution uses AppConfig.PRODUCTION (docs/architecture.md, "Configuration"):
 #   SUPABASE_URL               https://<project>.supabase.co
 #   SUPABASE_PUBLISHABLE_KEY   the publishable (anon) key, never the secret one
 #   GOOGLE_WEB_CLIENT_ID       optional; Google sign-in is not on the web yet
@@ -49,7 +50,11 @@ jobs:
             echo "::error::Set the repository variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY"
             exit 1
           fi
+          # PROD_… for this code; the unprefixed keys too, for an older tag (workflow_dispatch) whose code only reads those
           {
+            echo "PROD_SUPABASE_URL=$SUPABASE_URL"
+            echo "PROD_SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+            echo "PROD_GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"
             echo "SUPABASE_URL=$SUPABASE_URL"
             echo "SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
             echo "GOOGLE_WEB_CLIENT_ID=$GOOGLE_WEB_CLIENT_ID"

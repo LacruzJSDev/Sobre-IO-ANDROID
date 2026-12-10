@@ -32,7 +32,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      # No local.properties in CI: AppConfig falls back to the emulator URL and an empty key,
+      # No local.properties in CI: both connections of AppConfig fall back to the emulator URL and an empty key,
       # which is enough to build and run unit tests (they never reach Supabase).
       # The shared code for iOS is compiled by the "ios" job below.
       # checkIosVersion: iosApp/project.yml and Info.plist carry the same version as gradle.properties
