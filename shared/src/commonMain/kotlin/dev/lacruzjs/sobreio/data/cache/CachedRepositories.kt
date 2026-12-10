@@ -62,8 +62,6 @@ class CachedAccountDetailRepository(
         cache.get("account.balanceSeries", accountId, from, to, points) { remote.getBalanceSeries(accountId, from, to, points) }
     override suspend fun getProjection(accountId: String, until: LocalDate?) =
         cache.get("account.projection", accountId, until) { remote.getProjection(accountId, until) }
-    override suspend fun getPeriodFlows(accountId: String, periods: Int) =
-        cache.get("account.periodFlows", accountId, periods) { remote.getPeriodFlows(accountId, periods) }
     override suspend fun getUpcoming(groupId: String, accountId: String, from: LocalDate, to: LocalDate) =
         cache.get("account.upcoming", groupId, accountId, from, to) { remote.getUpcoming(groupId, accountId, from, to) }
     override suspend fun getLatestMovements(accountId: String, count: Int) =

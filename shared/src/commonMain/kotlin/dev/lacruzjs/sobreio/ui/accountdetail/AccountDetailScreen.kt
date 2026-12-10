@@ -41,7 +41,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountKind
 import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.MovementKind
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
 import dev.lacruzjs.sobreio.generated.resources.Res
@@ -277,14 +276,6 @@ private val previewState = AccountDetailUiState(
     ),
     forecast = AccountForecast(129_815, 100_000, 69_815, 160_000, 60_000, 12_000),
     shortfallDate = LocalDate(2026, 11, 20),
-    flows = listOf(
-        PeriodFlow("1", LocalDate(2026, 6, 1), LocalDate(2026, 6, 30), 200_000, 180_000),
-        PeriodFlow("2", LocalDate(2026, 7, 1), LocalDate(2026, 7, 31), 210_000, 250_000),
-        PeriodFlow("3", LocalDate(2026, 8, 1), LocalDate(2026, 8, 31), 190_000, 160_000),
-        PeriodFlow("4", LocalDate(2026, 9, 1), LocalDate(2026, 9, 30), 230_000, 170_000),
-        PeriodFlow("5", LocalDate(2026, 10, 1), LocalDate(2026, 10, 31), 205_000, 190_000),
-        PeriodFlow("6", LocalDate(2026, 11, 1), LocalDate(2026, 11, 30), 120_000, 90_000),
-    ),
     upcoming = listOf(UpcomingItem("c", "Alquiler", LocalDate(2026, 11, 20), -69_815)),
     movements = listOf(
         MovementRowState(

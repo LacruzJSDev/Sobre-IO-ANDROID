@@ -9,7 +9,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.BankComparison
 import dev.lacruzjs.sobreio.domain.model.BankImportSummary
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
 import dev.lacruzjs.sobreio.ui.undo.UndoMessage
@@ -86,7 +85,6 @@ data class AccountDetailUiState(
     val forecast: AccountForecast? = null,
     /** Day on which the balance is lowest, when the forecast has a shortfall. */
     val shortfallDate: LocalDate? = null,
-    val flows: List<PeriodFlow> = emptyList(),
     val upcoming: List<UpcomingItem> = emptyList(),
     val movements: List<MovementRowState> = emptyList(),
     /** Not null while the comparison sheet is open. */

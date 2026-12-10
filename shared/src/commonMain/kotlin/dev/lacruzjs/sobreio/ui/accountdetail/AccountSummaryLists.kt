@@ -1,4 +1,4 @@
-// Account detail Summary: next due items and the latest movements.
+// Account detail Summary: "Until end of period" and the latest movements.
 
 package dev.lacruzjs.sobreio.ui.accountdetail
 
@@ -20,13 +20,18 @@ import dev.lacruzjs.sobreio.generated.resources.action_see_all_movements
 import dev.lacruzjs.sobreio.generated.resources.ic_list
 import dev.lacruzjs.sobreio.generated.resources.detail_no_movements
 import dev.lacruzjs.sobreio.generated.resources.detail_section_latest
-import dev.lacruzjs.sobreio.generated.resources.detail_section_upcoming
+import dev.lacruzjs.sobreio.generated.resources.detail_section_until_end
+import dev.lacruzjs.sobreio.generated.resources.forecast_projected_end
+import dev.lacruzjs.sobreio.generated.resources.forecast_shortfall
 import dev.lacruzjs.sobreio.generated.resources.envelopes_unassigned
 import dev.lacruzjs.sobreio.generated.resources.movement_from_account
 import dev.lacruzjs.sobreio.generated.resources.movement_to_account
 import dev.lacruzjs.sobreio.ui.accounts.labelRes
 import dev.lacruzjs.sobreio.ui.components.EntityAvatar
 import dev.lacruzjs.sobreio.ui.components.FormSection
+import dev.lacruzjs.sobreio.ui.components.StatCard
+import dev.lacruzjs.sobreio.ui.components.StatRow
+import dev.lacruzjs.sobreio.ui.format.formatMoney
 import dev.lacruzjs.sobreio.ui.format.formatDate
 import dev.lacruzjs.sobreio.ui.format.formatDayMonth
 import dev.lacruzjs.sobreio.ui.theme.MoneyRole
@@ -35,30 +40,55 @@ import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
 import dev.lacruzjs.sobreio.ui.components.IconActionButton
 
+/**
+ * "Until end of period": what is due before the period closes (the upcoming rows) and, last and emphasised, the balance
+ * the account is projected to end with, with the shortfall warning when it dips below zero on the way. Both come from the
+ * database (`upcoming_occurrences`, `account_forecast`); nothing is summed here. Left out when it has neither.
+ */
 @Composable
-internal fun UpcomingSection(state: AccountDetailUiState, languageTag: String) {
-    FormSection(title = stringResource(Res.string.detail_section_upcoming)) {
-        SoftTile {
-            state.upcoming.forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(text = item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            text = formatDate(item.dueDate, languageTag),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+internal fun UntilEndOfPeriodSection(state: AccountDetailUiState, languageTag: String) {
+    val forecast = state.forecast
+    if (state.upcoming.isEmpty() && forecast == null) return
+    FormSection(title = stringResource(Res.string.detail_section_until_end)) {
+        if (state.upcoming.isNotEmpty()) {
+            SoftTile {
+                state.upcoming.forEach { item ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(text = item.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                text = formatDate(item.dueDate, languageTag),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        MoneyText(
+                            amountCents = item.amountCents,
+                            currencyCode = state.currencyCode,
+                            role = MoneyRole.Flow,
+                            style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.End,
+                            maxLines = 1,
                         )
                     }
-                    MoneyText(
-                        amountCents = item.amountCents,
-                        currencyCode = state.currencyCode,
-                        role = MoneyRole.Flow,
-                        style = MaterialTheme.typography.titleMedium,
-                        textAlign = TextAlign.End,
-                        maxLines = 1,
-                    )
                 }
             }
+        }
+        if (forecast != null) {
+            val date = state.shortfallDate ?: state.periodEnd ?: state.today
+            StatCard(
+                currencyCode = state.currencyCode,
+                rows = listOf(StatRow(stringResource(Res.string.forecast_projected_end), forecast.projectedEndCents, MoneyRole.Balance, emphasised = true)),
+                warning = if (forecast.shortfallCents > 0) {
+                    stringResource(
+                        Res.string.forecast_shortfall,
+                        formatMoney(forecast.shortfallCents, state.currencyCode, languageTag),
+                        date?.let { formatDayMonth(it, languageTag) }.orEmpty(),
+                    )
+                } else {
+                    null
+                },
+            )
         }
     }
 }

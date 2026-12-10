@@ -23,16 +23,6 @@ internal data class BalancePointDto(val day: String, val balance: Long = 0)
 @Serializable
 internal data class ProjectionPointDto(val day: String, val balance: Long = 0, val scheduled: Long = 0)
 
-/** A row of `account_period_flows`. */
-@Serializable
-internal data class PeriodFlowDto(
-    @SerialName("period_id") val periodId: String,
-    @SerialName("start_date") val startDate: String,
-    @SerialName("end_date") val endDate: String,
-    val inflow: Long = 0,
-    val outflow: Long = 0,
-)
-
 /** A row of `upcoming_occurrences`. */
 @Serializable
 internal data class UpcomingDto(

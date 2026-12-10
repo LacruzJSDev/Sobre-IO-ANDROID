@@ -181,7 +181,6 @@ class AccountDetailViewModel(
             val forecast = async { detail.getForecast(groupId, accountId) }
             val series = async { detail.getBalanceSeries(accountId, window.from, today) }
             val projection = async { detail.getProjection(accountId, window.until) }
-            val flows = async { detail.getPeriodFlows(accountId, FLOW_PERIODS) }
             val upcoming = async { detail.getUpcoming(groupId, accountId, today, upcomingTo) }
             val movements = async { detail.getLatestMovements(accountId, LATEST_MOVEMENTS) }
             val memberList = async { members.getMembers(groupId) }
@@ -193,14 +192,12 @@ class AccountDetailViewModel(
             val forecastResult = forecast.await()
             val seriesResult = series.await()
             val projectionResult = projection.await()
-            val flowsResult = flows.await()
             val upcomingResult = upcoming.await()
             val movementsResult = movements.await()
             val failure = periodResult.exceptionOrNull()
                 ?: forecastResult.exceptionOrNull()
                 ?: seriesResult.exceptionOrNull()
                 ?: projectionResult.exceptionOrNull()
-                ?: flowsResult.exceptionOrNull()
                 ?: upcomingResult.exceptionOrNull()
                 ?: movementsResult.exceptionOrNull()
             if (failure != null) return@coroutineScope failure.asAppError()
@@ -237,7 +234,6 @@ class AccountDetailViewModel(
                     periodStarts = window.periodStarts,
                     forecast = accountForecast,
                     shortfallDate = shortfall,
-                    flows = flowsResult.getOrThrow(),
                     upcoming = upcomingResult.getOrThrow().take(UPCOMING_ITEMS),
                     movements = movementsResult.getOrThrow().map { m -> m.toRow(people, envelopeNames, allAccounts.associate { a -> a.id to a.name }) },
                 )
@@ -368,7 +364,6 @@ class AccountDetailViewModel(
 
     companion object {
         const val COMPARE_DEBOUNCE_MILLIS = 400L
-        const val FLOW_PERIODS = 6
         /** The detail shows few; the movements icon opens all of them. */
         const val LATEST_MOVEMENTS = 3
         const val UPCOMING_ITEMS = 3

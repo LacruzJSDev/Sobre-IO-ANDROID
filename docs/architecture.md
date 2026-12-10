@@ -277,7 +277,7 @@ What every screen relies on. The screens themselves are described in `docs/featu
   `MenuButton`, `AddIconButton`, the header gear, search and close, steppers, clear date, password eye and the zoom's X were
   wrapped). `ui/components/InfoButton.kt`: `InfoButton(title, paragraphs)` is a 16 dp ⓘ (32 dp target) that opens a
   `FlatBottomSheet` with string-resource paragraphs; `HeroLabelWithInfo` puts one after a hero label in the card's colours, and
-  `StatCard(info = …)` after its title. Used for really free today, free to distribute, total in accounts, the account forecast,
+  `StatCard(info = …)` after its title. Used for really free today, free to distribute, total in accounts,
   an envelope's "This period" and "Really free" (`info_*` strings).
 - Help link (D-60): the app holds no website address. `AppLinksRepository.getFaq()` reads the `app_links` row `faq`
   (`url_es`, `url_en`; `SupabaseAppLinksRepository`, cached by `CachedAppLinksRepository`; it is a table read, so it needs no
@@ -288,7 +288,7 @@ What every screen relies on. The screens themselves are described in `docs/featu
   `StatCard(infoHelpAnchor = …)` add a "More in the help" button to the sheet when the link is known. The anchors are the
   slugs of the questions in `Sobre-IO-WEB` (`src/content/faq/`, the same in both languages, never renamed) and are wired only
   where the question is about that figure: really free today `libre-de-verdad`, free to distribute `sin-asignar`, total in accounts
-  `cuentas-y-sobres`, account forecast `recibos-y-compromisos`, envelope period `periodos`; the envelope's "Really free" has no
+  `cuentas-y-sobres`, envelope period `periodos`; the envelope's "Really free" has no
   matching question and no link. Profile has the "Frequently asked questions" tile ([profile](features/profile.md)).
 
 ## Continuous integration

@@ -15,7 +15,7 @@ enum class CacheEffect { None, InvalidateMoney, InvalidateAll, Clear }
  */
 internal val READ_ONLY_RPCS = setOf(
     "account_balance_at", "account_balance_series", "account_deletion_preview", "envelope_balance_at",
-    "envelope_outlook", "export_my_data", "export_period", "legal_documents_in_force", "legal_status", "group_outlook", "match_pending", "account_forecast", "account_period_flows",
+    "envelope_outlook", "export_my_data", "export_period", "legal_documents_in_force", "legal_status", "group_outlook", "match_pending", "account_forecast",
     "account_projection", "bank_import_preview", "commitment_funding_status", "compare_with_bank", "current_period",
     "envelope_progress", "envelopes_summary", "group_balance_projection", "group_balance_series", "group_free_projection", "group_period_flows",
     "history_start", "period_calendar",
