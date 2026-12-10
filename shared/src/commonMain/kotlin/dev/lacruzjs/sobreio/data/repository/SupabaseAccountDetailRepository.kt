@@ -4,7 +4,6 @@ import dev.lacruzjs.sobreio.data.remote.dto.BalancePointDto
 import dev.lacruzjs.sobreio.data.remote.dto.BankComparisonDto
 import dev.lacruzjs.sobreio.data.remote.dto.ForecastDto
 import dev.lacruzjs.sobreio.data.remote.dto.MovementDto
-import dev.lacruzjs.sobreio.data.remote.dto.PeriodFlowDto
 import dev.lacruzjs.sobreio.data.remote.dto.ProjectionPointDto
 import dev.lacruzjs.sobreio.data.remote.dto.UpcomingDto
 import dev.lacruzjs.sobreio.data.remote.mapper.toDomain
@@ -15,7 +14,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountForecast
 import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.BankComparison
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
 import io.github.jan.supabase.SupabaseClient
@@ -87,16 +85,6 @@ class SupabaseAccountDetailRepository(client: SupabaseClient) : AccountDetailRep
         )
             .decodeList<ProjectionPointDto>()
             .map { it.toDomain() }
-    }
-
-    override suspend fun getPeriodFlows(accountId: String, periods: Int): Result<List<PeriodFlow>> = safeCall {
-        postgrest.rpc(
-            "account_period_flows",
-            buildJsonObject {
-                put("p_account_id", accountId)
-                put("p_periods", periods)
-            },
-        ).decodeList<PeriodFlowDto>().map { it.toDomain() }
     }
 
     override suspend fun getUpcoming(

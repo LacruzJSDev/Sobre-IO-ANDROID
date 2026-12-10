@@ -1,9 +1,14 @@
-// Envelope detail: the read-only lists (commitments that fund it, moves between envelopes, latest movements).
+// Envelope detail: the read-only lists (bill payments, commitments that fund it, moves between envelopes, latest movements).
 
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,7 +26,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.lacruzjs.sobreio.domain.model.BillPayment
 import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.PaymentState
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.action_manage_transfers
 import dev.lacruzjs.sobreio.generated.resources.action_see_all_movements
@@ -31,6 +38,11 @@ import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_commitme
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_transfers
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_transfers_empty
 import dev.lacruzjs.sobreio.generated.resources.envelope_funding_row
+import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_payments
+import dev.lacruzjs.sobreio.generated.resources.envelope_payment_later
+import dev.lacruzjs.sobreio.generated.resources.envelope_payment_overdue
+import dev.lacruzjs.sobreio.generated.resources.envelope_payment_paid
+import dev.lacruzjs.sobreio.generated.resources.envelope_payment_reserved
 import dev.lacruzjs.sobreio.generated.resources.envelopes_unassigned
 import dev.lacruzjs.sobreio.generated.resources.ic_list
 import dev.lacruzjs.sobreio.generated.resources.row_subtitle
@@ -48,6 +60,8 @@ import dev.lacruzjs.sobreio.ui.envelopetransfers.originLabel
 import dev.lacruzjs.sobreio.ui.format.formatDate
 import dev.lacruzjs.sobreio.ui.format.formatDayMonth
 import dev.lacruzjs.sobreio.ui.format.formatMoney
+import dev.lacruzjs.sobreio.ui.format.formatMonthShort
+import dev.lacruzjs.sobreio.ui.theme.LocalMoneyColors
 import dev.lacruzjs.sobreio.ui.theme.MoneyRole
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.vectorResource
@@ -79,6 +93,72 @@ internal fun FundingSection(state: EnvelopeDetailUiState, languageTag: String, o
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Bills: the payments due this period as `envelope_progress.payments` lists them (D-61), each with its state in the colours
+ * of the row's track: overdue orange, paid and reserved green, later neutral. A payment whose commitment reserves money
+ * here now (`funding`) opens that commitment. Nothing is decided in the app: it only draws the answer.
+ */
+@Composable
+internal fun PaymentsSection(
+    state: EnvelopeDetailUiState,
+    payments: List<BillPayment>,
+    languageTag: String,
+    onEvent: (EnvelopeDetailEvent) -> Unit,
+) {
+    val colors = LocalMoneyColors.current
+    val month = formatMonthShort(state.today ?: payments.first().due, languageTag)
+    FormSection(title = stringResource(Res.string.envelope_detail_section_payments, month), segmented = false) {
+        payments.forEach { payment ->
+            val commitment = state.funding.firstOrNull { it.name == payment.name }
+            val (label, color, tone) = when (payment.state) {
+                PaymentState.Overdue -> Triple(stringResource(Res.string.envelope_payment_overdue), colors.attention, colors.attention)
+                PaymentState.Paid -> Triple(stringResource(Res.string.envelope_payment_paid), colors.inflow, MaterialTheme.colorScheme.onSurfaceVariant)
+                PaymentState.Reserved -> Triple(stringResource(Res.string.envelope_payment_reserved), colors.inflow, MaterialTheme.colorScheme.onSurfaceVariant)
+                PaymentState.Later -> Triple(
+                    stringResource(Res.string.envelope_payment_later),
+                    colors.inflow.copy(alpha = 0.35f),
+                    MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(
+                        if (commitment != null) {
+                            Modifier.clickable(role = Role.Button) {
+                                onEvent(EnvelopeDetailEvent.CommitmentClicked(commitment.accountId, commitment.commitmentId))
+                            }
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.size(10.dp).clip(CircleShape).background(color))
+                Column(modifier = Modifier.weight(1f).padding(start = 16.dp, end = 12.dp)) {
+                    Text(text = payment.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = stringResource(Res.string.row_subtitle, formatDayMonth(payment.due, languageTag), label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tone,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                MoneyText(
+                    amountCents = payment.amountCents,
+                    currencyCode = state.currencyCode,
+                    role = MoneyRole.Plain,
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.End,
+                    maxLines = 1,
+                )
             }
         }
     }

@@ -1,4 +1,4 @@
-// Envelope detail: the zoomable "Really free" card, balance on a day and the chart by period.
+// Envelope detail: the zoomable "Really free" card (bills: "Set aside for later"), balance on a day and the chart by period.
 
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
@@ -35,6 +35,10 @@ import androidx.compose.ui.unit.dp
 import dev.lacruzjs.sobreio.domain.model.EnvelopeOutlook
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.chart_legend_assigned
+import dev.lacruzjs.sobreio.generated.resources.chart_legend_balance
+import dev.lacruzjs.sobreio.generated.resources.envelope_chart_balance_description
+import dev.lacruzjs.sobreio.generated.resources.envelope_chart_balance_period
+import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_chart_balance
 import dev.lacruzjs.sobreio.generated.resources.chart_legend_spent
 import dev.lacruzjs.sobreio.generated.resources.envelope_chart_description
 import dev.lacruzjs.sobreio.generated.resources.envelope_chart_period
@@ -44,6 +48,9 @@ import dev.lacruzjs.sobreio.generated.resources.envelope_detail_free
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_left
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_chart
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_free
+import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_later
+import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_later_until
+import dev.lacruzjs.sobreio.domain.model.EnvelopePurpose
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_shortfall
 import dev.lacruzjs.sobreio.ui.components.SoftTile
 import dev.lacruzjs.sobreio.ui.components.FormSection
@@ -73,9 +80,10 @@ internal fun ZoomableOutlook(
     languageTag: String,
     onEvent: (EnvelopeDetailEvent) -> Unit,
 ) {
-    val title = stringResource(Res.string.envelope_detail_section_free)
+    val bills = state.envelope?.purpose == EnvelopePurpose.Bills
+    val title = stringResource(if (bills) Res.string.envelope_detail_section_later else Res.string.envelope_detail_section_free)
     val open = rememberChartZoom(ZOOM_OUTLOOK, title) {
-        OutlookSection(state.outlookUntilFigures ?: periodOutlook, state.outlookUntil, state.currencyCode, languageTag)
+        OutlookSection(state.outlookUntilFigures ?: periodOutlook, state.outlookUntil, bills, state.currencyCode, languageTag)
         DateFormTile(
             label = stringResource(Res.string.outlook_until_label),
             date = state.outlookUntil,
@@ -91,7 +99,7 @@ internal fun ZoomableOutlook(
             ZOOM_OUTLOOK,
             Modifier.clickable(onClickLabel = stringResource(Res.string.envelope_outlook_more), role = Role.Button, onClick = open),
         ) {
-            OutlookSection(state.outlookUntilFigures ?: periodOutlook, state.outlookUntil, state.currencyCode, languageTag)
+            OutlookSection(state.outlookUntilFigures ?: periodOutlook, state.outlookUntil, bills, state.currencyCode, languageTag)
         }
         Text(
             text = stringResource(Res.string.envelope_outlook_more),
@@ -116,12 +124,13 @@ internal fun EnvelopeBalanceOnDay(state: EnvelopeDetailUiState, onEvent: (Envelo
 private const val ZOOM_OUTLOOK = "envelope-outlook"
 
 @Composable
-private fun OutlookSection(outlook: EnvelopeOutlook, until: LocalDate?, currencyCode: String, languageTag: String) {
+private fun OutlookSection(outlook: EnvelopeOutlook, until: LocalDate?, bills: Boolean, currencyCode: String, languageTag: String) {
     StatCard(
-        title = if (until == null) {
-            stringResource(Res.string.envelope_detail_section_free)
-        } else {
-            stringResource(Res.string.envelope_detail_section_free_until, formatDate(until, languageTag))
+        title = when {
+            until == null && bills -> stringResource(Res.string.envelope_detail_section_later)
+            until == null -> stringResource(Res.string.envelope_detail_section_free)
+            bills -> stringResource(Res.string.envelope_detail_section_later_until, formatDate(until, languageTag))
+            else -> stringResource(Res.string.envelope_detail_section_free_until, formatDate(until, languageTag))
         },
         info = listOf(Res.string.info_envelope_free_1, Res.string.info_envelope_free_2),
         currencyCode = currencyCode,
@@ -139,10 +148,11 @@ private fun OutlookSection(outlook: EnvelopeOutlook, until: LocalDate?, currency
 
 @Composable
 internal fun ChartSection(state: EnvelopeDetailUiState, languageTag: String) {
-    val title = stringResource(Res.string.envelope_detail_section_chart)
+    val savings = state.envelope?.purpose == EnvelopePurpose.Savings
+    val title = stringResource(if (savings) Res.string.envelope_detail_section_chart_balance else Res.string.envelope_detail_section_chart)
     // The zoomed page: the chart taller and each period as the database has it (assigned, movements, what was left)
     val zoom = rememberChartZoom(ZOOM_ENVELOPE_CHART, title) {
-        SoftTile { EnvelopeChart(state, languageTag, ZoomedChartHeight) }
+        SoftTile { EnvelopeChart(state, languageTag, savings, ZoomedChartHeight) }
         ChartTable(
             columns = listOf(
                 stringResource(Res.string.chart_legend_assigned),
@@ -157,12 +167,16 @@ internal fun ChartSection(state: EnvelopeDetailUiState, languageTag: String) {
         )
     }
     FormSection(title = title, action = { ChartZoomButton(zoom) }, segmented = false) {
-        ZoomableChart(ZOOM_ENVELOPE_CHART) { SoftTile { EnvelopeChart(state, languageTag) } }
+        ZoomableChart(ZOOM_ENVELOPE_CHART) { SoftTile { EnvelopeChart(state, languageTag, savings) } }
     }
 }
 
 @Composable
-private fun EnvelopeChart(state: EnvelopeDetailUiState, languageTag: String, height: Dp = FlowsChartHeight) {
+private fun EnvelopeChart(state: EnvelopeDetailUiState, languageTag: String, savings: Boolean, height: Dp = FlowsChartHeight) {
+    if (savings) {
+        BalanceChart(state, languageTag, height)
+        return
+    }
     val groups = state.chartPeriods.map { ColumnGroup(formatMonthShort(it.startDate, languageTag), it.chartColumns()) }
     val periods = state.chartPeriods.map {
         val (assigned, spent) = it.chartColumns()
@@ -187,3 +201,27 @@ private fun EnvelopeChart(state: EnvelopeDetailUiState, languageTag: String, hei
 }
 
 private const val ZOOM_ENVELOPE_CHART = "envelope-chart"
+
+/**
+ * Savings: one series, the balance each period closed with (`EnvelopePeriod.closingCents`, as the database has it). A
+ * column cannot be negative, so a balance below zero draws as 0: a display choice, the zoomed table has the figure.
+ */
+@Composable
+private fun BalanceChart(state: EnvelopeDetailUiState, languageTag: String, height: Dp) {
+    val groups = state.chartPeriods.map { ColumnGroup(formatMonthShort(it.startDate, languageTag), listOf(maxOf(0L, it.closingCents))) }
+    val periods = state.chartPeriods.map {
+        stringResource(
+            Res.string.envelope_chart_balance_period,
+            formatMonthShort(it.startDate, languageTag),
+            formatMoney(it.closingCents, state.currencyCode, languageTag),
+        )
+    }.joinToString(" ")
+    GroupedColumnChart(
+        series = listOf(ColumnSeries(stringResource(Res.string.chart_legend_balance), LocalMoneyColors.current.inflow)),
+        groups = groups,
+        formatY = { compactAmount(it, languageTag) },
+        formatValue = { formatMoney(it, state.currencyCode, languageTag) },
+        contentDescription = stringResource(Res.string.envelope_chart_balance_description, state.chartPeriods.size, periods),
+        height = height,
+    )
+}

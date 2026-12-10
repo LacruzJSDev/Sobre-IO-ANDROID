@@ -21,15 +21,6 @@ data class BalancePoint(val day: LocalDate, val balanceCents: Long)
 /** One row of `account_projection`: the balance after the pending items of [day]; [scheduledCents] is the day's net. */
 data class ProjectionPoint(val day: LocalDate, val balanceCents: Long, val scheduledCents: Long)
 
-/** Money in and out of an account during one period (`account_period_flows`). [outflowCents] is positive. */
-data class PeriodFlow(
-    val periodId: String,
-    val startDate: LocalDate,
-    val endDate: LocalDate,
-    val inflowCents: Long,
-    val outflowCents: Long,
-)
-
 /** A pending due item that touches the account. [amountCents] is signed for this account (negative leaves it). */
 data class UpcomingItem(
     val commitmentId: String,

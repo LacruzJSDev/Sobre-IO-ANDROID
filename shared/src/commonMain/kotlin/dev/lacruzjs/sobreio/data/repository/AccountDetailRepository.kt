@@ -4,7 +4,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountForecast
 import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.BankComparison
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
 import kotlinx.datetime.LocalDate
@@ -33,9 +32,6 @@ interface AccountDetailRepository {
      * something due (`account_projection`).
      */
     suspend fun getProjection(accountId: String, until: LocalDate? = null): Result<List<ProjectionPoint>>
-
-    /** The last [periods] periods, oldest first (`account_period_flows`). */
-    suspend fun getPeriodFlows(accountId: String, periods: Int = 6): Result<List<PeriodFlow>>
 
     /**
      * Pending due items between [from] and [to] that touch the account (as source or destination), soonest first, each

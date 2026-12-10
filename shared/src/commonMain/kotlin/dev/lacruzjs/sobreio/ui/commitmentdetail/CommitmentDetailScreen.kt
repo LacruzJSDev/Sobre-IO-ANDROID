@@ -44,11 +44,9 @@ import dev.lacruzjs.sobreio.generated.resources.commitment_detail_history_empty
 import dev.lacruzjs.sobreio.generated.resources.commitment_detail_history_title
 import dev.lacruzjs.sobreio.generated.resources.commitment_due_on
 import dev.lacruzjs.sobreio.generated.resources.commitment_funding_due_now
-import dev.lacruzjs.sobreio.generated.resources.commitment_funding_none_this_period
 import dev.lacruzjs.sobreio.generated.resources.commitment_funding_progress
-import dev.lacruzjs.sobreio.generated.resources.commitment_funding_this_period
-import dev.lacruzjs.sobreio.generated.resources.commitment_funding_this_period_no_envelope
 import dev.lacruzjs.sobreio.generated.resources.commitment_funding_title
+import dev.lacruzjs.sobreio.generated.resources.commitment_funding_title_in
 import dev.lacruzjs.sobreio.generated.resources.commitment_registered_on
 import dev.lacruzjs.sobreio.generated.resources.commitment_skipped
 import dev.lacruzjs.sobreio.generated.resources.commitment_version_account
@@ -218,21 +216,22 @@ private fun DetailContent(
     }
 }
 
-/** The reservation of a funded commitment: what this period sets aside and how far the cycle has got. */
+/**
+ * The reservation of a funded commitment in ONE line: what is reserved of the cycle's amount, for which due date and how
+ * many periods are left. The figure of this period is not repeated (it is what the envelope's own detail shows).
+ */
 @Composable
 private fun FundingBlock(funding: CommitmentFunding, envelopeName: String?, currencyCode: String, languageTag: String) {
-    val thisPeriod = formatMoney(funding.thisPeriodCents, currencyCode, languageTag)
     val reserved = formatMoney(funding.reservedInCycleCents, currencyCode, languageTag)
     val total = formatMoney(funding.cycleAmountCents, currencyCode, languageTag)
     val due = formatDate(funding.nextDueDate, languageTag)
     FormInfoTile(
-        title = stringResource(Res.string.commitment_funding_title),
-        text = when {
-            funding.thisPeriodCents <= 0 -> stringResource(Res.string.commitment_funding_none_this_period)
-            envelopeName != null -> stringResource(Res.string.commitment_funding_this_period, thisPeriod, envelopeName)
-            else -> stringResource(Res.string.commitment_funding_this_period_no_envelope, thisPeriod)
+        title = if (envelopeName != null) {
+            stringResource(Res.string.commitment_funding_title_in, envelopeName)
+        } else {
+            stringResource(Res.string.commitment_funding_title)
         },
-        secondary = if (funding.periodsLeft <= 0) {
+        text = if (funding.periodsLeft <= 0) {
             stringResource(Res.string.commitment_funding_due_now, reserved, total, due)
         } else {
             pluralStringResource(Res.plurals.commitment_funding_progress, funding.periodsLeft, reserved, total, due, funding.periodsLeft)

@@ -4,7 +4,6 @@ import dev.lacruzjs.sobreio.data.remote.dto.BalancePointDto
 import dev.lacruzjs.sobreio.data.remote.dto.BankComparisonDto
 import dev.lacruzjs.sobreio.data.remote.dto.ForecastDto
 import dev.lacruzjs.sobreio.data.remote.dto.MovementDto
-import dev.lacruzjs.sobreio.data.remote.dto.PeriodFlowDto
 import dev.lacruzjs.sobreio.data.remote.dto.PeriodRangeDto
 import dev.lacruzjs.sobreio.data.remote.dto.ProjectionPointDto
 import dev.lacruzjs.sobreio.data.remote.dto.UpcomingDto
@@ -13,7 +12,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.BankComparison
 import dev.lacruzjs.sobreio.domain.model.MovementKind
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.PeriodRange
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
@@ -31,14 +29,6 @@ internal fun ForecastDto.toDomain() = AccountForecast(
 internal fun BalancePointDto.toDomain() = BalancePoint(LocalDate.parse(day), balance)
 
 internal fun ProjectionPointDto.toDomain() = ProjectionPoint(LocalDate.parse(day), balance, scheduled)
-
-internal fun PeriodFlowDto.toDomain() = PeriodFlow(
-    periodId = periodId,
-    startDate = LocalDate.parse(startDate),
-    endDate = LocalDate.parse(endDate),
-    inflowCents = inflow,
-    outflowCents = outflow,
-)
 
 internal fun PeriodRangeDto.toDomain() = PeriodRange(LocalDate.parse(startDate), LocalDate.parse(endDate))
 

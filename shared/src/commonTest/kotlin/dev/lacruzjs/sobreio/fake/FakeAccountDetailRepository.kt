@@ -5,7 +5,6 @@ import dev.lacruzjs.sobreio.domain.model.AccountForecast
 import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.BalancePoint
 import dev.lacruzjs.sobreio.domain.model.BankComparison
-import dev.lacruzjs.sobreio.domain.model.PeriodFlow
 import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.domain.model.UpcomingItem
 import kotlinx.datetime.LocalDate
@@ -18,7 +17,6 @@ class FakeAccountDetailRepository : AccountDetailRepository {
     var forecast: AccountForecast? = AccountForecast(100_000, 0, 0, 100_000, 100_000, 0)
     var series = listOf(BalancePoint(LocalDate(2026, 8, 14), 50_000), BalancePoint(LocalDate(2026, 11, 14), 100_000))
     var projection = listOf(ProjectionPoint(LocalDate(2026, 11, 14), 100_000, 0))
-    var flows = emptyList<PeriodFlow>()
     var upcoming = emptyList<UpcomingItem>()
     var movements = emptyList<AccountMovement>()
 
@@ -60,7 +58,6 @@ class FakeAccountDetailRepository : AccountDetailRepository {
         return Result.success(projection)
     }
 
-    override suspend fun getPeriodFlows(accountId: String, periods: Int): Result<List<PeriodFlow>> = Result.success(flows)
 
     override suspend fun getUpcoming(groupId: String, accountId: String, from: LocalDate, to: LocalDate): Result<List<UpcomingItem>> =
         Result.success(upcoming)

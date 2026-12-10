@@ -3,7 +3,6 @@ package dev.lacruzjs.sobreio.ui.envelopedetail
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import dev.lacruzjs.sobreio.generated.resources.info_envelope_period_2
 import dev.lacruzjs.sobreio.generated.resources.info_envelope_period_1
-import dev.lacruzjs.sobreio.generated.resources.envelope_detail_left
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_activity
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Box
@@ -37,6 +36,7 @@ import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
 import dev.lacruzjs.sobreio.domain.model.EnvelopeOutlook
 import dev.lacruzjs.sobreio.domain.model.EnvelopePeriod
+import dev.lacruzjs.sobreio.domain.model.EnvelopePurpose
 import dev.lacruzjs.sobreio.domain.model.EnvelopeTransfer
 import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.domain.model.MovementSource
@@ -48,7 +48,6 @@ import dev.lacruzjs.sobreio.generated.resources.envelope_detail_activity
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_assigned
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_available
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_brought
-import dev.lacruzjs.sobreio.generated.resources.envelope_detail_left
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_section_period
 import dev.lacruzjs.sobreio.generated.resources.envelope_target_per_month
 import dev.lacruzjs.sobreio.generated.resources.envelopes_unassigned
@@ -64,7 +63,6 @@ import dev.lacruzjs.sobreio.ui.components.SingleColumnLayout
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.domain.model.EnvelopeSummary
 import dev.lacruzjs.sobreio.generated.resources.envelope_detail_where_from
-import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_free
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_accounts
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_due
 import dev.lacruzjs.sobreio.generated.resources.envelopes_hero_row_later
@@ -207,14 +205,21 @@ private fun DetailContent(
         top = { ErrorText(state.actionError, modifier = Modifier.fillMaxWidth()) },
     ) {
         AvailableSection(envelope, state, languageTag)
-        // Without an outlook (Unassigned, archived) there is no card to open, so "Balance on" stays here
-        if (state.outlook == null) EnvelopeBalanceOnDay(state, onEvent)
+        // The "Really free" card (bills: "Set aside for later") exists only for bills and savings. Without it (monthly,
+        // free, Unassigned, archived) there is no zoomed page to hold "Balance on", so it stays here
+        val purpose = envelope.purpose
+        val hasOutlookCard = state.outlook != null && purpose != EnvelopePurpose.Monthly && purpose != EnvelopePurpose.Free
+        if (!hasOutlookCard) EnvelopeBalanceOnDay(state, onEvent)
         // Unassigned: its period rows are all zero and "Left" would repeat the figure above; the sum that makes it replaces them
         if (state.isUnassigned) state.summary?.let { UnassignedSourceSection(it, state.currencyCode) }
         else state.period?.let { PeriodSection(it, state.currencyCode) }
-        state.outlook?.let { periodOutlook -> ZoomableOutlook(state, periodOutlook, languageTag, onEvent) }
-        if (!state.isUnassigned && state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
-        if (state.funding.isNotEmpty()) FundingSection(state, languageTag, onEvent)
+        if (hasOutlookCard) state.outlook?.let { periodOutlook -> ZoomableOutlook(state, periodOutlook, languageTag, onEvent) }
+        // Monthly and free envelopes say it all in the header track and the period tile; the chart is for bills and savings
+        val showChart = purpose != EnvelopePurpose.Monthly && purpose != EnvelopePurpose.Free
+        if (!state.isUnassigned && showChart && state.chartPeriods.isNotEmpty()) ChartSection(state, languageTag)
+        val payments = state.progress?.payments.orEmpty()
+        if (payments.isNotEmpty()) PaymentsSection(state, payments, languageTag, onEvent)
+        else if (state.funding.isNotEmpty()) FundingSection(state, languageTag, onEvent)
         TransfersSection(state, languageTag, onEvent)
         LatestMovementsSection(state, languageTag, onEvent)
     }
@@ -260,7 +265,10 @@ private fun AvailableSection(envelope: Envelope, state: EnvelopeDetailUiState, l
     }
 }
 
-/** What the current period did with the envelope, as `envelope_periods` says: nothing is summed here. */
+/**
+ * What the current period did with the envelope, as `envelope_periods` says: nothing is summed here. No total row: what
+ * is left is the figure under "Available".
+ */
 @Composable
 private fun PeriodSection(period: EnvelopePeriod, currencyCode: String) {
     StatCard(
@@ -272,14 +280,14 @@ private fun PeriodSection(period: EnvelopePeriod, currencyCode: String) {
             StatRow(stringResource(Res.string.envelope_detail_brought), period.openingCents, MoneyRole.Balance),
             StatRow(stringResource(Res.string.envelope_detail_assigned), period.assignedCents, MoneyRole.Flow),
             StatRow(stringResource(Res.string.envelope_detail_activity), period.activityCents, MoneyRole.Flow),
-            StatRow(stringResource(Res.string.envelope_detail_left), period.closingCents, MoneyRole.Balance, emphasised = true),
         ),
     )
 }
 
 /**
  * "Where it comes from": the database figures that make Unassigned (`envelopes_summary`: accounts, minus what is spoken
- * for, plus the envelopes below zero) with the result emphasised. The minus and plus signs are display only.
+ * for, plus the envelopes below zero). The result is the figure under "Available", so it is not repeated here. The minus
+ * and plus signs are display only.
  */
 @Composable
 private fun UnassignedSourceSection(summary: EnvelopeSummary, currencyCode: String) {
@@ -300,7 +308,6 @@ private fun UnassignedSourceSection(summary: EnvelopeSummary, currencyCode: Stri
             if (summary.overspentCents > 0) {
                 add(StatRow(stringResource(Res.string.envelopes_hero_row_overspent), summary.overspentCents, MoneyRole.Flow))
             }
-            add(StatRow(stringResource(Res.string.envelopes_hero_free), summary.unassignedCents, MoneyRole.Balance, emphasised = true))
         },
     )
 }
