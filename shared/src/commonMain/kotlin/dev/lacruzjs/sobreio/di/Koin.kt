@@ -11,9 +11,10 @@ import org.koin.dsl.module
 /**
  * Starts Koin with every module of the app; each platform adds its own pieces (Android context, logger) in [config].
  * [debugBuild] turns on the request log (`[sobreio.req]` lines: every request to Supabase and a summary per screen); a
- * release build passes false. [production] picks the Supabase project: `AppConfig.PRODUCTION` for a release build (Android
- * `release`, Xcode Release, the published web app), `AppConfig.DEVELOPMENT` (the local stack) for the rest; each platform
- * decides it from its build type, never from a setting the user can change (docs/architecture.md, "Configuration").
+ * release build passes false. [production] picks the Supabase project: `AppConfig.DEVELOPMENT` (the local stack) on the
+ * Android emulator, the iOS simulator and the web app served from this machine; `AppConfig.PRODUCTION` on a real phone or
+ * tablet, whatever the build type, and in the published web app. Each platform decides it from where it runs, never from a
+ * setting the user can change (docs/architecture.md, "Configuration").
  */
 fun initKoin(debugBuild: Boolean = false, production: Boolean = false, config: KoinAppDeclaration = {}) {
     val connection = if (production) AppConfig.PRODUCTION else AppConfig.DEVELOPMENT

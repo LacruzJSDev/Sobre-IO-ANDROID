@@ -159,12 +159,10 @@ VPN y gestión de dispositivos. Los perfiles gratuitos **caducan a los 7 días**
 Xcode para renovarla.
 
 **Supabase desde iOS.** El simulador comparte la red del Mac, así que llega a la pila local en
-`http://127.0.0.1:54321`: es la dirección que usa por defecto en *Debug* (la de `DEV_SUPABASE_URL` cambiando `10.0.2.2`
-por `127.0.0.1`) y se puede fijar con `DEV_SUPABASE_URL_IOS` en `local.properties`; *Release* usa `PROD_SUPABASE_URL`
-(ver «Conectar con Supabase»). La app permite HTTP sin cifrar solo en red
-local (`NSAllowsLocalNetworking` en el `Info.plist`). Un iPhone físico no ve el `127.0.0.1` del Mac: hay que poner en
-`DEV_SUPABASE_URL_IOS` la IP del Mac en la red local (por ejemplo `http://192.168.1.20:54321`; la pila de Supabase tiene que
-aceptar conexiones de la red) o usar el proyecto alojado con HTTPS.
+`http://127.0.0.1:54321`: es la dirección que usa por defecto (la de `DEV_SUPABASE_URL` cambiando `10.0.2.2` por `127.0.0.1`) y se puede
+fijar con `DEV_SUPABASE_URL_IOS` en `local.properties`. La app permite HTTP sin cifrar solo en red local
+(`NSAllowsLocalNetworking` en el `Info.plist`). Un iPhone o iPad físico usa siempre producción (`PROD_…`), también al
+ejecutar en *Debug* desde Xcode: la base local es solo para el simulador (ver «Conectar con Supabase»).
 
 ## Abrir y ejecutar en el navegador
 
@@ -187,20 +185,19 @@ Después de cambiar un paquete npm de la web: `./gradlew kotlinWasmUpgradeYarnLo
 ## Conectar con Supabase
 
 La app lee la conexión de `local.properties`, que no se sube a git, y lleva dos: la de **desarrollo** (la pila local) y la de
-**producción** (el proyecto alojado). Cada compilación usa una sola, según su tipo, sin tocar el archivo:
+**producción** (el proyecto alojado). La elige **dónde corre la app**, no el tipo de compilación, sin tocar el archivo:
 
-| Compilación | Conexión |
+| Dónde corre | Conexión |
 | --- | --- |
-| Android `debug` (`assembleDebug`, *Run* en Android Studio, `tools/screenshots.sh`) | desarrollo |
-| Android `release` (`assembleRelease`) | producción |
-| Perfil de arranque y benchmark (`nonMinifiedRelease`, `benchmarkRelease`) | desarrollo |
-| Xcode, configuración *Debug* (*Run*) | desarrollo |
-| Xcode, configuración *Release* (*Archive*) | producción |
+| Emulador de Android (*Run*, `tools/screenshots.sh`, perfil de arranque y benchmark) | desarrollo |
+| Móvil o tablet Android real, `debug` o `release` | producción |
+| Simulador de iOS (*Debug* o *Release*) | desarrollo |
+| iPhone o iPad real, *Debug* o *Release* (*Run* o *Archive*) | producción |
 | Web, `wasmJsBrowserDevelopmentRun` | desarrollo |
 | Web, `wasmJsBrowserDistribution` (y la Release de GitHub) | producción |
 
     DEV_SUPABASE_URL=http://10.0.2.2:54321           # opcional: es la de por defecto
-    DEV_SUPABASE_URL_IOS=http://127.0.0.1:54321      # opcional: simulador de iOS y navegador; la IP del Mac para un iPhone
+    DEV_SUPABASE_URL_IOS=http://127.0.0.1:54321      # opcional: simulador de iOS y navegador
     DEV_SUPABASE_PUBLISHABLE_KEY=<clave publicable de supabase status>
     DEV_GOOGLE_WEB_CLIENT_ID=<id de cliente web>     # opcional
 
@@ -339,5 +336,5 @@ Google iniciada.
 
 En iOS se usa el SDK GoogleSignIn (Swift Package Manager). Hace falta un cliente OAuth de tipo **iOS** con el bundle id
 `dev.lacruzjs.sobreio`; su identificador y el esquema de URL invertido están en `iosApp/project.yml` (`GIDClientID` y
-`CFBundleURLTypes`). El botón también depende de `DEV_GOOGLE_WEB_CLIENT_ID` (*Debug*) o `PROD_GOOGLE_WEB_CLIENT_ID`
-(*Release*) en `local.properties`.
+`CFBundleURLTypes`). El botón también depende de `DEV_GOOGLE_WEB_CLIENT_ID` (simulador) o `PROD_GOOGLE_WEB_CLIENT_ID`
+(iPhone o iPad) en `local.properties`.

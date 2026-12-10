@@ -77,17 +77,18 @@ What every screen relies on. The screens themselves are described in `docs/featu
   until 2026-12), so an older `local.properties` gives both environments the same values. A missing URL is
   `http://10.0.2.2:54321`, the iOS one that URL with `127.0.0.1`. When `DEVELOPMENT` points to anything but the local
   stack the task prints a `w:` line (the URL only, never the key).
-- Which connection a build uses (decided 2026-12-10, after a debug session signed in against production): the build type
-  decides, at start-up, `initKoin(debugBuild, production)` binds the chosen `SupabaseConnection` (read by
+- Which connection the app uses (decided 2026-12-10): where it runs, not the build type. The author runs debug builds on
+  their own iPhone, iPad and phone against production, and only emulators and simulators use the local stack (the
+  first version chose by build type and cut those devices off). At start-up `initKoin(debugBuild, production)` binds the chosen `SupabaseConnection` (read by
   `buildSupabaseClient`, `platformSupabaseUrl` and the Google button of `SignInRoute`).
-  - Android: `BuildConfig.PRODUCTION`, set by `androidComponents.onVariants` in `app/build.gradle.kts`, is true only for
-    the `release` build type. `nonMinifiedRelease` and `benchmarkRelease` (the baseline profile plugin's) are copies of
-    release but stay on development: they run against the local stack with the demo data. The `:shared` library has a
-    single variant, so the choice is the app's. Debug's launcher name is "Sobre-IO Dev" (`app/src/debug/res/values`);
+  - Android: `!isEmulator()` in `SobreioApplication` (goldfish or ranchu hardware, the SDK's generic images), whatever
+    the build type; the baseline profile and benchmark builds run on an emulator, so they stay on the local stack with the
+    demo data. Debug's launcher name is "Sobre-IO Dev" (`app/src/debug/res/values`);
     `DEBUG_APPLICATION_ID_SUFFIX` (optional) gives it its own package, which needs its own Google Android OAuth client
     (and its preferences file is then `<package>_preferences.xml`, which the backup rules below do not name: debug only).
-  - iOS: `!Platform.isDebugBinary`. `embedAndSignAppleFrameworkForXcode` builds a debug framework for Xcode's Debug
-    configuration and a release one for Release (from `CONFIGURATION`), so Run uses development and Archive production.
+  - iOS: `!isSimulator()` in `IosKoin.kt` (the simulator sets `SIMULATOR_DEVICE_NAME` in every app's environment), whatever
+    the Xcode configuration: Run on the simulator uses development, Run or Archive on an iPhone or iPad production.
+    `Platform.isDebugBinary` only turns on the request log.
   - Web: one Kotlin compilation feeds both bundles, so the choice is made by webpack: `webpack.config.d/sobreio-environment.js`
     defines `SOBREIO_PRODUCTION` as `config.mode === 'production'` and `Main.kt` reads it through `js()`. True for
     `wasmJsBrowserDistribution` (the published app; `web-release.yml` writes the repository variables as `PROD_…`),
