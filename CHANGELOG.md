@@ -24,6 +24,11 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 - En tablet y plegable cada pantalla vuelve a ser una sola columna y la lista se queda a la izquierda con una página a la derecha que nunca está vacía: la proyección en Grupo, el total en Cuentas, «Sin asignar» en Sobres y el informe en Movimientos; en el móvil, tocar la tarjeta abre esa misma página.
 - Las tarjetas negras de Grupo, Cuentas, Sobres y Movimientos son más compactas y miden lo mismo: una cifra y una línea; tocarlas abre la gráfica o el informe. Los títulos de sección llevan un filete negro, Movimientos abre en «Este periodo» con su tarjeta «Neto del periodo» y el desglose de «Por repartir» está en su detalle.
 
+### Arreglos
+
+- Al girar el móvil o la tableta la app ya no se recarga ni se atasca; en horizontal las secciones del grupo pasan a una barra lateral, y la lista y el detalle ocupan todo el ancho sin hueco entre ellos y sin animación al abrirse.
+
+
 ## [1.4.1] · 2026-12-09
 
 ### Arreglos

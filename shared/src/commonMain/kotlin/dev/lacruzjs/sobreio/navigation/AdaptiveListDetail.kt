@@ -1,6 +1,16 @@
 package dev.lacruzjs.sobreio.navigation
 
-import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.AnimatedPane
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
@@ -8,22 +18,15 @@ import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldDefaults
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.MutableThreePaneScaffoldState
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
-import androidx.compose.material3.adaptive.layout.PaneMotionDefaults
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldDestinationItem
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldPaneScope
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
-import androidx.compose.material3.adaptive.layout.calculateDefaultEnterTransition
-import androidx.compose.material3.adaptive.layout.calculateDefaultExitTransition
 import androidx.compose.material3.adaptive.layout.calculateThreePaneScaffoldValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.navigation3.runtime.NavEntry
@@ -31,7 +34,6 @@ import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SceneStrategy
 import androidx.navigation3.scene.SceneStrategyScope
 import androidx.navigationevent.NavigationEventInfo
-import androidx.navigationevent.NavigationEventTransitionState
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 
@@ -71,12 +73,12 @@ private val NavEntry<*>.paneRole: ThreePaneScaffoldRole?
  * cross-fades while details open and close: the scaffold moves the panes itself. A group is never alone: with no detail
  * open its tab's default page ([DefaultDetail], added to the stack that is shown) fills the right side, so closing a detail
  * only swaps the page. Groups has no default page: alone it takes the whole width (the library's own strategy would keep
- * an empty detail pane beside it), opening a detail narrows it while the detail slides in, and closing one widens it back
- * while the detail slides out WITH its content: the popped entry is kept on screen until its pane has left (Navigation 3
- * cleans an entry up only once it leaves composition, so this is safe). System back from a detail is a predictive gesture
- * that scrubs the panes, then pops; the default page is not on the real stack, so back from it is back from the list.
+ * an empty detail pane beside it) and opening a detail narrows it. Panes never animate: they appear in place, on navigation and
+ * when the window changes size. System back from a detail pops it; the default page is not on the real stack, so back from
+ * it is back from the list.
  *
- * [listWidth] is the list's width beside a detail; null shares the window in halves.
+ * [listWidth] is the list's width beside a detail (the display cutout at the window's start is added to it); null shares the
+ * window in halves.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 internal class AdaptiveListDetail<T : Any>(
@@ -156,80 +158,68 @@ private class ListDetailScene<T : Any>(
     @Composable
     private fun Content() {
         val value = scaffoldValue
-        // Remembered by position: NavDisplay keeps this slot while the key stays, so the state animates across stacks
+        // Remembered by position: NavDisplay keeps this slot while the key stays. Panes never animate (decided 2026-12:
+        // they appear in place, on navigation and when the window changes size), so the state always snaps to the value
         val scaffoldState = remember { MutableThreePaneScaffoldState(value) }
+        LaunchedEffect(value) { scaffoldState.snapTo(value) }
 
         val detail = entries.lastOrNull { it.paneRole == ListDetailPaneScaffoldRole.Detail }
         val extra = entries.lastOrNull { it.paneRole == ListDetailPaneScaffoldRole.Extra }
-        // A popped detail or extra stays on screen while its pane slides out, then leaves composition
-        var leavingDetail by remember { mutableStateOf<NavEntry<T>?>(null) }
-        var leavingExtra by remember { mutableStateOf<NavEntry<T>?>(null) }
-        SideEffect {
-            if (detail != null) leavingDetail = detail
-            if (extra != null) leavingExtra = extra
-        }
-        val shownDetail = detail ?: leavingDetail
-        val shownExtra = extra ?: leavingExtra
 
-        LaunchedEffect(value) {
-            scaffoldState.animateTo(value)
-            if (value[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Hidden && detail == null) leavingDetail = null
-            if (value[ListDetailPaneScaffoldRole.Extra] == PaneAdaptedValue.Hidden && extra == null) leavingExtra = null
-        }
-
-        // Predictive back: the gesture scrubs the panes towards what back leads to, and pops once it completes
-        val previous = previousValue
+        // System back from a detail pops it; there is no scrubbing of the panes, since they do not move
         val info = remember(key, entries) { ListDetailInfo(key, entries) }
         val gestureState = rememberNavigationEventState(currentInfo = info)
-        NavigationBackHandler(state = gestureState, isBackEnabled = previous != null, onBackCompleted = onBack)
-        val transition = gestureState.transitionState
-        LaunchedEffect(transition) {
-            if (transition is NavigationEventTransitionState.InProgress && previous != null) {
-                scaffoldState.seekTo(fraction = backFraction(transition.latestEvent.progress, value), targetState = previous)
-            } else {
-                scaffoldState.animateTo(value)
-            }
-        }
+        NavigationBackHandler(state = gestureState, isBackEnabled = previousValue != null, onBackCompleted = onBack)
 
+        // The list pane is at least as wide as the start inset (display cutout) that sits beside it, so its content
+        // keeps the width asked for
+        val startInset = WindowInsets.safeDrawing.asPaddingValues().let {
+            val direction = LocalLayoutDirection.current
+            if (direction == LayoutDirection.Ltr) it.calculateLeftPadding(direction) else it.calculateRightPadding(direction)
+        }
         ListDetailPaneScaffold(
             directive = directive,
             scaffoldState = scaffoldState,
-            listPane = { Pane(listEntry, listWidthModifier()) },
-            detailPane = { Pane(shownDetail) },
-            extraPane = { Pane(shownExtra) },
+            listPane = { Pane(listEntry, ListDetailPaneScaffoldRole.List, value, listWidthModifier(startInset)) },
+            detailPane = { Pane(detail, ListDetailPaneScaffoldRole.Detail, value) },
+            extraPane = { Pane(extra, ListDetailPaneScaffoldRole.Extra, value) },
         )
     }
 
-    private fun ThreePaneScaffoldPaneScope.listWidthModifier(): Modifier =
-        if (listWidth != null) Modifier.preferredWidth(listWidth) else Modifier.preferredWidth(0.5f)
+    private fun ThreePaneScaffoldPaneScope.listWidthModifier(startInset: Dp): Modifier =
+        if (listWidth != null) Modifier.preferredWidth(listWidth + startInset) else Modifier.preferredWidth(0.5f)
 
+    /**
+     * A pane. The screens pad themselves by the window's horizontal insets (display cutout, system bars), which every
+     * pane would repeat: the detail would be pushed in from the list's edge by the cutout that is only at the window's
+     * start. A pane consumes the side that another visible pane sits on, so the insets stay at the window's edges.
+     */
     @Composable
-    private fun ThreePaneScaffoldPaneScope.Pane(entry: NavEntry<T>?, modifier: Modifier = Modifier) {
+    private fun ThreePaneScaffoldPaneScope.Pane(
+        entry: NavEntry<T>?,
+        role: ThreePaneScaffoldRole,
+        value: ThreePaneScaffoldValue,
+        modifier: Modifier = Modifier,
+    ) {
+        val order: List<ThreePaneScaffoldRole> =
+            listOf(ListDetailPaneScaffoldRole.List, ListDetailPaneScaffoldRole.Detail, ListDetailPaneScaffoldRole.Extra)
+        val index = order.indexOf(role)
+        val paneBefore = order.take(index).any { value[it] == PaneAdaptedValue.Expanded }
+        val paneAfter = order.drop(index + 1).any { value[it] == PaneAdaptedValue.Expanded }
+        val consumed = when {
+            paneBefore && paneAfter -> WindowInsetsSides.Horizontal
+            paneBefore -> WindowInsetsSides.Start
+            paneAfter -> WindowInsetsSides.End
+            else -> null
+        }
+        val insets = if (consumed != null) modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(consumed)) else modifier
         AnimatedPane(
-            modifier = modifier,
-            enterTransition = motionDataProvider.calculateDefaultEnterTransition(paneRole),
-            exitTransition = motionDataProvider.calculateDefaultExitTransition(paneRole),
-            boundsAnimationSpec = PaneMotionDefaults.AnimationSpec,
+            modifier = insets,
+            enterTransition = EnterTransition.None,
+            exitTransition = ExitTransition.None,
+            boundsAnimationSpec = snap(),
         ) {
             entry?.Content()
         }
     }
 }
-
-/** The library's mapping of the back gesture's progress to how far the panes move (Material's predictive back). */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
-private fun backFraction(progress: Float, value: ThreePaneScaffoldValue): Float {
-    val expanded = listOf(
-        ListDetailPaneScaffoldRole.List,
-        ListDetailPaneScaffoldRole.Detail,
-        ListDetailPaneScaffoldRole.Extra,
-    ).count { value[it] == PaneAdaptedValue.Expanded }
-    val ratio = when (expanded) {
-        1 -> 0.1f
-        2 -> 0.15f
-        else -> 0.2f
-    }
-    return PredictiveBackEasing.transform(progress) * ratio
-}
-
-private val PredictiveBackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
