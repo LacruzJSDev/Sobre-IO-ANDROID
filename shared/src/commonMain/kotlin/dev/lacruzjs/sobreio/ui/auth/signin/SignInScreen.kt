@@ -13,7 +13,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.lacruzjs.sobreio.AppConfig
+import dev.lacruzjs.sobreio.data.remote.SupabaseConnection
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.action_continue_with_google
@@ -35,6 +35,7 @@ import dev.lacruzjs.sobreio.ui.components.PasswordField
 import dev.lacruzjs.sobreio.ui.theme.SobreioTheme
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -48,7 +49,7 @@ fun SignInRoute(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     // Null where Google sign-in is not available (no web client id configured, or no iOS provider registered): the button is hidden
-    val googleSignIn = rememberGoogleSignInLauncher(AppConfig.GOOGLE_WEB_CLIENT_ID)
+    val googleSignIn = rememberGoogleSignInLauncher(koinInject<SupabaseConnection>().googleWebClientId)
 
     state.navigateToConfirm?.let { email ->
         LaunchedEffect(email) {

@@ -10,8 +10,9 @@
 # Variables: OUT (default build/screenshots), DEVICES ("phone tablet"), LANGS ("es en"), MODES ("light dark"),
 #            DEMO_EMAIL / DEMO_PASSWORD (the demo user of Sobre-IO-DB, see its README).
 # It only uses the AVDs "sobreio-shots-phone" and "sobreio-shots-tablet" and wipes THEIR data: never your own
-# emulators or phone. It refuses to build when local.properties points to anything but the local stack, so the
-# captures can never show real data. Needs python3, adb and the emulator from the Android SDK.
+# emulators or phone. It refuses to build when the development connection of local.properties (the DEV_… keys, or the
+# old unprefixed ones; the debug build uses it) points to anything but the local stack, so the captures can never show
+# real data. Needs python3, adb and the emulator from the Android SDK.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,7 +26,8 @@ LANGS=${LANGS:-"es en"}
 MODES=${MODES:-"light dark"}
 DEMO_EMAIL=${DEMO_EMAIL:-marta.demo@sobre-io.test}
 DEMO_PASSWORD=${DEMO_PASSWORD:-Demo-Sobre-IO-2026}
-APP=dev.lacruzjs.sobreio
+# The debug build's package: DEBUG_APPLICATION_ID_SUFFIX (optional, app/build.gradle.kts) adds e.g. ".dev"
+APP=dev.lacruzjs.sobreio$(sed -n 's/^DEBUG_APPLICATION_ID_SUFFIX=[[:space:]]*//p' local.properties 2>/dev/null | tr -d '[:space:]' || true)
 APK=app/build/outputs/apk/debug/app-debug.apk
 GROUP_NAME=Casa
 
@@ -51,7 +53,10 @@ fi
 
 # --- Build ---------------------------------------------------------------------------------------------------------
 if [ "${1:-}" != --no-build ]; then
-  url=$(sed -n 's/^SUPABASE_URL=//p' local.properties 2>/dev/null | tr -d '\\' || true)
+  # Same rule as shared/build.gradle.kts: any DEV_ connection key means the DEV_ set is used whole
+  prefix=
+  grep -qE '^DEV_(SUPABASE_URL|SUPABASE_URL_IOS|SUPABASE_PUBLISHABLE_KEY|GOOGLE_WEB_CLIENT_ID)=[[:space:]]*[^[:space:]]' local.properties 2>/dev/null && prefix=DEV_
+  url=$(sed -n "s/^${prefix}SUPABASE_URL=//p" local.properties 2>/dev/null | tr -d '\\' || true)
   case "${url:-http://10.0.2.2:54321}" in
     http://127.0.0.1:*|http://localhost:*|http://10.0.2.2:*) ;;
     *) echo "local.properties points to $url, not to the local stack. Fix it (README, \"Conectar con Supabase\") and try again." >&2; exit 1 ;;
@@ -129,7 +134,7 @@ clean_status_bar() { # a fixed clock, full battery and wifi, no notification ico
   done
 }
 
-launch() { a shell am force-stop $APP; a shell am start -n $APP/.MainActivity >/dev/null; settle 4; }
+launch() { a shell am force-stop $APP; a shell am start -n $APP/dev.lacruzjs.sobreio.MainActivity >/dev/null; settle 4; }
 
 sign_in() {
   wait_text 'Iniciar sesión|Sign in' || { echo "No sign-in screen" >&2; exit 1; }

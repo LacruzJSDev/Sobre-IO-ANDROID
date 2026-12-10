@@ -74,7 +74,7 @@ import org.koin.dsl.module
 val dataModule = module {
     // Created on first use, so the app still starts when local.properties has no key yet
     single { QueryCache(observer = get()) }
-    single { buildSupabaseClient(get(), get()) }
+    single { buildSupabaseClient(get(), get(), get()) }
     single<AuthRepository> { SupabaseAuthRepository(get()) }
     single<GroupRepository> { CachedGroupRepository(SupabaseGroupRepository(get()), get()) }
     single<GroupSummaryRepository> { CachedGroupSummaryRepository(SupabaseGroupSummaryRepository(get()), get()) }

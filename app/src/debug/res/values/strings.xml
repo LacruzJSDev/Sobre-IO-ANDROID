@@ -1,0 +1,4 @@
+<resources>
+    <!-- The debug build talks to the local Supabase stack: its launcher name says so -->
+    <string name="app_name" translatable="false">Sobre-IO Dev</string>
+</resources>

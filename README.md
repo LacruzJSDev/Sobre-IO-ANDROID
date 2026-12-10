@@ -159,10 +159,11 @@ VPN y gestión de dispositivos. Los perfiles gratuitos **caducan a los 7 días**
 Xcode para renovarla.
 
 **Supabase desde iOS.** El simulador comparte la red del Mac, así que llega a la pila local en
-`http://127.0.0.1:54321`: es la dirección que usa por defecto (la de `SUPABASE_URL` cambiando `10.0.2.2` por
-`127.0.0.1`) y se puede fijar con `SUPABASE_URL_IOS` en `local.properties`. La app permite HTTP sin cifrar solo en red
+`http://127.0.0.1:54321`: es la dirección que usa por defecto en *Debug* (la de `DEV_SUPABASE_URL` cambiando `10.0.2.2`
+por `127.0.0.1`) y se puede fijar con `DEV_SUPABASE_URL_IOS` en `local.properties`; *Release* usa `PROD_SUPABASE_URL`
+(ver «Conectar con Supabase»). La app permite HTTP sin cifrar solo en red
 local (`NSAllowsLocalNetworking` en el `Info.plist`). Un iPhone físico no ve el `127.0.0.1` del Mac: hay que poner en
-`SUPABASE_URL_IOS` la IP del Mac en la red local (por ejemplo `http://192.168.1.20:54321`; la pila de Supabase tiene que
+`DEV_SUPABASE_URL_IOS` la IP del Mac en la red local (por ejemplo `http://192.168.1.20:54321`; la pila de Supabase tiene que
 aceptar conexiones de la red) o usar el proyecto alojado con HTTPS.
 
 ## Abrir y ejecutar en el navegador
@@ -172,9 +173,11 @@ La app web es el ejecutable `wasmJs` del módulo `shared`:
     ./gradlew :shared:wasmJsBrowserDevelopmentRun     # servidor de desarrollo; abre la URL que imprime
     ./gradlew :shared:wasmJsBrowserDistribution       # versión final en shared/build/dist/wasmJs/productionExecutable
 
-El navegador usa la misma dirección que el simulador de iOS (`SUPABASE_URL_IOS`, o `SUPABASE_URL` cambiando `10.0.2.2` por
-`127.0.0.1`). La versión final se sirve bajo `/app/` (la sirve `Sobre-IO-WEB`). Al publicar una Release, el workflow
-`web-release.yml` la compila con las variables del repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` y adjunta
+El servidor de desarrollo usa la conexión de desarrollo, con la misma dirección que el simulador de iOS
+(`DEV_SUPABASE_URL_IOS`, o `DEV_SUPABASE_URL` cambiando `10.0.2.2` por `127.0.0.1`); la versión final, la de producción
+(`PROD_…`). La versión final se sirve bajo `/app/` (la sirve `Sobre-IO-WEB`). Al publicar una Release, el workflow
+`web-release.yml` la compila con las variables del repositorio `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` (las escribe
+como `PROD_…`) y adjunta
 `sobre-io-web-X.Y.Z.zip`. Es instalable (manifiesto, iconos y service worker en `shared/src/wasmJsMain/resources`; los
 iconos PNG se regeneran con `tools/web-icons.sh`). Los detalles, en la sección «Web» de
 [docs/architecture.md](docs/architecture.md).
@@ -183,19 +186,45 @@ Después de cambiar un paquete npm de la web: `./gradlew kotlinWasmUpgradeYarnLo
 
 ## Conectar con Supabase
 
-La app lee la conexión de `local.properties`, que no se sube a git. Después de cambiarlo hay que volver a compilar:
+La app lee la conexión de `local.properties`, que no se sube a git, y lleva dos: la de **desarrollo** (la pila local) y la de
+**producción** (el proyecto alojado). Cada compilación usa una sola, según su tipo, sin tocar el archivo:
 
-    SUPABASE_URL=http://10.0.2.2:54321
-    SUPABASE_URL_IOS=http://127.0.0.1:54321    # opcional
-    SUPABASE_PUBLISHABLE_KEY=<clave publicable>
+| Compilación | Conexión |
+| --- | --- |
+| Android `debug` (`assembleDebug`, *Run* en Android Studio, `tools/screenshots.sh`) | desarrollo |
+| Android `release` (`assembleRelease`) | producción |
+| Perfil de arranque y benchmark (`nonMinifiedRelease`, `benchmarkRelease`) | desarrollo |
+| Xcode, configuración *Debug* (*Run*) | desarrollo |
+| Xcode, configuración *Release* (*Archive*) | producción |
+| Web, `wasmJsBrowserDevelopmentRun` | desarrollo |
+| Web, `wasmJsBrowserDistribution` (y la Release de GitHub) | producción |
+
+    DEV_SUPABASE_URL=http://10.0.2.2:54321           # opcional: es la de por defecto
+    DEV_SUPABASE_URL_IOS=http://127.0.0.1:54321      # opcional: simulador de iOS y navegador; la IP del Mac para un iPhone
+    DEV_SUPABASE_PUBLISHABLE_KEY=<clave publicable de supabase status>
+    DEV_GOOGLE_WEB_CLIENT_ID=<id de cliente web>     # opcional
+
+    PROD_SUPABASE_URL=https://<ref>.supabase.co
+    PROD_SUPABASE_PUBLISHABLE_KEY=<clave publicable del proyecto>
+    PROD_GOOGLE_WEB_CLIENT_ID=<id de cliente web>    # opcional
 
 - **En local**, la URL es `http://10.0.2.2:54321` desde el emulador (es el Mac visto desde el emulador) y la clave
   publicable la muestra `supabase status` en `Sobre-IO-DB`.
 - **En el proyecto real**, la URL es `https://<ref>.supabase.co` y la clave publicable está en el panel de Supabase,
   en *Project Settings → API Keys*.
 - La clave secreta (*secret* o `service_role`) no se pone nunca en la app.
-- Si falta `SUPABASE_URL`, se usa la del emulador. Si falta la clave, la app arranca, pero falla en cuanto intenta
-  hablar con Supabase.
+- Cada juego se toma entero: en cuanto hay una clave `DEV_…`, la conexión de desarrollo solo lee las `DEV_…` (igual con
+  `PROD_…`). Si un juego no tiene ninguna, usa las claves antiguas sin prefijo (`SUPABASE_URL`, `SUPABASE_URL_IOS`,
+  `SUPABASE_PUBLISHABLE_KEY`, `GOOGLE_WEB_CLIENT_ID`), así que un `local.properties` de antes sigue funcionando como
+  siempre, con las dos compilaciones contra lo mismo. Si la conexión de desarrollo apunta a algo que no es la pila local,
+  la compilación lo avisa con una línea `w: AppConfig.DEVELOPMENT …`.
+- Si falta la URL, se usa la del emulador. Si falta la clave, la app arranca, pero falla en cuanto intenta hablar con
+  Supabase.
+- Después de cambiar `local.properties` hay que volver a compilar.
+- Opcional: `DEBUG_APPLICATION_ID_SUFFIX=.dev` instala la versión de depuración como otra app
+  (`dev.lacruzjs.sobreio.dev`), junto a la de publicación. Sin él, las dos comparten paquete y una sustituye a la otra.
+  La de depuración se llama «Sobre-IO Dev» en el lanzador en ambos casos. Con el sufijo, el inicio de sesión con Google
+  en depuración necesita su propio cliente OAuth de Android (ver «Inicio de sesión con Google»).
 - Las versiones de depuración pueden usar HTTP sin cifrar solo con `10.0.2.2`, `localhost` y `127.0.0.1`; la versión
   de publicación solo usa HTTPS.
 - Si la app dice «No se puede conectar con el servidor» y Supabase está en marcha, en algunos emuladores las apps no
@@ -204,7 +233,7 @@ La app lee la conexión de `local.properties`, que no se sube a git. Después de
 
       adb reverse tcp:54321 tcp:54321
 
-  y en `local.properties`, `SUPABASE_URL=http://127.0.0.1:54321` (después, volver a compilar).
+  y en `local.properties`, `DEV_SUPABASE_URL=http://127.0.0.1:54321` (después, volver a compilar).
 
 ## Capturas para la web
 
@@ -212,8 +241,8 @@ La app lee la conexión de `local.properties`, que no se sube a git. Después de
 oscuro, contra la pila local de Supabase con los datos de demostración del hogar «Casa». Nunca se ven datos reales.
 
 1. En `Sobre-IO-DB`: `supabase start` y `tools/demo-seed.sh` (`--reset` para repetirlo con fechas de hoy).
-2. En `local.properties`, la conexión local (ver «Conectar con Supabase»): `SUPABASE_URL=http://127.0.0.1:54321` y la clave
-   publicable de `supabase status`. El script se niega a compilar si apunta al proyecto real. Si lo cambias, vuelve a dejarlo después.
+2. En `local.properties`, la conexión de desarrollo (ver «Conectar con Supabase»): `DEV_SUPABASE_URL=http://127.0.0.1:54321`
+   y la clave publicable de `supabase status`. El script se niega a compilar si apunta al proyecto real.
 3. Una sola vez, `tools/screenshots.sh avds` crea dos emuladores desechables, `sobreio-shots-phone` (1080×2400) y
    `sobreio-shots-tablet` (2560×1600), copiando la configuración de uno de los tuyos. El script solo usa esos dos y **borra sus datos**
    cada vez que lo arranca; si uno de ellos ya está en marcha (una ejecución cortada a medias), lo reutiliza tal cual. No toca
@@ -258,8 +287,9 @@ pasar por las cuatro pestañas y bajar por las listas. Se vuelve a generar cuand
 (no hace falta en cada cambio: un perfil algo viejo sigue sirviendo para casi todo).
 
 1. En `Sobre-IO-DB`: `supabase start` y `tools/demo-seed.sh --big` (el recorrido busca el grupo «Casa grande»).
-2. En `local.properties`, la conexión local (ver «Conectar con Supabase»): `SUPABASE_URL=http://127.0.0.1:54321` y la clave
-   publicable de `supabase status`. Vuelve a dejarlo como estaba al terminar.
+2. En `local.properties`, la conexión de desarrollo (ver «Conectar con Supabase»): `DEV_SUPABASE_URL=http://127.0.0.1:54321`
+   y la clave publicable de `supabase status`. Las compilaciones del perfil y del benchmark derivan de `release`, pero usan
+   la conexión de desarrollo, nunca la de producción.
 3. Un emulador en marcha (por ejemplo `sobreio-shots-phone`, de «Capturas para la web») y `adb reverse tcp:54321 tcp:54321`.
 4. Generar el perfil (tarda unos 20 minutos; reinstala la app, así que la prueba entra sola con el usuario de demostración):
 
@@ -291,13 +321,15 @@ Mailpit, sin salir del Mac: interfaz en <http://127.0.0.1:54324>.
 
 ## Inicio de sesión con Google
 
-El botón «Continuar con Google» solo aparece si `local.properties` tiene el identificador de cliente **web** de Google
-(el mismo que se configura en el proveedor Google de Supabase). Después de añadirlo hay que volver a compilar:
+El botón «Continuar con Google» solo aparece si la conexión de la compilación tiene el identificador de cliente **web**
+de Google (el mismo que se configura en el proveedor Google de Supabase). Después de añadirlo hay que volver a compilar:
 
-    GOOGLE_WEB_CLIENT_ID=<id de cliente web>.apps.googleusercontent.com
+    DEV_GOOGLE_WEB_CLIENT_ID=<id de cliente web>.apps.googleusercontent.com
+    PROD_GOOGLE_WEB_CLIENT_ID=<id de cliente web>.apps.googleusercontent.com
 
 Además, en el mismo proyecto de Google Cloud tiene que existir un cliente OAuth de tipo **Android** con el paquete
-`dev.lacruzjs.sobreio` y la huella SHA-1 de la clave que firma la APK. La de depuración se obtiene con:
+`dev.lacruzjs.sobreio` y la huella SHA-1 de la clave que firma la APK (con `DEBUG_APPLICATION_ID_SUFFIX=.dev`, la de
+depuración necesita uno más, con el paquete `dev.lacruzjs.sobreio.dev`). La de depuración se obtiene con:
 
     keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android
 
@@ -307,4 +339,5 @@ Google iniciada.
 
 En iOS se usa el SDK GoogleSignIn (Swift Package Manager). Hace falta un cliente OAuth de tipo **iOS** con el bundle id
 `dev.lacruzjs.sobreio`; su identificador y el esquema de URL invertido están en `iosApp/project.yml` (`GIDClientID` y
-`CFBundleURLTypes`). El botón también depende de `GOOGLE_WEB_CLIENT_ID` en `local.properties`.
+`CFBundleURLTypes`). El botón también depende de `DEV_GOOGLE_WEB_CLIENT_ID` (*Debug*) o `PROD_GOOGLE_WEB_CLIENT_ID`
+(*Release*) en `local.properties`.
