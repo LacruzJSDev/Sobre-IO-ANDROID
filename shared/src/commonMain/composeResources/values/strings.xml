@@ -1035,4 +1035,18 @@
     <string name="movements_totals_net_period">Net of the period</string>
     <string name="movements_totals_footer">In %1$s · Out %2$s</string>
     <string name="movements_totals_all_dates">All dates</string>
+    <string name="movement_detail_title">Movement</string>
+    <string name="movement_detail_section_details">Details</string>
+    <string name="movement_detail_account">Account</string>
+    <string name="movement_detail_from_account">From</string>
+    <string name="movement_detail_to_account">To</string>
+    <string name="movement_detail_envelope">Envelope</string>
+    <string name="movement_detail_tags">Tags</string>
+    <string name="movement_detail_note">Note</string>
+    <string name="movement_detail_registered_by">Registered by</string>
+    <string name="movement_detail_commitment">Commitment</string>
+    <string name="movement_detail_import">Bank import</string>
+    <string name="movement_detail_import_named">Bank statement</string>
+    <string name="movement_detail_more">More options</string>
+    <string name="movement_detail_duplicate">Duplicate</string>
 </resources>

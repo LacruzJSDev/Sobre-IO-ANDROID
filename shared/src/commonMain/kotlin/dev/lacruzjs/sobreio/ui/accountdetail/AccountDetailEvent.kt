@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.domain.model.AccountMovement
 import dev.lacruzjs.sobreio.domain.model.AheadRange
 import dev.lacruzjs.sobreio.domain.model.PastRange
 import kotlinx.datetime.LocalDate
@@ -25,6 +27,12 @@ sealed interface AccountDetailEvent {
     data object BackClicked : AccountDetailEvent
     data object EditClicked : AccountDetailEvent
     data object SeeAllClicked : AccountDetailEvent
+
+    /** A latest movement was tapped: the Route opens its detail. */
+    data class MovementClicked(val movement: AccountMovement) : AccountDetailEvent
+
+    /** A movement deleted from its detail screen, which closed: this screen hides it and shows the Undo. */
+    data class DeleteRequested(val movement: Movement) : AccountDetailEvent
 
     data object CompareClicked : AccountDetailEvent
 

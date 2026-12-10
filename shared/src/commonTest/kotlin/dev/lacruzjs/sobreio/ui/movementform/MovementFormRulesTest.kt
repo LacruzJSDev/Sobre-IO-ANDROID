@@ -6,6 +6,7 @@ import dev.lacruzjs.sobreio.domain.model.CoverItem
 import dev.lacruzjs.sobreio.domain.model.EntryKind
 import dev.lacruzjs.sobreio.domain.model.Envelope
 import dev.lacruzjs.sobreio.domain.model.EnvelopeKind
+import dev.lacruzjs.sobreio.domain.model.Tag
 import dev.lacruzjs.sobreio.generated.resources.Res
 import dev.lacruzjs.sobreio.generated.resources.validation_account_required
 import dev.lacruzjs.sobreio.generated.resources.validation_accounts_differ
@@ -159,6 +160,39 @@ class MovementFormRulesTest {
         assertEquals("acc", s.accountId)
         assertEquals("sys", s.envelopeId)
         assertNull(s.toAccountId)
+    }
+
+    @Test
+    fun aDuplicatedMovementKeepsItsEnvelopeNotesAndLiveTags() {
+        val tagged = form.copy(tags = listOf(Tag("t1", "g1", "Weekly"), Tag("t2", "g1", "Trip")))
+        val s = tagged.withPrefill(
+            MovementPrefill(EntryKind.Expense, "acc", null, 4_230, envelopeId = "food", notes = "Lunch", tagIds = setOf("t1", "gone")),
+        )
+
+        assertEquals(EntryKind.Expense, s.kind)
+        assertEquals("acc", s.accountId)
+        assertEquals("food", s.envelopeId)
+        assertEquals("Lunch", s.notes)
+        assertEquals("42.30", s.amount)
+        // A tag deleted since is not a choice
+        assertEquals(setOf("t1"), s.selectedTagIds)
+        // The date is not copied: it stays the group's today
+        assertEquals(day, s.date)
+    }
+
+    @Test
+    fun aDuplicatedEnvelopeThatIsNoLongerLiveFallsBackToTheUsualStart() {
+        val s = form.withPrefill(MovementPrefill(EntryKind.Income, "acc", null, 100, envelopeId = "archived"))
+
+        assertEquals("sys", s.envelopeId)
+    }
+
+    @Test
+    fun aDuplicatedTransferCarriesNoEnvelopeNorTags() {
+        val s = form.withPrefill(MovementPrefill(EntryKind.Transfer, "acc", "acc2", 100, envelopeId = "food", tagIds = setOf("t1")))
+
+        assertNull(s.envelopeId)
+        assertTrue(s.selectedTagIds.isEmpty())
     }
 
     @Test

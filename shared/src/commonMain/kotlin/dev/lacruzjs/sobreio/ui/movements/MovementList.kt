@@ -144,8 +144,7 @@ internal fun MovementList(
                         onOpenChange = { open ->
                             if (open) openId = movement.id else if (openId == movement.id) openId = null
                         },
-                        // Movements have no detail screen: they are edited by swiping
-                        onClick = {},
+                        onClick = { onEvent(MovementsEvent.OpenClicked(movement.id, movement.source)) },
                         content = row,
                     )
                 } else {

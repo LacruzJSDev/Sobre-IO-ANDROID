@@ -16,7 +16,7 @@ import dev.lacruzjs.sobreio.domain.model.MovementCursor
 import dev.lacruzjs.sobreio.domain.model.MovementFilter
 import dev.lacruzjs.sobreio.domain.model.cursor
 import dev.lacruzjs.sobreio.generated.resources.Res
-import dev.lacruzjs.sobreio.generated.resources.contribution_deleted
+import dev.lacruzjs.sobreio.ui.movementdetail.movementDeleteAction
 import dev.lacruzjs.sobreio.generated.resources.movement_deleted
 import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
 import dev.lacruzjs.sobreio.ui.undo.PendingUndoCommits
@@ -122,9 +122,10 @@ class MovementsViewModel(
             MovementsEvent.CustomRangeDismissed -> _state.update { it.copy(customRangeOpen = false) }
             is MovementsEvent.TagsApplied -> applyFilter(_state.value.filter.copy(tagIds = event.tagIds))
             is MovementsEvent.PersonSelected -> applyFilter(_state.value.filter.copy(createdBy = event.userId))
-            MovementsEvent.NewClicked, is MovementsEvent.EditClicked -> Unit
+            MovementsEvent.NewClicked, is MovementsEvent.EditClicked, is MovementsEvent.OpenClicked -> Unit
             MovementsEvent.ReportOpened -> loadReport()
-            is MovementsEvent.DeleteClicked -> delete(event.movementId)
+            is MovementsEvent.DeleteClicked -> _state.value.items.firstOrNull { it.id == event.movementId }?.let(::delete)
+            is MovementsEvent.DeleteRequested -> delete(event.movement)
             MovementsEvent.UndoClicked -> undo.undo()
             MovementsEvent.UndoExpired -> undo.commit()
         }
@@ -366,8 +367,9 @@ class MovementsViewModel(
      * without Undo (or when something else needs it final), like leaving a group. A contribution leg voids the whole
      * contribution (both legs, in both groups) with `void_group_transfer`; the other leg lives in the other group's ledger.
      */
-    private fun delete(movementId: String) {
-        val movement = _state.value.items.firstOrNull { it.id == movementId && it.canDelete } ?: return
+    private fun delete(movement: Movement) {
+        if (!movement.canDelete) return
+        val movementId = movement.id
         // Every row of the movement: an account transfer shows one per account, and voiding it removes both
         val rows = _state.value.items.filter { it.id == movementId }
         // Only one destructive action at a time: the previous one becomes final
@@ -376,21 +378,9 @@ class MovementsViewModel(
         undo.show(
             deletions.hiding(
                 movement.id,
-                UndoableAction(
-                    message = if (movement.isGroupTransfer) Res.string.contribution_deleted else Res.string.movement_deleted,
-                    argument = "",
-                    amountCents = abs(movement.amountCents),
-                    commit = {
-                        val void = if (movement.isGroupTransfer) {
-                            movements.voidGroupTransfer(movement)
-                        } else {
-                            movements.voidMovement(movement)
-                        }
-                        void
-                    },
-                    undo = { Result.success(Unit) },
-                    restore = { _state.update { it.copy(items = it.items.withBack(rows)) } },
-                ),
+                movementDeleteAction(movement, movements) {
+                    _state.update { it.copy(items = it.items.withBack(rows.ifEmpty { listOf(movement) })) }
+                },
             ),
         )
     }

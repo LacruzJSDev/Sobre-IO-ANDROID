@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
+import dev.lacruzjs.sobreio.domain.model.Movement
 import kotlinx.datetime.LocalDate
 
 sealed interface EnvelopeDetailEvent {
@@ -24,4 +25,12 @@ sealed interface EnvelopeDetailEvent {
     /** The icon of the moves section: the envelope's moves between envelopes, where they are edited and deleted. */
     data object TransfersClicked : EnvelopeDetailEvent
     data class CommitmentClicked(val accountId: String, val commitmentId: String) : EnvelopeDetailEvent
+
+    /** A latest movement was tapped: the Route opens its detail. */
+    data class MovementClicked(val movement: Movement) : EnvelopeDetailEvent
+
+    /** A movement deleted from its detail screen, which closed: this screen hides it and shows the Undo. */
+    data class DeleteRequested(val movement: Movement) : EnvelopeDetailEvent
+    data object UndoClicked : EnvelopeDetailEvent
+    data object UndoExpired : EnvelopeDetailEvent
 }

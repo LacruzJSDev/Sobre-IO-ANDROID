@@ -100,6 +100,7 @@ fun GroupRoute(
     onOpenUnassigned: () -> Unit,
     onOpenEnvelopeTransferForm: () -> Unit,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     onOpenTransferForm: (TransferSuggestion) -> Unit,
     /** The tab selection and what the pages beside the tabs need to know; see [GroupTabState]. */
     tabState: GroupTabState,
@@ -190,6 +191,7 @@ fun GroupRoute(
                     group = group,
                     header = header,
                     onOpenMovementForm = onOpenMovementForm,
+                    onOpenMovement = onOpenMovement,
                     onOpenReport = onOpenMovementsReport,
                     onShownFilterChanged = { filter -> tabState.movementsFilter = filter },
                 )

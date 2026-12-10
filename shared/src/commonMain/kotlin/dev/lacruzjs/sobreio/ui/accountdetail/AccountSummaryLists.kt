@@ -2,6 +2,8 @@
 
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import dev.lacruzjs.sobreio.ui.components.SoftTile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,14 +116,16 @@ internal fun LatestMovementsSection(state: AccountDetailUiState, languageTag: St
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                state.movements.forEach { MovementRow(it, state.currencyCode, languageTag) }
+                state.movements.forEach { row ->
+                    MovementRow(row, state.currencyCode, languageTag, onClick = { onEvent(AccountDetailEvent.MovementClicked(row.movement)) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MovementRow(row: MovementRowState, currencyCode: String, languageTag: String) {
+private fun MovementRow(row: MovementRowState, currencyCode: String, languageTag: String, onClick: () -> Unit) {
     val movement = row.movement
     val primary = movement.notes ?: stringResource(movement.kind.labelRes())
     val secondary = when {
@@ -132,7 +136,11 @@ private fun MovementRow(row: MovementRowState, currencyCode: String, languageTag
         row.envelopeIsUnassigned -> stringResource(Res.string.envelopes_unassigned)
         else -> row.envelopeName
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         EntityAvatar(name = row.authorName.orEmpty(), icon = null, color = null, size = 32.dp)
         Column(modifier = Modifier.weight(1f)) {
             Text(text = primary, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

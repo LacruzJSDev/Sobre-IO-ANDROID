@@ -35,9 +35,10 @@ Create and edit an expense, an income or a transfer.
   `SuggestionCard` (an `InlineNotice` with the Suggestion tone: "Is it <name>?", due date and amount, "No" / "It's this one") under the Money section; yes calls
   `confirm_occurrence` with the typed amount and date (the commitment's envelope) and then the tag step; no is remembered for the
   form.
-- History (`ui/history`, D-41): editing a movement ends with `MovementHistorySection` from `MovementHistoryViewModel(groupId,
-  movementId, source)` and `AuditRepository` (`audit_log` rows of the transaction or account transfer, oldest first): "Created by
-  <who> · <day>" and "<who> changed <fields> · <day>" (bookkeeping columns left out, `visibleHistoryFields`), "Automatic" for the
-  daily task and "Former member" for someone who left; a failure leaves it out.
+- History (`ui/history`, D-41): no longer part of the form. A movement's `MovementHistorySection` (from `MovementHistoryViewModel(groupId,
+  movementId, source)` and `AuditRepository`, `audit_log` rows oldest first: "Created by <who> · <day>", "<who> changed <fields> · <day>") is shown by
+  its detail screen ([movement-detail](movement-detail.md)), which opens this form from ✎ and from Duplicate.
+- Prefill: `MovementPrefill(kind, fromAccountId, toAccountId, amountCents, envelopeId, notes, tagIds)` (route fields `prefill*`) also serves "Duplicate" in the
+  movement detail: a copied expense or income keeps its envelope (when still a live choice, else the usual start), notes and live tags; a transfer keeps its two accounts and amount; the date is always the group's today.
 - The movement form's `LargeAmountField`
   writes the currency symbol next to the figure, muted at the same size: after it in Spanish, before it otherwise.

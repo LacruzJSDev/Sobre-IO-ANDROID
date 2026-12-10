@@ -316,6 +316,35 @@ class MovementsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aDeleteMadeFromTheMovementDetailHidesTheRowWithItsUndoLikeASwipe() {
+        val viewModel = loaded()
+        val movement = viewModel.state.value.items.first { it.id == "m2" }
+
+        viewModel.onEvent(MovementsEvent.DeleteRequested(movement))
+
+        assertEquals(listOf("m1", "m3"), viewModel.state.value.items.map { it.id })
+        assertEquals(Res.string.movement_deleted, viewModel.state.value.undoMessage?.message)
+        assertTrue(ledger.voided.isEmpty())
+
+        viewModel.onEvent(MovementsEvent.UndoClicked)
+
+        assertEquals(listOf("m1", "m2", "m3"), viewModel.state.value.items.map { it.id })
+        assertTrue(ledger.voided.isEmpty())
+    }
+
+    @Test
+    fun theFirstRefreshBeforeAClaimedDeleteNeverMakesItFinal() {
+        val viewModel = loaded()
+        val movement = viewModel.state.value.items.first { it.id == "m2" }
+
+        viewModel.onEvent(MovementsEvent.Refresh)
+        viewModel.onEvent(MovementsEvent.DeleteRequested(movement))
+
+        assertTrue(ledger.voided.isEmpty())
+        assertEquals(Res.string.movement_deleted, viewModel.state.value.undoMessage?.message)
+    }
+
+    @Test
     fun undoBringsTheRowBackInPlaceAndNeverVoids() {
         val viewModel = loaded()
         viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))

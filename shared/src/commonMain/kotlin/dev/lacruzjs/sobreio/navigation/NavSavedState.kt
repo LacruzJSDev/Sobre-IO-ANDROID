@@ -38,6 +38,8 @@ internal val NavSavedStateConfiguration = SavedStateConfiguration {
             subclass(EnvelopeTransfersOf::class)
             subclass(EnvelopeTransferForm::class)
             subclass(MovementForm::class)
+            subclass(MovementDetail::class)
+            subclass(MovementDetailOver::class)
             subclass(CommitmentForm::class)
             subclass(CommitmentDetail::class)
             subclass(TimeZonePicker::class)

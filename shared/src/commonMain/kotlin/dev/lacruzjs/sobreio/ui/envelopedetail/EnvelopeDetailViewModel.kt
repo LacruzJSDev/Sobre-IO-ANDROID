@@ -1,5 +1,9 @@
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
+import dev.lacruzjs.sobreio.ui.undo.UndoController
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
+import dev.lacruzjs.sobreio.ui.movementdetail.movementDeleteAction
+import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.data.repository.CalendarRepository
 import kotlinx.datetime.LocalDate
 import androidx.lifecycle.ViewModel
@@ -58,6 +62,12 @@ class EnvelopeDetailViewModel(
     val state: StateFlow<EnvelopeDetailUiState> = _state.asStateFlow()
 
     private val loads = ScreenLoad(viewModelScope)
+    private val deletions = PendingDeletions<String>()
+    private val undo = UndoController(
+        scope = viewModelScope,
+        onMessage = { message -> _state.update { it.copy(undoMessage = message) } },
+        onError = { error -> _state.update { it.copy(actionError = error) } },
+    )
     private var hasLoaded = false
 
     private var zone: TimeZone = TimeZone.UTC
@@ -70,19 +80,46 @@ class EnvelopeDetailViewModel(
 
     fun onEvent(event: EnvelopeDetailEvent) {
         when (event) {
-            EnvelopeDetailEvent.Refresh -> load(showSpinner = !hasLoaded)
+            EnvelopeDetailEvent.Refresh -> {
+                // A delete still waiting for its snackbar is final before the screen is read again
+                undo.commit()
+                load(showSpinner = !hasLoaded)
+            }
             EnvelopeDetailEvent.Retry -> load(showSpinner = true)
+            is EnvelopeDetailEvent.DeleteRequested -> deleteMovement(event.movement)
+            EnvelopeDetailEvent.UndoClicked -> undo.undo()
+            EnvelopeDetailEvent.UndoExpired -> undo.commit()
             is EnvelopeDetailEvent.BalanceDaySelected -> balanceOn(event.day)
             is EnvelopeDetailEvent.OutlookUntilSelected -> outlookUntil(event.day)
             EnvelopeDetailEvent.OutlookUntilCleared -> _state.update { it.copy(outlookUntil = null, outlookUntilFigures = null) }
             // Handled by the Route
-            EnvelopeDetailEvent.BackClicked,
+            // The Route navigates; a delete still waiting is made final first, before the screen below reloads
+            EnvelopeDetailEvent.BackClicked -> undo.commitDetached()
+            is EnvelopeDetailEvent.MovementClicked,
             EnvelopeDetailEvent.EditClicked,
             EnvelopeDetailEvent.SeeAllClicked,
             EnvelopeDetailEvent.TransfersClicked,
             is EnvelopeDetailEvent.CommitmentClicked,
             -> Unit
         }
+    }
+
+    override fun onCleared() {
+        // viewModelScope is cancelled by now; a pending delete still has to be made final
+        undo.commitDetached()
+    }
+
+    /** A movement deleted from its own screen: its row leaves the latest list at once and the Undo follows. */
+    private fun deleteMovement(movement: Movement) {
+        if (!movement.canDelete) return
+        undo.commit()
+        _state.update { it.copy(latestMovements = it.latestMovements.filterNot { m -> m.id == movement.id }, actionError = null) }
+        undo.show(
+            deletions.hiding(movement.id, movementDeleteAction(movement, movements) {
+                // The list shows only the latest few: reading again puts the right ones back
+                load(showSpinner = false)
+            }),
+        )
     }
 
     private var balanceDayJob: Job? = null
@@ -128,6 +165,7 @@ class EnvelopeDetailViewModel(
 
     /** Reads everything; returns the failure that stops it, or null. */
     private suspend fun loadAll(): AppError? {
+        val readStartedAt = deletions.beginRead()
         val groupResult = groups.getGroup(groupId)
         val envelopeResult = detail.getEnvelope(envelopeId)
         (groupResult.exceptionOrNull() ?: envelopeResult.exceptionOrNull())?.let { return it.asAppError() }
@@ -207,7 +245,7 @@ class EnvelopeDetailViewModel(
                     today = today,
                     funding = funding,
                     transfers = page.items.map { t -> t.toRow() },
-                    latestMovements = latestResult.getOrThrow().items,
+                    latestMovements = deletions.visible(latestResult.getOrThrow().items, readStartedAt) { m -> m.id },
                     accountNames = accountRows.associate { a -> a.id to a.name },
                     hasSeveralAccounts = accountRows.count { a -> !a.isArchived } > 1,
                 )

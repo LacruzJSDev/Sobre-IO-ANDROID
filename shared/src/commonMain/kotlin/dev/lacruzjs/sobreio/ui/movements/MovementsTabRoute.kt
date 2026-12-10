@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.movements
 
+import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ fun MovementsTabRoute(
     group: Group,
     header: TabHeader,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     /** The card's page: the report of this filter (a route; on a tablet it is the page beside the list). */
     onOpenReport: (MovementFilter) -> Unit,
     /** The filter whose rows are on screen changed: the report beside the list follows it. */
@@ -35,8 +37,9 @@ fun MovementsTabRoute(
     ExportHost(exportViewModel)
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Shown again each time the tab is selected, so it reads the ledger again; the filters are kept
-    LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(MovementsEvent.Refresh) }) { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     // Only a filter whose rows are on screen: the first one (the whole ledger) is replaced by "This period" before it shows
     state.shownFilter?.let { shown -> LaunchedEffect(shown) { onShownFilterChanged(shown) } }
 
@@ -62,6 +65,7 @@ fun MovementsTabRoute(
         onEvent = { event ->
             when (event) {
                 is MovementsEvent.EditClicked -> onOpenMovementForm(event.movementId, event.source)
+                is MovementsEvent.OpenClicked -> onOpenMovement(event.movementId, event.source)
                 else -> viewModel.onEvent(event)
             }
         },

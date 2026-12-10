@@ -250,17 +250,23 @@ internal fun LatestMovementsSection(state: EnvelopeDetailUiState, languageTag: S
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                state.latestMovements.forEach { MovementItem(it, state, languageTag) }
+                state.latestMovements.forEach { m ->
+                    MovementItem(m, state, languageTag, onClick = { onEvent(EnvelopeDetailEvent.MovementClicked(m)) })
+                }
             }
         }
     }
 }
 
 @Composable
-private fun MovementItem(movement: Movement, state: EnvelopeDetailUiState, languageTag: String) {
+private fun MovementItem(movement: Movement, state: EnvelopeDetailUiState, languageTag: String, onClick: () -> Unit) {
     val primary = movement.notes ?: stringResource(movement.kind.labelRes())
     val account = if (state.hasSeveralAccounts) state.accountNames[movement.accountId] else null
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = primary, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (account != null) {

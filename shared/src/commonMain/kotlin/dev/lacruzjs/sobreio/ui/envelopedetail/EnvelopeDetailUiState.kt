@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
+import dev.lacruzjs.sobreio.ui.undo.UndoMessage
 import dev.lacruzjs.sobreio.domain.error.AppError
 import dev.lacruzjs.sobreio.domain.model.CommitmentKind
 import dev.lacruzjs.sobreio.domain.model.Envelope
@@ -85,6 +86,8 @@ data class EnvelopeDetailUiState(
     val hasSeveralAccounts: Boolean = false,
     /** Failure of a refresh, shown above the content (what was on screen stays). */
     val actionError: AppError? = null,
+    /** The Undo of a movement deleted from its own screen. */
+    val undoMessage: UndoMessage? = null,
 ) {
     /** The system "Unassigned" envelope: read only, with no commitments and a name from the resources. */
     val isUnassigned: Boolean get() = envelope?.kind == EnvelopeKind.System

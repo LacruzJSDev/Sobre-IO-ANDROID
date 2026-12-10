@@ -17,6 +17,7 @@ import dev.lacruzjs.sobreio.domain.model.ProjectionPoint
 import dev.lacruzjs.sobreio.fake.FakeAccountDetailRepository
 import dev.lacruzjs.sobreio.fake.FakeAccountRepository
 import dev.lacruzjs.sobreio.fake.FakeBankImportRepository
+import dev.lacruzjs.sobreio.fake.FakeMovementRepository
 import dev.lacruzjs.sobreio.fake.FakeCalendarRepository
 import dev.lacruzjs.sobreio.fake.FakeEnvelopeRepository
 import dev.lacruzjs.sobreio.fake.FakeGroupRepository
@@ -52,7 +53,7 @@ class AccountDetailViewModelTest : MainDispatcherTest() {
     private val calendar = FakeCalendarRepository()
 
     private val viewModel by lazy {
-        AccountDetailViewModel("g1", "a1", groups, accounts, members, envelopes, detail, FakeBankImportRepository(), calendar, debounceMillis = 300)
+        AccountDetailViewModel("g1", "a1", groups, accounts, members, envelopes, detail, FakeBankImportRepository(), calendar, FakeMovementRepository(), debounceMillis = 300)
     }
 
     private fun loaded(): AccountDetailViewModel = viewModel.also { it.onEvent(AccountDetailEvent.Refresh) }

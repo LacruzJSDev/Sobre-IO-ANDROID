@@ -30,6 +30,9 @@ import dev.lacruzjs.sobreio.ui.groupreview.GroupReviewViewModel
 import dev.lacruzjs.sobreio.ui.groupsummary.GroupSummaryViewModel
 import dev.lacruzjs.sobreio.ui.movementform.MovementFormViewModel
 import dev.lacruzjs.sobreio.ui.movementform.MovementPrefill
+import dev.lacruzjs.sobreio.ui.movementdetail.MovementDeleteHandoff
+import dev.lacruzjs.sobreio.ui.movementdetail.MovementDetailViewModel
+import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.ui.movements.MovementsViewModel
 import dev.lacruzjs.sobreio.ui.deleteaccount.DeleteAccountViewModel
 import dev.lacruzjs.sobreio.ui.profile.ProfileViewModel
@@ -65,6 +68,21 @@ val uiModule = module {
             members = get(),
             auth = get(),
             tags = get(),
+        )
+    }
+    single { MovementDeleteHandoff() }
+    viewModel { params ->
+        MovementDetailViewModel(
+            groupId = params.get<String>(0),
+            movementId = params.get<String>(1),
+            source = MovementSource.valueOf(params.get<String>(2)),
+            details = get(),
+            groups = get(),
+            accounts = get(),
+            envelopes = get(),
+            tags = get(),
+            members = get(),
+            handoff = get(),
         )
     }
     viewModel { params ->
@@ -118,6 +136,7 @@ val uiModule = module {
             detail = get(),
             imports = get(),
             calendar = get(),
+            movements = get(),
         )
     }
     viewModel { params ->

@@ -40,7 +40,7 @@ fun MutableList<NavKey>.popToPrevious() {
 fun NavKey.isPaneDetail(): Boolean = when (this) {
     is AccountDetail, is EnvelopeDetail, is GroupSettings, is GroupReview, Profile,
     is GroupProjection, is AccountsTotal, is MovementsReport,
-    is CommitmentDetail, is AccountMovements, is EnvelopeMovements, is EnvelopeTransfersOf, is Tags, is TagMovements,
+    is CommitmentDetail, is MovementDetail, is MovementDetailOver, is AccountMovements, is EnvelopeMovements, is EnvelopeTransfersOf, is Tags, is TagMovements,
     -> true
     else -> false
 }

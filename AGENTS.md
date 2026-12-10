@@ -36,7 +36,7 @@ No Room, no offline cache, no custom server. The Ktor version must match the one
   `Sobre-IO-WEB` serves it at `/app/`.
 - Features: sign-in (email and password with 6-digit codes, Google on Android and iOS); Groups (create, join with a code,
   archive, delete, leave); the group shell with the Group, Accounts, Envelopes and Movements tabs; account, envelope and
-  commitment details; commitments, the next movements list and its review, movements, moves between envelopes and the bank
+  commitment details; commitments, the next movements list and its review, movements and the detail of each, moves between envelopes and the bank
   import; reports by filter and tag, exporting a period to CSV and a movement's change history; charts that look several
   periods ahead; realtime between members; group settings with members, invitations and tags; profile and account
   deletion; help linked to the website's FAQ; accepting the terms and privacy policy and downloading all of one's data.
@@ -47,7 +47,7 @@ in the same commit as the code):
 
 - `docs/architecture.md`: navigation and back stack, adaptive layout, configuration, data loading (cache, `revalidate`,
   skeletons, refresh bar), calendar, realtime, errors, money formatting and colours, look and feel, charts, help texts, CI.
-- `docs/features/<screen>.md`, one per screen or flow: [auth](docs/features/auth.md), [groups](docs/features/groups.md), [group-shell](docs/features/group-shell.md), [group-tab](docs/features/group-tab.md), [group-review](docs/features/group-review.md), [accounts](docs/features/accounts.md), [envelopes](docs/features/envelopes.md), [account-detail](docs/features/account-detail.md), [envelope-detail](docs/features/envelope-detail.md), [envelope-transfers](docs/features/envelope-transfers.md), [commitments](docs/features/commitments.md), [movements](docs/features/movements.md), [movement-form](docs/features/movement-form.md), [forms](docs/features/forms.md), [group-settings](docs/features/group-settings.md), [tags](docs/features/tags.md), [profile](docs/features/profile.md), [legal](docs/features/legal.md), [bank-import](docs/features/bank-import.md).
+- `docs/features/<screen>.md`, one per screen or flow: [auth](docs/features/auth.md), [groups](docs/features/groups.md), [group-shell](docs/features/group-shell.md), [group-tab](docs/features/group-tab.md), [group-review](docs/features/group-review.md), [accounts](docs/features/accounts.md), [envelopes](docs/features/envelopes.md), [account-detail](docs/features/account-detail.md), [envelope-detail](docs/features/envelope-detail.md), [envelope-transfers](docs/features/envelope-transfers.md), [commitments](docs/features/commitments.md), [movements](docs/features/movements.md), [movement-detail](docs/features/movement-detail.md), [movement-form](docs/features/movement-form.md), [forms](docs/features/forms.md), [group-settings](docs/features/group-settings.md), [tags](docs/features/tags.md), [profile](docs/features/profile.md), [legal](docs/features/legal.md), [bank-import](docs/features/bank-import.md).
 
 ## Target structure
 
@@ -81,7 +81,7 @@ iosApp/                       project.yml (XcodeGen) + generated iosApp.xcodepro
 ```
 
 Features follow the product navigation: `auth`, `groups`, `group` (shell), `groupsummary`, `groupreview`, `groupsettings`, `tags`, `groupform` / `accountform` / `envelopeform` / `timezone`, `profile` / `deleteaccount`, `accounts`, `accountdetail`, `envelopes`, `envelopedetail`, `envelopetransfers`, `commitments` / `commitmentdetail` / `commitmentform`, `movements`, `history` (a movement's change history), `export`, `bankimport`,
-plus `movementform` (the new / edit movement form), `legal` (the acceptance gate), `help` (links to the FAQ) and `install` (the web app's install notice).
+plus `movementdetail` (one movement: its data and history), `movementform` (the new / edit movement form), `legal` (the acceptance gate), `help` (links to the FAQ) and `install` (the web app's install notice).
 Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, `loading`, `undo`, `realtime`, `session`.
 
 ## Rules

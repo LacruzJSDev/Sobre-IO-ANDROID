@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.movements
 
+import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.domain.model.MovementType
 import kotlinx.datetime.LocalDate
@@ -38,7 +39,13 @@ sealed interface MovementsEvent {
     data object NewClicked : MovementsEvent
     data class EditClicked(val movementId: String, val source: MovementSource) : MovementsEvent
 
+    /** A row was tapped: the Route opens the movement's detail, the ViewModel ignores it. */
+    data class OpenClicked(val movementId: String, val source: MovementSource) : MovementsEvent
+
     data class DeleteClicked(val movementId: String) : MovementsEvent
+
+    /** A movement deleted from its detail screen, which closed: this list hides it and shows the Undo. */
+    data class DeleteRequested(val movement: Movement) : MovementsEvent
     data object UndoClicked : MovementsEvent
     data object UndoExpired : MovementsEvent
 }
