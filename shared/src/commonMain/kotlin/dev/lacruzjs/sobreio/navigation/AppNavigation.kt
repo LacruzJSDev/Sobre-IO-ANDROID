@@ -86,10 +86,10 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     // V2 adds the large and extra-large widths, which would allow a third pane from 1200 dp; the layout stays at two
     val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
-        .let { it.copy(maxHorizontalPartitions = minOf(it.maxHorizontalPartitions, 2)) }
+        .let { it.copy(maxHorizontalPartitions = minOf(it.maxHorizontalPartitions, 2), horizontalPartitionSpacerSize = 0.dp) }
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
     val listDetail = remember(directive, isExpanded) {
-        AdaptiveListDetail<NavKey>(directive = directive, listWidth = if (isExpanded) ListPaneWidth else null)
+        AdaptiveListDetail<NavKey>(directive = directive, listWidth = if (isExpanded) ListPaneWidth + GroupRailWidth else null)
     }
 
     // The group's tab and what the page beside it needs; saved per group, so a new group starts on its first tab
@@ -402,5 +402,8 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** Width asked for the list pane (Group or Groups) when a detail is open beside it. */
+/** Width of the list's own content (Group or Groups) when a detail is open beside it, in an expanded window. */
 private val ListPaneWidth = 400.dp
+
+/** The group shell's navigation rail lives inside the list pane, so the pane is the rail plus [ListPaneWidth]. */
+private val GroupRailWidth = 80.dp
