@@ -4,6 +4,7 @@ import dev.lacruzjs.sobreio.ui.auth.google.IosGoogleSignInProvider
 import dev.lacruzjs.sobreio.ui.auth.google.IosGoogleSignInRegistry
 import kotlin.experimental.ExperimentalNativeApi
 import kotlin.native.Platform
+import platform.Foundation.NSProcessInfo
 
 /**
  * Entry point for Swift (`IosKoinKt.setUpKoin(googleSignIn:)`), called once when the iOS app starts. Not named
@@ -14,7 +15,11 @@ import kotlin.native.Platform
 @OptIn(ExperimentalNativeApi::class)
 fun setUpKoin(googleSignIn: IosGoogleSignInProvider?) {
     IosGoogleSignInRegistry.provider = googleSignIn
-    // embedAndSignAppleFrameworkForXcode links a debug framework for the Debug configuration of the Xcode project and a
-    // release one for Release: Debug has the request log and the local stack, Release the hosted project
-    initKoin(debugBuild = Platform.isDebugBinary, production = !Platform.isDebugBinary)
+    // The device picks the Supabase project, not the configuration: the simulator talks to the local stack (DEV_… keys),
+    // an iPhone or iPad to the hosted project (PROD_… keys), a Debug run from Xcode included. Debug only adds the request log
+    initKoin(debugBuild = Platform.isDebugBinary, production = !isSimulator())
 }
+
+/** The iOS simulator sets SIMULATOR_DEVICE_NAME in the environment of every app it runs; a real device never does. */
+private fun isSimulator(): Boolean = NSProcessInfo.processInfo.environment["SIMULATOR_DEVICE_NAME"] != null
+

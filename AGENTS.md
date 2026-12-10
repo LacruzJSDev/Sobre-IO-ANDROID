@@ -222,11 +222,12 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   connections: `AppConfig.DEVELOPMENT` from the `DEV_` keys (the local stack) and `AppConfig.PRODUCTION` from the `PROD_`
   keys (the hosted project), each `<prefix>SUPABASE_URL`, `<prefix>SUPABASE_URL_IOS` (optional), `<prefix>SUPABASE_PUBLISHABLE_KEY`
   and `<prefix>GOOGLE_WEB_CLIENT_ID` (the Google *web* client id, optional; Google sign-in is hidden when blank). A set is
-  taken whole; a set with no key of its own reads the old unprefixed keys. The build type picks one, never a setting:
-  Android `release`, Xcode Release and the web's production bundle (`wasmJsBrowserDistribution`) talk to production;
-  Android `debug`, the profile and benchmark builds, Xcode Debug and `wasmJsBrowserDevelopmentRun` to development
-  (`initKoin(production = …)` provides the `SupabaseConnection`; details in "Configuration" of `docs/architecture.md`).
-  Agents never sign in or send requests to production: they test debug builds against the local stack. Only the publishable (anon) key ever ships in the app;
+  taken whole; a set with no key of its own reads the old unprefixed keys. Where the app runs picks one, never the build
+  type or a setting: the Android emulator, the iOS simulator and `wasmJsBrowserDevelopmentRun` talk to development; a real
+  phone or tablet (debug or release, Android or iOS) and the web's production bundle (`wasmJsBrowserDistribution`) to
+  production (`initKoin(production = …)` provides the `SupabaseConnection`; details in "Configuration" of
+  `docs/architecture.md`). Agents never sign in or send requests to production: they test on emulators and simulators
+  against the local stack. Only the publishable (anon) key ever ships in the app;
   the secret / service_role key never appears in this repository. `DEBUG_APPLICATION_ID_SUFFIX` (optional, for example
   `.dev`) installs debug as a second app; Google sign-in then needs an Android OAuth client for that package.
 - Release signing also comes from `local.properties`: `RELEASE_STORE_FILE` (a keystore outside the repository),

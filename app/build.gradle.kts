@@ -105,15 +105,6 @@ dependencies {
 // benchmarkRelease to measure it) never ship: they are signed with the debug key, so they install on an emulator on a
 // machine without the release keystore
 androidComponents {
-    // BuildConfig.PRODUCTION picks the Supabase project (initKoin): only the release build talks to the hosted one. debug,
-    // and the profile and benchmark builds below, which run against the local stack with the demo data, keep the local one
-    // (DEV_… keys of local.properties, docs/architecture.md, "Configuration")
-    onVariants { variant ->
-        variant.buildConfigFields?.put(
-            "PRODUCTION",
-            BuildConfigField("boolean", (variant.buildType == "release").toString(), "Talks to the hosted Supabase project"),
-        )
-    }
     onVariants(selector().withBuildType("nonMinifiedRelease")) { it.signingConfig.setConfig(android.signingConfigs.getByName("debug")) }
     onVariants(selector().withBuildType("benchmarkRelease")) { it.signingConfig.setConfig(android.signingConfigs.getByName("debug")) }
 }
