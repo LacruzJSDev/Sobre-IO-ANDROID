@@ -28,7 +28,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -115,7 +114,6 @@ fun EnvelopeDetailRoute(
     viewModel: EnvelopeDetailViewModel = koinViewModel { parametersOf(groupId, envelopeId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }
     // The delete of a movement waiting for its snackbar is made final before the screen below reads again
@@ -125,7 +123,8 @@ fun EnvelopeDetailRoute(
         Unit
     }
     CommitUndoOnBack(pending = state.undoMessage != null, onLeave = leave)
-    ClaimMovementDeletes { viewModel.onEvent(EnvelopeDetailEvent.DeleteRequested(it)) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }) { viewModel.onEvent(EnvelopeDetailEvent.DeleteRequested(it)) }
     EnvelopeDetailScreen(
         state = state,
         onEvent = { event ->

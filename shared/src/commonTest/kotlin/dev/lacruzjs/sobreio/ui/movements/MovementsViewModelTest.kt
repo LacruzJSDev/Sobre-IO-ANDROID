@@ -333,6 +333,18 @@ class MovementsViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun theFirstRefreshBeforeAClaimedDeleteNeverMakesItFinal() {
+        val viewModel = loaded()
+        val movement = viewModel.state.value.items.first { it.id == "m2" }
+
+        viewModel.onEvent(MovementsEvent.Refresh)
+        viewModel.onEvent(MovementsEvent.DeleteRequested(movement))
+
+        assertTrue(ledger.voided.isEmpty())
+        assertEquals(Res.string.movement_deleted, viewModel.state.value.undoMessage?.message)
+    }
+
+    @Test
     fun undoBringsTheRowBackInPlaceAndNeverVoids() {
         val viewModel = loaded()
         viewModel.onEvent(MovementsEvent.DeleteClicked("m2"))

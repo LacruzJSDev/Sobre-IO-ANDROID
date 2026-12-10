@@ -3,6 +3,10 @@ package dev.lacruzjs.sobreio.ui.movementdetail
 import dev.lacruzjs.sobreio.domain.model.Movement
 import dev.lacruzjs.sobreio.domain.model.MovementKind
 import dev.lacruzjs.sobreio.domain.model.MovementSource
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -34,5 +38,32 @@ class MovementDeleteHandoffTest {
         handoff.request(movement("m2"))
 
         assertEquals("m2", handoff.claim()?.id)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aRequestWaitingWhenTheScreenComposesIsClaimedAfterItsFirstRefresh() = runTest(UnconfinedTestDispatcher()) {
+        val handoff = MovementDeleteHandoff()
+        handoff.request(movement("m1"))
+        val order = mutableListOf<String>()
+
+        val job = launch { handoff.refreshThenClaim({ order += "refresh" }, { order += "delete ${it.id}" }) }
+
+        assertEquals(listOf("refresh", "delete m1"), order)
+        assertNull(handoff.pending.value)
+        job.cancel()
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun aScreenThatStaysComposedKeepsClaimingLaterRequests() = runTest(UnconfinedTestDispatcher()) {
+        val handoff = MovementDeleteHandoff()
+        val order = mutableListOf<String>()
+        val job = launch { handoff.refreshThenClaim({ order += "refresh" }, { order += "delete ${it.id}" }) }
+
+        handoff.request(movement("m2"))
+
+        assertEquals(listOf("refresh", "delete m2"), order)
+        job.cancel()
     }
 }

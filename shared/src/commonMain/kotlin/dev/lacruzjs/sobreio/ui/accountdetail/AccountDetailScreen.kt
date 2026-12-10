@@ -98,7 +98,6 @@ fun AccountDetailRoute(
     var tabIndex by rememberSaveable { mutableStateOf(AccountDetailTab.Summary.ordinal) }
 
     // Shown again after the edit form: the name, colour or figures may have changed
-    LaunchedEffect(Unit) { viewModel.onEvent(AccountDetailEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55), each list once its Undo is settled
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(AccountDetailEvent.Refresh) }
     RefreshOnRemoteChange(paused = commitmentsState.undoMessage != null) { commitmentsViewModel.onEvent(CommitmentsEvent.Refresh) }
@@ -107,7 +106,8 @@ fun AccountDetailRoute(
         onBack()
     }
     CommitUndoOnBack(pending = state.undoMessage != null, onLeave = leave)
-    ClaimMovementDeletes { viewModel.onEvent(AccountDetailEvent.DeleteRequested(it)) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(AccountDetailEvent.Refresh) }) { viewModel.onEvent(AccountDetailEvent.DeleteRequested(it)) }
 
     AccountDetailScreen(
         // The thin bar under the header covers the Commitments tab's reads too

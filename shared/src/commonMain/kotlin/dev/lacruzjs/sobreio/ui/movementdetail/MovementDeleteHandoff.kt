@@ -36,15 +36,34 @@ class MovementDeleteHandoff {
     }
 }
 
-/** While this screen is resumed it takes the delete a movement detail asks for and runs [onDelete] with the movement. */
+/**
+ * What one screen does with the handoff: [refresh] first (its `commit()` of an older delete must come before), then takes
+ * every request as it arrives, including one already waiting, until cancelled. [whileActive] wraps the listening (the
+ * screen passes "only while resumed").
+ */
+suspend fun MovementDeleteHandoff.refreshThenClaim(
+    refresh: () -> Unit,
+    onDelete: (Movement) -> Unit,
+    whileActive: suspend (suspend () -> Unit) -> Unit = { it() },
+) {
+    refresh()
+    whileActive { pending.filterNotNull().collect { claim()?.let(onDelete) } }
+}
+
+/**
+ * The screen's first [refresh] and then, while it is resumed, the delete a movement detail asks for ([onDelete]).
+ * Both run in ONE effect so the order is explicit: nothing can be claimed before the first refresh, whenever
+ * Navigation 3 resumes the screen. A screen that stays composed under the detail keeps listening.
+ */
 @Composable
-fun ClaimMovementDeletes(onDelete: (Movement) -> Unit) {
+fun ClaimMovementDeletes(refresh: () -> Unit, onDelete: (Movement) -> Unit) {
     val handoff: MovementDeleteHandoff = koinInject()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentRefresh by rememberUpdatedState(refresh)
     val current by rememberUpdatedState(onDelete)
     LaunchedEffect(handoff, lifecycle) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            handoff.pending.filterNotNull().collect { handoff.claim()?.let(current) }
+        handoff.refreshThenClaim({ currentRefresh() }, { current(it) }) { listen ->
+            lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { listen() }
         }
     }
 }

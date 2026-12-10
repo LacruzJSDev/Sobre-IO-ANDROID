@@ -3,7 +3,6 @@ package dev.lacruzjs.sobreio.ui.movements
 import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -28,10 +27,10 @@ fun TagMovementsRoute(
     viewModel: MovementsViewModel = koinViewModel(key = "tag-$tagId") { parametersOf(groupId, null, null, tagId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
-    ClaimMovementDeletes { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(MovementsEvent.Refresh) }) { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     val tag = state.tags.firstOrNull { it.id == tagId }
     FixedFilterMovementsScreen(
         state = state,

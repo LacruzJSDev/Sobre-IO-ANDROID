@@ -37,9 +37,9 @@ fun MovementsTabRoute(
     ExportHost(exportViewModel)
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Shown again each time the tab is selected, so it reads the ledger again; the filters are kept
-    LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
-    ClaimMovementDeletes { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(MovementsEvent.Refresh) }) { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     // Only a filter whose rows are on screen: the first one (the whole ledger) is replaced by "This period" before it shows
     state.shownFilter?.let { shown -> LaunchedEffect(shown) { onShownFilterChanged(shown) } }
 

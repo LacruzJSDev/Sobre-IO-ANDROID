@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -41,10 +40,10 @@ fun AccountMovementsRoute(
     viewModel: MovementsViewModel = koinViewModel { parametersOf(groupId, accountId, null, tagId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
-    ClaimMovementDeletes { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
+    // The first Refresh goes before any claim, so its commit() can never make a delete from the detail final
+    ClaimMovementDeletes(refresh = { viewModel.onEvent(MovementsEvent.Refresh) }) { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     AccountMovementsScreen(
         state = state,
         onEvent = { event ->

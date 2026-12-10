@@ -24,7 +24,7 @@ One movement: what it is, what goes with it and what happened to it. It shows an
   `MovementPrefill` grew `envelopeId`, `notes` and `tagIds` and the `MovementForm` route the matching `prefill*` fields; an envelope or tag that is no longer live is dropped. Not offered for adjustments, contribution
   legs or the receiving side of a transfer. An archived group or one pending deletion shows neither. Like the lists' swipes, any member may; the database decides.
 - Delete (no dialog): the ViewModel leaves the movement in `MovementDeleteHandoff` (a Koin single holding one request) and the Route closes the detail. The first screen that is on top and resumed takes it
-  exactly once (`ClaimMovementDeletes`): `MovementsViewModel` (tab, account, envelope and tag lists), `AccountDetailViewModel` or `EnvelopeDetailViewModel`. It hides the row at once through its own
+  exactly once (`ClaimMovementDeletes(refresh) { … }`, in the same effect as the screen's first Refresh and right after it, so that Refresh's `commit()` of an older delete can never make this one final; it keeps listening while resumed): `MovementsViewModel` (tab, account, envelope and tag lists), `AccountDetailViewModel` or `EnvelopeDetailViewModel`. It hides the row at once through its own
   `PendingDeletions` and shows the Undo snackbar (`movementDeleteAction`, shared with the list's swipe: the void is written when the snackbar ends, `void_group_transfer` for a contribution leg).
   The two details gained an `UndoController` and a snackbar host for it (the envelope detail had none).
 - Not here: filters, search, creating. Changing something is the form's job.
