@@ -38,7 +38,7 @@ fun MutableList<NavKey>.popToPrevious() {
  * Groups) and the full-screen forms are not.
  */
 fun NavKey.isPaneDetail(): Boolean = when (this) {
-    is AccountDetail, is EnvelopeDetail, is EnvelopeTransfers, is GroupSettings, is GroupReview, Profile,
+    is AccountDetail, is EnvelopeDetail, is GroupSettings, is GroupReview, Profile,
     is GroupProjection, is AccountsTotal, is MovementsReport,
     is CommitmentDetail, is AccountMovements, is EnvelopeMovements, is EnvelopeTransfersOf, is Tags, is TagMovements,
     -> true

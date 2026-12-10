@@ -90,7 +90,7 @@ fun GroupRoute(
     onOpenEnvelopeForm: (envelopeId: String?) -> Unit,
     onOpenEnvelope: (envelopeId: String) -> Unit,
     onOpenUnassigned: () -> Unit,
-    onOpenEnvelopeTransfers: () -> Unit,
+    onOpenEnvelopeTransferForm: () -> Unit,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
     onOpenTransferForm: (TransferSuggestion) -> Unit,
     /** The tab selection and what the pages beside the tabs need to know; see [GroupTabState]. */
@@ -176,7 +176,7 @@ fun GroupRoute(
                     onOpenEnvelope = onOpenEnvelope,
                     onOpenUnassigned = onOpenUnassigned,
                     onUnassignedKnown = { id -> tabState.unassignedEnvelopeId = id },
-                    onOpenEnvelopeTransfers = onOpenEnvelopeTransfers,
+                    onOpenEnvelopeTransferForm = onOpenEnvelopeTransferForm,
                 )
                 GroupTab.Movements -> MovementsTabRoute(
                     group = group,

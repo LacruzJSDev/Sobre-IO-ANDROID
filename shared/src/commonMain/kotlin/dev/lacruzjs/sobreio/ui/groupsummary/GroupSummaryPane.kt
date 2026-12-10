@@ -56,8 +56,8 @@ import dev.lacruzjs.sobreio.ui.theme.MoneyRole
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Content of the Group tab: the hero card with the free money and its projection, the next movements (whose icon opens the
- * review), the warnings, where the period's money went and the money in and out by period. It lives inside the group shell.
+ * Content of the Group tab: the hero card with the free money, the "To do" items (hidden when there are none) and the next
+ * movements (whose icon opens the review). It lives inside the group shell.
  */
 @Composable
 fun GroupSummaryPane(
@@ -90,26 +90,7 @@ private fun SummaryContent(state: GroupSummaryUiState, outlook: GroupOutlook, on
         top = { ErrorText(state.actionError, modifier = Modifier.padding(horizontal = 8.dp)) },
     ) {
         GroupHero(state, outlook, languageTag, onEvent)
+        if (state.warnings.isNotEmpty()) TodoSection(state, languageTag, onEvent)
         NextMovementsSection(state, languageTag, onEvent)
-        if (state.warnings.isNotEmpty()) WarningsCard(state, languageTag, onEvent)
-        if (state.spending.isNotEmpty()) SpendingSection(state, onEvent)
-        if (state.flows.isNotEmpty()) FlowsSection(state, languageTag)
     }
-}
-
-@Composable
-internal fun SoftCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(tileShape())
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) { content() }
-}
-
-@Composable
-internal fun CardTitle(text: String) {
-    Text(text = text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

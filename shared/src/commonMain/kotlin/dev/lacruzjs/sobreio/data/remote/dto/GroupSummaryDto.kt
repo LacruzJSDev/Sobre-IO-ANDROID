@@ -37,13 +37,6 @@ internal data class DueOccurrenceDto(
 @Serializable
 internal data class FreePointDto(val day: String, val free: Long = 0)
 
-/** A row of `envelope_periods` read for the spending bars. */
-@Serializable
-internal data class EnvelopeSpendingDto(
-    @SerialName("envelope_id") val envelopeId: String,
-    val activity: Long = 0,
-)
-
 /** A row of `transfer_plan`. */
 @Serializable
 internal data class TransferPlanDto(

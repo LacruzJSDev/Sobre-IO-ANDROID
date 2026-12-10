@@ -30,9 +30,6 @@ const val NEXT_DUE_WINDOW_DAYS = 30
 /** One day of `group_free_projection`: what is really free at the end of [day] (the group's outlook up to that day). */
 data class FreePoint(val day: LocalDate, val freeCents: Long)
 
-/** What an envelope spent in the current period: the negative `activity` of its `envelope_periods` row, as a positive amount. */
-data class EnvelopeSpending(val envelopeId: String, val spentCents: Long)
-
 /**
  * One due date of a commitment (a row of `pending_occurrences` or `upcoming_occurrences`). [amountCents] is the expected
  * amount, always positive; [signedCents] gives it the sign of the source account's side.
@@ -95,7 +92,7 @@ data class TransferHint(
     val crossing: BoundaryCrossing?,
 )
 
-/** A line of the Group tab's warnings card; tapping it opens [target]. */
+/** A line of the Group tab's "To do" section; tapping it opens what it refers to. */
 sealed interface GroupWarning {
     data class EnvelopeOverspent(val envelopeId: String, val name: String, val overspentCents: Long) : GroupWarning
     data class AccountShortfallOn(
@@ -107,4 +104,16 @@ sealed interface GroupWarning {
         val hints: List<TransferHint> = emptyList(),
     ) : GroupWarning
     data class CommitmentsShortfall(val cents: Long) : GroupWarning
+
+    /** A payment of a bills envelope past its due date that nobody registered (`envelope_progress.payments`, state overdue). */
+    data class BillOverdue(
+        val envelopeId: String,
+        val envelopeName: String,
+        val paymentName: String,
+        val due: LocalDate,
+        val amountCents: Long,
+    ) : GroupWarning
+
+    /** A monthly envelope whose spending runs ahead of the days gone by (`envelope_progress.pace`, ahead). */
+    data class EnvelopeFast(val envelopeId: String, val name: String) : GroupWarning
 }

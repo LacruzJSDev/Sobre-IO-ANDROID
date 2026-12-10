@@ -31,7 +31,7 @@ What every screen relies on. The screens themselves are described in `docs/featu
   scrubs the panes and then pops (`previousEntries` = the stack minus the top, so back from a detail never leaves the app).
   On a phone (one partition) it gives no scene. Entry metadata (ours, same file): `listPaneWithDefault` for `Group` (see "The right side is
   never empty"), `listPane` for `Groups` (which also keeps its back-animation `transitionSpec`, combined with `+`); `detailPane` for
-  `AccountDetail`, `EnvelopeDetail`, `EnvelopeTransfers`, `GroupSettings`, `GroupReview`, `Profile` and the three card pages
+  `AccountDetail`, `EnvelopeDetail`, `GroupSettings`, `GroupReview`, `Profile` and the three card pages
   (`GroupProjection`, `AccountsTotal`, `MovementsReport`); `defaultDetailPane` for `DefaultDetail`; `extraPane` for `CommitmentDetail`,
   `AccountMovements`, `EnvelopeMovements`, `EnvelopeTransfersOf` and `Tags`. Forms, `TimeZonePicker`, `DeleteAccount` and `BankImport`
   have no pane metadata (full-screen scenes). Beside a detail the list is 400 dp in an expanded window and half in a medium one

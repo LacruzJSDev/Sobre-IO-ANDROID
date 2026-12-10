@@ -1,4 +1,5 @@
-// The Group tab's warnings card: overspent envelopes, accounts that fall short and the transfers that cover them.
+// The Group tab's "To do" section: bills overdue, overspent envelopes, accounts that fall short with the transfers that cover
+// them, commitments without money and envelopes going fast. Each line opens what it refers to.
 
 package dev.lacruzjs.sobreio.ui.groupsummary
 
@@ -35,7 +36,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.lacruzjs.sobreio.domain.model.GroupWarning
 import dev.lacruzjs.sobreio.generated.resources.Res
-import dev.lacruzjs.sobreio.generated.resources.group_summary_warnings_title
+import dev.lacruzjs.sobreio.generated.resources.group_summary_todo_title
+import dev.lacruzjs.sobreio.generated.resources.warning_bill_overdue
+import dev.lacruzjs.sobreio.generated.resources.warning_envelope_fast
+import dev.lacruzjs.sobreio.ui.components.FormSection
+import dev.lacruzjs.sobreio.ui.components.SoftTile
 import dev.lacruzjs.sobreio.generated.resources.warning_account_shortfall
 import dev.lacruzjs.sobreio.generated.resources.warning_commitments_shortfall
 import dev.lacruzjs.sobreio.generated.resources.warning_envelope_overspent
@@ -45,50 +50,60 @@ import dev.lacruzjs.sobreio.ui.theme.LocalMoneyColors
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun WarningsCard(state: GroupSummaryUiState, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
-    SoftCard {
-        CardTitle(stringResource(Res.string.group_summary_warnings_title))
-        state.warnings.forEach { warning ->
-            val text = when (warning) {
-                is GroupWarning.EnvelopeOverspent -> stringResource(
-                    Res.string.warning_envelope_overspent,
-                    warning.name,
-                    formatMoney(warning.overspentCents, state.currencyCode, languageTag),
-                )
-                is GroupWarning.AccountShortfallOn -> stringResource(
-                    Res.string.warning_account_shortfall,
-                    warning.name,
-                    formatMoney(warning.lowestCents, state.currencyCode, languageTag),
-                    formatDate(warning.date, languageTag),
-                )
-                is GroupWarning.CommitmentsShortfall -> stringResource(
-                    Res.string.warning_commitments_shortfall,
-                    formatMoney(warning.cents, state.currencyCode, languageTag),
-                )
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(role = Role.Button) { onEvent(GroupSummaryEvent.WarningClicked(warning)) },
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Warning,
-                        contentDescription = null,
-                        tint = LocalMoneyColors.current.negative,
-                        modifier = Modifier.size(20.dp),
+internal fun TodoSection(state: GroupSummaryUiState, languageTag: String, onEvent: (GroupSummaryEvent) -> Unit) {
+    FormSection(title = stringResource(Res.string.group_summary_todo_title)) {
+        SoftTile {
+            state.warnings.forEach { warning ->
+                val text = when (warning) {
+                    is GroupWarning.EnvelopeOverspent -> stringResource(
+                        Res.string.warning_envelope_overspent,
+                        warning.name,
+                        formatMoney(warning.overspentCents, state.currencyCode, languageTag),
                     )
-                    Text(text = text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Icon(
-                        imageVector = Icons.Filled.ChevronRight,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    is GroupWarning.AccountShortfallOn -> stringResource(
+                        Res.string.warning_account_shortfall,
+                        warning.name,
+                        formatMoney(warning.lowestCents, state.currencyCode, languageTag),
+                        formatDate(warning.date, languageTag),
                     )
+                    is GroupWarning.CommitmentsShortfall -> stringResource(
+                        Res.string.warning_commitments_shortfall,
+                        formatMoney(warning.cents, state.currencyCode, languageTag),
+                    )
+                    is GroupWarning.BillOverdue -> stringResource(
+                        Res.string.warning_bill_overdue,
+                        warning.paymentName,
+                        warning.envelopeName,
+                        formatDate(warning.due, languageTag),
+                    )
+                    is GroupWarning.EnvelopeFast -> stringResource(Res.string.warning_envelope_fast, warning.name)
                 }
-                if (warning is GroupWarning.AccountShortfallOn) {
-                    warning.hints.forEach { hint -> TransferHintRow(hint, state, languageTag, onEvent) }
+                // Going fast is a heads-up, not a problem yet: muted icon
+                val tint = if (warning is GroupWarning.EnvelopeFast) MaterialTheme.colorScheme.onSurfaceVariant else LocalMoneyColors.current.negative
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(role = Role.Button) { onEvent(GroupSummaryEvent.WarningClicked(warning)) },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Warning,
+                            contentDescription = null,
+                            tint = tint,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(text = text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                        Icon(
+                            imageVector = Icons.Filled.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (warning is GroupWarning.AccountShortfallOn) {
+                        warning.hints.forEach { hint -> TransferHintRow(hint, state, languageTag, onEvent) }
+                    }
                 }
             }
         }

@@ -64,12 +64,12 @@ fun GroupSummaryTabRoute(
                     is GroupWarning.EnvelopeOverspent -> onOpenEnvelope(warning.envelopeId)
                     is GroupWarning.AccountShortfallOn -> onOpenAccount(warning.accountId)
                     is GroupWarning.CommitmentsShortfall -> onShowEnvelopes()
+                    is GroupWarning.BillOverdue -> onOpenEnvelope(warning.envelopeId)
+                    is GroupWarning.EnvelopeFast -> onOpenEnvelope(warning.envelopeId)
                 }
                 is GroupSummaryEvent.TransferClicked -> onOpenTransferForm(event.suggestion)
                 GroupSummaryEvent.ReviewClicked -> onOpenReview()
                 GroupSummaryEvent.ProjectionClicked -> onOpenProjection()
-                is GroupSummaryEvent.SpendingClicked -> onOpenEnvelope(event.envelopeId)
-                GroupSummaryEvent.SeeAllEnvelopesClicked -> onShowEnvelopes()
                 else -> viewModel.onEvent(event)
             }
         },
