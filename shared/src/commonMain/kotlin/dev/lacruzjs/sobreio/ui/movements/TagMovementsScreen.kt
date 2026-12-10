@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.movements
 
+import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +23,7 @@ fun TagMovementsRoute(
     tagId: String,
     onBack: () -> Unit,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MovementsViewModel = koinViewModel(key = "tag-$tagId") { parametersOf(groupId, null, null, tagId) },
 ) {
@@ -29,6 +31,7 @@ fun TagMovementsRoute(
     LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
+    ClaimMovementDeletes { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     val tag = state.tags.firstOrNull { it.id == tagId }
     FixedFilterMovementsScreen(
         state = state,
@@ -36,6 +39,7 @@ fun TagMovementsRoute(
             when (event) {
                 MovementsEvent.NewClicked -> onOpenMovementForm(null, null)
                 is MovementsEvent.EditClicked -> onOpenMovementForm(event.movementId, event.source)
+                is MovementsEvent.OpenClicked -> onOpenMovement(event.movementId, event.source)
                 else -> viewModel.onEvent(event)
             }
         },

@@ -1,5 +1,10 @@
 package dev.lacruzjs.sobreio.navigation
 
+import kotlin.math.abs
+import dev.lacruzjs.sobreio.ui.movementdetail.MovementDetailRoute
+import dev.lacruzjs.sobreio.domain.model.MovementSource
+import dev.lacruzjs.sobreio.domain.model.MovementOrigin
+import dev.lacruzjs.sobreio.domain.model.MovementKind
 import dev.lacruzjs.sobreio.ui.movements.TagMovementsRoute
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -123,6 +128,16 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
         null
     }
 
+    // A movement's detail: beside the Movements list it is the detail pane; over a list that is already an extra pane, or
+    // over an account's or envelope's detail, it is the extra pane, so what it came from stays under it
+    fun openMovementOver(groupId: String, movementId: String, source: MovementSource) {
+        backStack.add(MovementDetailOver(groupId, movementId, source.name))
+    }
+    // An account or an envelope: replaces the detail beside the list on a tablet, a plain push on a phone (back returns)
+    fun openRelated(page: NavKey) {
+        if (twoPanes) backStack.openDetail(page) else backStack.add(page)
+    }
+
     NavDisplay(
         backStack = backStack.withDefaultDetail(defaultDetail),
         modifier = modifier,
@@ -169,6 +184,9 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenMovementForm = { movementId, source ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, null))
                     },
+                    onOpenMovement = { movementId, source ->
+                        backStack.openDetail(MovementDetail(key.groupId, movementId, source.name))
+                    },
                     tabState = tabState,
                     onOpenTransferForm = { suggestion ->
                         backStack.add(
@@ -211,6 +229,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                         onEdit = { backStack.add(EnvelopeForm(page.groupId, page.envelopeId)) },
                         onSeeAllMovements = { backStack.add(EnvelopeMovements(page.groupId, page.envelopeId)) },
                         onOpenTransfers = { backStack.add(EnvelopeTransfersOf(page.groupId, page.envelopeId)) },
+                        onOpenMovement = { movementId, source -> openMovementOver(page.groupId, movementId, source) },
                         onOpenCommitment = { accountId, commitmentId ->
                             backStack.add(CommitmentDetail(page.groupId, accountId, commitmentId))
                         },
@@ -231,6 +250,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                         backStack.add(CommitmentDetail(key.groupId, key.accountId, commitmentId))
                     },
                     onSeeAllMovements = { backStack.add(AccountMovements(key.groupId, key.accountId)) },
+                    onOpenMovement = { movementId, source -> openMovementOver(key.groupId, movementId, source) },
                     onImport = { backStack.add(BankImport(key.groupId, key.accountId)) },
                 )
             }
@@ -255,6 +275,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenMovementForm = { movementId, source, accountId ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, accountId))
                     },
+                    onOpenMovement = { movementId, source -> openMovementOver(key.groupId, movementId, source) },
                 )
             }
             entry<EnvelopeDetail>(metadata = detailPane) { key ->
@@ -265,6 +286,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onEdit = { backStack.add(EnvelopeForm(key.groupId, key.envelopeId)) },
                     onSeeAllMovements = { backStack.add(EnvelopeMovements(key.groupId, key.envelopeId)) },
                     onOpenTransfers = { backStack.add(EnvelopeTransfersOf(key.groupId, key.envelopeId)) },
+                    onOpenMovement = { movementId, source -> openMovementOver(key.groupId, movementId, source) },
                     onOpenCommitment = { accountId, commitmentId ->
                         backStack.add(CommitmentDetail(key.groupId, accountId, commitmentId))
                     },
@@ -295,6 +317,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenMovementForm = { movementId, source ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, null))
                     },
+                    onOpenMovement = { movementId, source -> openMovementOver(key.groupId, movementId, source) },
                 )
             }
             entry<MovementForm> { key ->
@@ -303,9 +326,18 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     movementId = key.movementId,
                     source = key.source,
                     accountId = key.accountId,
-                    prefill = MovementPrefill.of(key.prefillKind, key.prefillFromAccountId, key.prefillToAccountId, key.prefillAmountCents),
+                    prefill = MovementPrefill.of(
+                        key.prefillKind, key.prefillFromAccountId, key.prefillToAccountId, key.prefillAmountCents,
+                        key.prefillEnvelopeId, key.prefillNotes, key.prefillTagIds,
+                    ),
                     onClose = { backStack.popToPrevious() },
                 )
+            }
+            entry<MovementDetail>(metadata = detailPane) { key ->
+                MovementDetailEntry(backStack, key.groupId, key.movementId, key.source, ::openRelated)
+            }
+            entry<MovementDetailOver>(metadata = extraPane) { key ->
+                MovementDetailEntry(backStack, key.groupId, key.movementId, key.source, ::openRelated)
             }
             entry<GroupSettings>(metadata = detailPane) { key ->
                 GroupSettingsRoute(
@@ -332,6 +364,7 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
                     onOpenMovementForm = { movementId, source ->
                         backStack.add(MovementForm(key.groupId, movementId, source?.name, null))
                     },
+                    onOpenMovement = { movementId, source -> openMovementOver(key.groupId, movementId, source) },
                 )
             }
             entry<GroupForm> { key ->
@@ -405,3 +438,51 @@ private val MinListPaneWidth = 280.dp
 
 /** The group shell's navigation rail lives inside the list pane, so the pane is the rail plus [ListPaneWidth]. */
 private val GroupRailWidth = 80.dp
+
+/** The movement detail's wiring, the same in the detail pane and in the extra pane. */
+@Composable
+private fun MovementDetailEntry(
+    backStack: MutableList<NavKey>,
+    groupId: String,
+    movementId: String,
+    source: String,
+    openRelated: (NavKey) -> Unit,
+) {
+    MovementDetailRoute(
+        groupId = groupId,
+        movementId = movementId,
+        source = source,
+        onBack = { backStack.popToPrevious() },
+        onEdit = { m -> backStack.add(MovementForm(groupId, m.id, m.source.name, null)) },
+        onDuplicate = { m ->
+            val transfer = m.isAccountTransfer
+            backStack.add(
+                MovementForm(
+                    groupId = groupId,
+                    movementId = null,
+                    source = null,
+                    accountId = null,
+                    prefillKind = when {
+                        transfer -> EntryKind.Transfer.name
+                        m.kind == MovementKind.Income -> EntryKind.Income.name
+                        else -> EntryKind.Expense.name
+                    },
+                    prefillFromAccountId = m.accountId,
+                    prefillToAccountId = m.counterAccountId,
+                    prefillAmountCents = abs(m.amountCents),
+                    prefillEnvelopeId = m.envelopeId,
+                    prefillNotes = m.notes,
+                    prefillTagIds = m.tagIds.takeIf { it.isNotEmpty() },
+                ),
+            )
+        },
+        onOpenAccount = { accountId -> openRelated(AccountDetail(groupId, accountId)) },
+        onOpenEnvelope = { envelopeId -> openRelated(EnvelopeDetail(groupId, envelopeId)) },
+        onOpenOrigin = { origin, accountId ->
+            when (origin) {
+                is MovementOrigin.Commitment -> backStack.add(CommitmentDetail(groupId, accountId, origin.id))
+                is MovementOrigin.BankImport -> backStack.add(AccountMovements(groupId, accountId, origin.tagId))
+            }
+        },
+    )
+}

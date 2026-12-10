@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
+import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import androidx.compose.foundation.layout.fillMaxHeight
 import dev.lacruzjs.sobreio.ui.components.contentMaxWidth
@@ -82,6 +84,7 @@ fun AccountDetailRoute(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onSeeAllMovements: () -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     onImport: () -> Unit,
     onOpenCommitmentForm: (commitmentId: String?) -> Unit,
     onOpenCommitment: (commitmentId: String) -> Unit,
@@ -104,6 +107,7 @@ fun AccountDetailRoute(
         onBack()
     }
     CommitUndoOnBack(pending = state.undoMessage != null, onLeave = leave)
+    ClaimMovementDeletes { viewModel.onEvent(AccountDetailEvent.DeleteRequested(it)) }
 
     AccountDetailScreen(
         // The thin bar under the header covers the Commitments tab's reads too
@@ -114,6 +118,10 @@ fun AccountDetailRoute(
                 AccountDetailEvent.BackClicked -> leave()
                 AccountDetailEvent.EditClicked -> onEdit()
                 AccountDetailEvent.SeeAllClicked -> onSeeAllMovements()
+                is AccountDetailEvent.MovementClicked -> onOpenMovement(
+                    event.movement.id,
+                    if (event.movement.kind == MovementKind.TransferOut || event.movement.kind == MovementKind.TransferIn) MovementSource.AccountTransfer else MovementSource.Transaction,
+                )
                 AccountDetailEvent.BankImportClicked -> onImport()
                 is AccountDetailEvent.TabSelected -> tabIndex = event.tab.ordinal
                 else -> viewModel.onEvent(event)

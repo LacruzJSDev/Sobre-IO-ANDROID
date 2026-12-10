@@ -1034,4 +1034,18 @@
     <string name="movements_totals_net_period">Neto del periodo</string>
     <string name="movements_totals_footer">Entradas %1$s · Salidas %2$s</string>
     <string name="movements_totals_all_dates">Todas las fechas</string>
+    <string name="movement_detail_title">Movimiento</string>
+    <string name="movement_detail_section_details">Datos</string>
+    <string name="movement_detail_account">Cuenta</string>
+    <string name="movement_detail_from_account">Desde</string>
+    <string name="movement_detail_to_account">A</string>
+    <string name="movement_detail_envelope">Sobre</string>
+    <string name="movement_detail_tags">Etiquetas</string>
+    <string name="movement_detail_note">Nota</string>
+    <string name="movement_detail_registered_by">Registrado por</string>
+    <string name="movement_detail_commitment">Compromiso</string>
+    <string name="movement_detail_import">Importación bancaria</string>
+    <string name="movement_detail_import_named">Extracto bancario</string>
+    <string name="movement_detail_more">Más opciones</string>
+    <string name="movement_detail_duplicate">Duplicar</string>
 </resources>

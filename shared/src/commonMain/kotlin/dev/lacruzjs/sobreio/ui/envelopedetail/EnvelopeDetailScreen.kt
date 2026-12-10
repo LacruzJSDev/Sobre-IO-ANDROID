@@ -1,5 +1,9 @@
 package dev.lacruzjs.sobreio.ui.envelopedetail
 
+import dev.lacruzjs.sobreio.ui.undo.CommitUndoOnBack
+import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
+import dev.lacruzjs.sobreio.ui.format.formatSignedMoney
+import dev.lacruzjs.sobreio.ui.components.UndoSnackbarHost
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import dev.lacruzjs.sobreio.generated.resources.info_envelope_period_2
 import dev.lacruzjs.sobreio.generated.resources.info_envelope_period_1
@@ -106,18 +110,28 @@ fun EnvelopeDetailRoute(
     onSeeAllMovements: () -> Unit,
     onOpenTransfers: () -> Unit,
     onOpenCommitment: (accountId: String, commitmentId: String) -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: EnvelopeDetailViewModel = koinViewModel { parametersOf(groupId, envelopeId) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
-    RefreshOnRemoteChange(paused = false) { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }
+    RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(EnvelopeDetailEvent.Refresh) }
+    // The delete of a movement waiting for its snackbar is made final before the screen below reads again
+    val leave = {
+        viewModel.onEvent(EnvelopeDetailEvent.BackClicked)
+        onBack?.invoke()
+        Unit
+    }
+    CommitUndoOnBack(pending = state.undoMessage != null, onLeave = leave)
+    ClaimMovementDeletes { viewModel.onEvent(EnvelopeDetailEvent.DeleteRequested(it)) }
     EnvelopeDetailScreen(
         state = state,
         onEvent = { event ->
             when (event) {
-                EnvelopeDetailEvent.BackClicked -> onBack?.invoke()
+                EnvelopeDetailEvent.BackClicked -> leave()
+                is EnvelopeDetailEvent.MovementClicked -> onOpenMovement(event.movement.id, event.movement.source)
                 EnvelopeDetailEvent.EditClicked -> onEdit()
                 EnvelopeDetailEvent.SeeAllClicked -> onSeeAllMovements()
                 EnvelopeDetailEvent.TransfersClicked -> onOpenTransfers()
@@ -187,6 +201,17 @@ fun EnvelopeDetailScreen(
                         else -> DetailContent(state, envelope, languageTag, onEvent)
                     }
                 }
+                // The amount is written here, where the language and the currency are known
+                val undoMessage = state.undoMessage?.let { message ->
+                    message.amountCents
+                        ?.let { cents -> message.copy(argument = formatSignedMoney(cents, state.currencyCode, languageTag)) }
+                        ?: message
+                }
+                UndoSnackbarHost(
+                    message = undoMessage,
+                    onUndo = { onEvent(EnvelopeDetailEvent.UndoClicked) },
+                    onDismiss = { onEvent(EnvelopeDetailEvent.UndoExpired) },
+                )
             }
         }
     }

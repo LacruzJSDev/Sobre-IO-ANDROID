@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.ui.movements
 
+import dev.lacruzjs.sobreio.ui.movementdetail.ClaimMovementDeletes
 import dev.lacruzjs.sobreio.ui.realtime.RefreshOnRemoteChange
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Inbox
@@ -31,6 +32,7 @@ fun EnvelopeMovementsRoute(
     envelopeId: String,
     onBack: () -> Unit,
     onOpenMovementForm: (movementId: String?, source: MovementSource?) -> Unit,
+    onOpenMovement: (movementId: String, source: MovementSource) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: MovementsViewModel = koinViewModel { parametersOf(groupId, null, envelopeId) },
 ) {
@@ -38,12 +40,14 @@ fun EnvelopeMovementsRoute(
     LaunchedEffect(Unit) { viewModel.onEvent(MovementsEvent.Refresh) }
     // Changes made elsewhere in the group are read as they happen (D-55)
     RefreshOnRemoteChange(paused = state.undoMessage != null) { viewModel.onEvent(MovementsEvent.Refresh) }
+    ClaimMovementDeletes { viewModel.onEvent(MovementsEvent.DeleteRequested(it)) }
     EnvelopeMovementsScreen(
         state = state,
         onEvent = { event ->
             when (event) {
                 MovementsEvent.NewClicked -> onOpenMovementForm(null, null)
                 is MovementsEvent.EditClicked -> onOpenMovementForm(event.movementId, event.source)
+                is MovementsEvent.OpenClicked -> onOpenMovement(event.movementId, event.source)
                 else -> viewModel.onEvent(event)
             }
         },

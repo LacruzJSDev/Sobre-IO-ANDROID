@@ -30,7 +30,7 @@ What every screen relies on. The screens themselves are described in `docs/featu
   On a phone (one partition) it gives no scene. Entry metadata (ours, same file): `listPaneWithDefault` for `Group` (see "The right side is
   never empty"), `listPane` for `Groups` (which also keeps its back-animation `transitionSpec`, combined with `+`); `detailPane` for
   `AccountDetail`, `EnvelopeDetail`, `GroupSettings`, `GroupReview`, `Profile` and the three card pages
-  (`GroupProjection`, `AccountsTotal`, `MovementsReport`); `defaultDetailPane` for `DefaultDetail`; `extraPane` for `CommitmentDetail`,
+  (`GroupProjection`, `AccountsTotal`, `MovementsReport`) and `MovementDetail`; `defaultDetailPane` for `DefaultDetail`; `extraPane` for `CommitmentDetail`, `MovementDetailOver`,
   `AccountMovements`, `EnvelopeMovements`, `EnvelopeTransfersOf` and `Tags`. Forms, `TimeZonePicker`, `DeleteAccount` and `BankImport`
   have no pane metadata (full-screen scenes). Beside a detail the list is rail + 400 dp in an expanded window and 45 % of a medium one, never under rail + 280 dp
   (`listWidth`, `ListPaneWidth`), plus the display cutout at the window's start; the detail takes the rest, its content held to `ContentWidth.List` and centred.
@@ -191,6 +191,14 @@ What every screen relies on. The screens themselves are described in `docs/featu
   Transfer: neutral; Balance: ink, `negative` below zero; Plain: ink; `ink` overrides that colour, paper text on the dark hero card). The destructive red (`error`) never changes. The preference
   lives in `AppPreferencesStore` (`data/local`, `SettingsAppPreferencesStore`, per device); `App` observes it and the Profile screen
   has the "Accessibility" switch. Option lists (`EntityOption.balance`: `MoneyAmount`) show balances as `MoneyText`.
+
+## Delete from another screen (movement detail)
+
+A screen that is popped cannot show an Undo, and the hide-and-Undo of a movement lives in the list below it. So the movement detail does not delete: it
+leaves the movement in `MovementDeleteHandoff` (`ui/movementdetail`, a Koin single holding one request) and closes. Every screen that can show a movement's
+row calls `ClaimMovementDeletes { … }` in its Route: while it is resumed it takes the request (once, atomically) and runs its own delete
+(`MovementsViewModel`, `AccountDetailViewModel`, `EnvelopeDetailViewModel`: hide through `PendingDeletions`, `UndoController.show(movementDeleteAction(...))`). A screen that is not on top, or not
+shown in a two-pane window, claims it when it comes back, so the delete is never run twice nor lost.
 
 ## Look and feel
 

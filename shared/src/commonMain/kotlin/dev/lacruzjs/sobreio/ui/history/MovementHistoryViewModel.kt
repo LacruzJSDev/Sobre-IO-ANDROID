@@ -30,6 +30,11 @@ class MovementHistoryViewModel(
     val lines: StateFlow<List<HistoryLine>> = _lines.asStateFlow()
 
     init {
+        refresh()
+    }
+
+    /** Reads the history again (the screen is shown again after an edit); a failure keeps the lines on screen. */
+    fun refresh() {
         viewModelScope.launch {
             val table = if (source == MovementSource.AccountTransfer.name) "account_transfers" else "transactions"
             val entries = audit.getHistory(table, movementId).getOrNull() ?: return@launch

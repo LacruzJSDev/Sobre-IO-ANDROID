@@ -13,6 +13,8 @@ import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
 import dev.lacruzjs.sobreio.data.repository.AppLinksRepository
 import dev.lacruzjs.sobreio.data.repository.LegalRepository
 import dev.lacruzjs.sobreio.data.repository.MemberRepository
+import dev.lacruzjs.sobreio.data.repository.MovementDetailRepository
+import dev.lacruzjs.sobreio.domain.model.MovementSource
 import dev.lacruzjs.sobreio.data.repository.MovementFormRepository
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.TagRepository
@@ -156,6 +158,15 @@ class CachedMovementFormRepository(
     override suspend fun getTransaction(id: String) = cache.get("transaction", id) { remote.getTransaction(id) }
     override suspend fun getTransfer(id: String) = cache.get("accountTransfer", id) { remote.getTransfer(id) }
     override suspend fun getTagIds(transactionId: String) = cache.get("transaction.tags", transactionId) { remote.getTagIds(transactionId) }
+}
+
+class CachedMovementDetailRepository(
+    private val remote: MovementDetailRepository,
+    private val cache: QueryCache,
+) : MovementDetailRepository {
+    // Plain table reads, money scope: every write to the ledger tables drops it
+    override suspend fun getDetail(id: String, source: MovementSource) =
+        cache.get("movement.detail", id, source) { remote.getDetail(id, source) }
 }
 
 class CachedTagRepository(private val remote: TagRepository, private val cache: QueryCache) : TagRepository by remote {

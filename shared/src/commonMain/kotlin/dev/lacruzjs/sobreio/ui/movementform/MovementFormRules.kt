@@ -96,8 +96,12 @@ internal fun MovementFormUiState.withPrefill(prefill: MovementPrefill?): Movemen
         kind = p.kind,
         accountId = from ?: accountId.takeIf { p.fromAccountId == null },
         toAccountId = if (p.kind == EntryKind.Transfer) to else null,
-        envelopeId = if (p.kind == EntryKind.Income) unassigned?.id else null,
+        // A copied movement keeps its envelope when it is still a live choice; otherwise the usual start
+        envelopeId = p.envelopeId?.takeIf { p.kind != EntryKind.Transfer && envelopes.any { e -> e.id == it } }
+            ?: if (p.kind == EntryKind.Income) unassigned?.id else null,
         amount = p.amountCents?.let(::formatMoneyInput).orEmpty(),
+        notes = p.notes.orEmpty(),
+        selectedTagIds = if (p.kind == EntryKind.Transfer) emptySet() else p.tagIds.filter { id -> tags.any { it.id == id } }.toSet(),
     )
 }
 

@@ -1,5 +1,9 @@
 package dev.lacruzjs.sobreio.ui.accountdetail
 
+import dev.lacruzjs.sobreio.ui.undo.PendingDeletions
+import dev.lacruzjs.sobreio.ui.movementdetail.movementDeleteAction
+import dev.lacruzjs.sobreio.domain.model.Movement
+import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.CalendarRepository
 import kotlinx.datetime.LocalDate
 import androidx.lifecycle.ViewModel
@@ -64,6 +68,7 @@ class AccountDetailViewModel(
     private val detail: AccountDetailRepository,
     private val imports: BankImportRepository,
     private val calendar: CalendarRepository,
+    private val movements: MovementRepository,
     private val debounceMillis: Long = COMPARE_DEBOUNCE_MILLIS,
 ) : ViewModel() {
 
@@ -77,6 +82,7 @@ class AccountDetailViewModel(
     )
 
     private val loads = ScreenLoad(viewModelScope)
+    private val deletions = PendingDeletions<String>()
     private var seriesJob: Job? = null
     private var compareJob: Job? = null
     private var hasLoaded = false
@@ -111,6 +117,7 @@ class AccountDetailViewModel(
                 bankBalanceChanged(compare.bankInput, event.negative)
             }
             AccountDetailEvent.AdjustClicked -> adjust()
+            is AccountDetailEvent.DeleteRequested -> deleteMovement(event.movement)
             AccountDetailEvent.UndoClicked -> undo.undo()
             AccountDetailEvent.UndoExpired -> undo.commit()
             // The Route navigates; an adjustment still waiting is made final first, before the screen below reloads
@@ -118,6 +125,7 @@ class AccountDetailViewModel(
             // Handled by the Route
             AccountDetailEvent.EditClicked,
             AccountDetailEvent.SeeAllClicked,
+            is AccountDetailEvent.MovementClicked,
             AccountDetailEvent.BankImportClicked,
             is AccountDetailEvent.TabSelected,
             -> Unit
@@ -159,6 +167,7 @@ class AccountDetailViewModel(
 
     /** Reads everything; returns the failure that stops it, or null. */
     private suspend fun loadAll(): AppError? {
+        val readStartedAt = deletions.beginRead()
         val groupResult = groups.getGroup(groupId)
         val accountsResult = accounts.getAccounts(groupId)
         (groupResult.exceptionOrNull() ?: accountsResult.exceptionOrNull())?.let { return it.asAppError() }
@@ -235,7 +244,10 @@ class AccountDetailViewModel(
                     forecast = accountForecast,
                     shortfallDate = shortfall,
                     upcoming = upcomingResult.getOrThrow().take(UPCOMING_ITEMS),
-                    movements = movementsResult.getOrThrow().map { m -> m.toRow(people, envelopeNames, allAccounts.associate { a -> a.id to a.name }) },
+                    movements = deletions.visible(
+                        movementsResult.getOrThrow().map { m -> m.toRow(people, envelopeNames, allAccounts.associate { a -> a.id to a.name }) },
+                        readStartedAt,
+                    ) { row -> row.movement.id },
                 )
             }
             hasLoaded = true
@@ -328,6 +340,19 @@ class AccountDetailViewModel(
                 }
             }
         }
+    }
+
+    /** A movement deleted from its own screen: its row leaves the latest list at once and the Undo follows. */
+    private fun deleteMovement(movement: Movement) {
+        if (!movement.canDelete) return
+        undo.commit()
+        _state.update { it.copy(movements = it.movements.filterNot { row -> row.movement.id == movement.id }, actionError = null) }
+        undo.show(
+            deletions.hiding(movement.id, movementDeleteAction(movement, movements) {
+                // The list shows only the latest few: reading again puts the right ones back
+                load(showSpinner = false)
+            }),
+        )
     }
 
     private fun adjust() {

@@ -54,7 +54,10 @@ import dev.lacruzjs.sobreio.data.repository.GroupRepository
 import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseGroupSummaryRepository
 import dev.lacruzjs.sobreio.data.repository.MemberRepository
+import dev.lacruzjs.sobreio.data.repository.MovementDetailRepository
 import dev.lacruzjs.sobreio.data.repository.MovementFormRepository
+import dev.lacruzjs.sobreio.data.repository.SupabaseMovementDetailRepository
+import dev.lacruzjs.sobreio.data.cache.CachedMovementDetailRepository
 import dev.lacruzjs.sobreio.data.repository.MovementRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseAccountDetailRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseAccountRepository
@@ -90,6 +93,7 @@ val dataModule = module {
     single<AccountDeletionRepository> { SupabaseAccountDeletionRepository(get(), get(), get()) }
     single<CalendarRepository> { CachedCalendarRepository(SupabaseCalendarRepository(get()), get()) }
     single<GroupChangeFeed> { SupabaseGroupChangeFeed(get(), get()) }
+    single<MovementDetailRepository> { CachedMovementDetailRepository(SupabaseMovementDetailRepository(get()), get()) }
     single<AuditRepository> { SupabaseAuditRepository(get()) }
     single<ExportRepository> { SupabaseExportRepository(get()) }
     single<AppLinksRepository> { CachedAppLinksRepository(SupabaseAppLinksRepository(get()), get()) }

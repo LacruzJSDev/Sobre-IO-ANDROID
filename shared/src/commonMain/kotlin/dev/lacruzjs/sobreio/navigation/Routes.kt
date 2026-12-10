@@ -124,7 +124,8 @@ data class CommitmentForm(val groupId: String, val accountId: String, val commit
  *
  * The `prefill*` fields are optional and only apply when creating: the form opens with that kind ([prefillKind] is an
  * [dev.lacruzjs.sobreio.domain.model.EntryKind] name), source and destination account and amount already chosen (the Group
- * tab's transfer suggestions). The user reviews and saves; nothing is written until then.
+ * tab's transfer suggestions); "Duplicate" in a movement's detail adds its envelope, notes and tags. The user reviews and
+ * saves; nothing is written until then.
  */
 @Serializable
 data class MovementForm(
@@ -136,7 +137,25 @@ data class MovementForm(
     val prefillFromAccountId: String? = null,
     val prefillToAccountId: String? = null,
     val prefillAmountCents: Long? = null,
+    val prefillEnvelopeId: String? = null,
+    val prefillNotes: String? = null,
+    val prefillTagIds: List<String>? = null,
 ) : NavKey
+
+/**
+ * One movement (level 2 of the Movements tab, a detail pane): its figure, data and change history. Opened by tapping a row
+ * of the Movements list; ✎ opens [MovementForm]. [source] is the [dev.lacruzjs.sobreio.domain.model.MovementSource] name.
+ */
+@Serializable
+data class MovementDetail(val groupId: String, val movementId: String, val source: String) : NavKey
+
+/**
+ * The same screen opened from a list that is already an extra pane (the movements of an account, an envelope or a tag) or
+ * from the latest movements of an account or an envelope detail: it opens over them in the extra pane, so the detail it
+ * came from stays under it and back returns to it.
+ */
+@Serializable
+data class MovementDetailOver(val groupId: String, val movementId: String, val source: String) : NavKey
 
 /**
  * One envelope (level 2 of the Envelopes tab), also the system "Unassigned" one, which is read only. Opened by tapping an
