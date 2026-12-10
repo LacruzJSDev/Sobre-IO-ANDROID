@@ -25,17 +25,15 @@ What every screen relies on. The screens themselves are described in `docs/featu
   `ListDetailPaneScaffold`, not the library's `ListDetailSceneStrategy` (dropped: a lone list kept an empty detail pane, and
   switching to a single-pane scene to avoid it made NavDisplay cross-fade and reload the list on every close). It is ONE scene
   per root (key = the list entry, so a group and Groups still animate apart, and its metadata is the list entry's, so Groups keeps
-  its back-like arrival): a list alone is laid out with one partition (full width), a detail narrows it and slides in, closing
-  widens it while the detail slides out WITH its content (the popped entry is kept on screen until its pane has left;
-  Navigation 3 cleans up an entry only once it leaves composition), and system back from a detail is a predictive gesture that
-  scrubs the panes and then pops (`previousEntries` = the stack minus the top, so back from a detail never leaves the app).
+  its back-like arrival): a list alone is laid out with one partition (full width), a detail narrows it. Panes never animate (decided 2026-12): they appear in place, on navigation and when the window
+  changes size. System back from a detail pops it (`previousEntries` = the stack minus the top, so back from a detail never leaves the app).
   On a phone (one partition) it gives no scene. Entry metadata (ours, same file): `listPaneWithDefault` for `Group` (see "The right side is
   never empty"), `listPane` for `Groups` (which also keeps its back-animation `transitionSpec`, combined with `+`); `detailPane` for
   `AccountDetail`, `EnvelopeDetail`, `GroupSettings`, `GroupReview`, `Profile` and the three card pages
   (`GroupProjection`, `AccountsTotal`, `MovementsReport`); `defaultDetailPane` for `DefaultDetail`; `extraPane` for `CommitmentDetail`,
   `AccountMovements`, `EnvelopeMovements`, `EnvelopeTransfersOf` and `Tags`. Forms, `TimeZonePicker`, `DeleteAccount` and `BankImport`
-  have no pane metadata (full-screen scenes). Beside a detail the list is 400 dp in an expanded window and half in a medium one
-  (`listWidth`, `ListPaneWidth`); the detail takes the rest, its content held to `ContentWidth.List` and centred.
+  have no pane metadata (full-screen scenes). Beside a detail the list is rail + 400 dp in an expanded window and 45 % of a medium one, never under rail + 280 dp
+  (`listWidth`, `ListPaneWidth`), plus the display cutout at the window's start; the detail takes the rest, its content held to `ContentWidth.List` and centred.
   **The right side is never empty (D-card pages).** With two partitions the group's right side always shows a page: the one of the
   selected tab's card (Group: `GroupProjection`, Accounts: `AccountsTotal`, Envelopes: the detail of "Unassigned", Movements:
   `MovementsReport` of the list's filter). `NavDisplay` receives `backStack.withDefaultDetail(defaultDetail(...))`
@@ -49,6 +47,13 @@ What every screen relies on. The screens themselves are described in `docs/featu
   the detail that covers it. When the Movements list's filters change with its report open, the report is replaced
   (`openDetail(MovementsReport(...))`), never stacked. The movement lists of level 3 (account, envelope, tag) keep the report as a
   zoom over their card (`TotalsCard(onOpenReport = null)`).
+  **Insets and rotation (2026-12).** Screens pad themselves by the window's horizontal `safeDrawing` insets, so each pane consumes
+  the side another visible pane sits on (`Pane` in `AdaptiveListDetail`); otherwise the detail was pushed in from the list's edge by the
+  cutout that is only at the window's start, which showed as an empty band. The group's sections are a bottom bar only in a
+  compact-width window with a height of 480 dp or more (a phone in portrait); any other window, a phone in landscape included, gets the
+  rail at the left edge (`layoutType` set in `GroupScreen`), and the page beside the rail consumes the start inset the rail already pads.
+  `MainActivity` declares `configChanges` (orientation, screen size and layout, keyboard, density), so rotating does not recreate the
+  activity: no reload and no requests. Dark mode and language still recreate it (`enableEdgeToEdge` and the resources read them at creation).
   Window classes: compact < 600 dp, medium 600-840, expanded >= 840. Two panes from medium (a tablet in portrait, an open foldable; the directive keeps them off a
   vertical hinge), so only phones keep one pane, and the back stack rules do not change. `MutableList<NavKey>.openDetail(key)` (next to
   `openGroup` in `InitialBackStack.kt`, unit tested; `NavKey.isPaneDetail()` lists the pane keys) replaces any detail or extra

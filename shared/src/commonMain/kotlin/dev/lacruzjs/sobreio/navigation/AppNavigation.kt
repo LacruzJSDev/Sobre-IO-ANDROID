@@ -23,6 +23,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.ui.defaultPopTransitionSpec
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.animation.AnimatedContentTransitionScope
 import dev.lacruzjs.sobreio.data.local.LastGroupStore
@@ -82,15 +84,16 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
 
     // List-detail (AdaptiveListDetail): from a medium window (a tablet in portrait, an open foldable) the group (or Groups)
     // is the list pane and its detail screens open beside it; the directive keeps the panes off a vertical hinge. Beside a
-    // detail the list takes half of a medium window and a fixed width from expanded. Phones show one pane as before
+    // detail the list takes 45 % of a medium window and a fixed width from expanded. Phones show one pane as before
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
     // V2 adds the large and extra-large widths, which would allow a third pane from 1200 dp; the layout stays at two
     val directive = calculatePaneScaffoldDirectiveWithTwoPanesOnMediumWidth(adaptiveInfo)
         .let { it.copy(maxHorizontalPartitions = minOf(it.maxHorizontalPartitions, 2), horizontalPartitionSpacerSize = 0.dp) }
     val isExpanded = adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
-    val listDetail = remember(directive, isExpanded) {
-        AdaptiveListDetail<NavKey>(directive = directive, listWidth = if (isExpanded) ListPaneWidth + GroupRailWidth else null)
-    }
+    val windowWidth = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    // Expanded: the rail plus a list's width. Medium: 45 % of the window, never narrower than the rail plus a phone-sized list
+    val listWidth = if (isExpanded) ListPaneWidth + GroupRailWidth else maxOf(windowWidth * 0.45f, GroupRailWidth + MinListPaneWidth)
+    val listDetail = remember(directive, listWidth) { AdaptiveListDetail<NavKey>(directive = directive, listWidth = listWidth) }
 
     // The group's tab and what the page beside it needs; saved per group, so a new group starts on its first tab
     val groupId = (backStack.firstOrNull() as? Group)?.groupId
@@ -396,6 +399,9 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
 
 /** Width of the list's own content (Group or Groups) when a detail is open beside it, in an expanded window. */
 private val ListPaneWidth = 400.dp
+
+/** The least width of the list beside its rail in a medium window. */
+private val MinListPaneWidth = 280.dp
 
 /** The group shell's navigation rail lives inside the list pane, so the pane is the rail plus [ListPaneWidth]. */
 private val GroupRailWidth = 80.dp

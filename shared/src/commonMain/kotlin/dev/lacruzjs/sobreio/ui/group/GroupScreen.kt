@@ -1,6 +1,14 @@
 package dev.lacruzjs.sobreio.ui.group
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -224,8 +232,15 @@ fun GroupScreen(
         ),
     )
 
+    // A bar only on a compact-width window with room in height (a phone in portrait); a phone in landscape or any wider
+    // window gets the rail at the left edge, never a bar that eats the little height there is
+    val windowSize = currentWindowAdaptiveInfoV2().windowSizeClass
+    val useBar = !windowSize.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) &&
+        windowSize.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+
     NavigationSuiteScaffold(
         modifier = modifier,
+        layoutType = if (useBar) NavigationSuiteType.NavigationBar else NavigationSuiteType.NavigationRail,
         navigationSuiteColors = NavigationSuiteDefaults.colors(
             navigationBarContainerColor = MaterialTheme.colorScheme.background,
             navigationRailContainerColor = MaterialTheme.colorScheme.background,
@@ -258,7 +273,9 @@ fun GroupScreen(
             }
         },
     ) {
-        Surface(modifier = Modifier.fillMaxSize()) {
+        // The rail already pads the window's start inset (display cutout): the page beside it must not pad it again
+        val pageInsets = if (useBar) Modifier else Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+        Surface(modifier = Modifier.fillMaxSize().then(pageInsets)) {
             Column(
                 // Every tab is its phone screen, held to a list's width and centred, whatever the pane
                 modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.List),
