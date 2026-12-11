@@ -50,6 +50,7 @@ internal data class EnvelopeProgressDto(
 /** One payment of a bills envelope inside `envelope_progress.payments`. */
 @Serializable
 internal data class EnvelopePaymentDto(
+    @SerialName("commitment_id") val commitmentId: String? = null,
     val name: String = "",
     val due: String,
     @SerialName("amount_cents") val amountCents: Long = 0,
