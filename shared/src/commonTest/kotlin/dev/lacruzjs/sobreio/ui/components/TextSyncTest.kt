@@ -61,4 +61,13 @@ class TextSyncTest {
         assertNull(sync.onOutsideValue("abc"))
         assertFalse(sync.onFieldText("abc"))
     }
+
+    @Test
+    fun anAmountKeepsOnlyDigitsAndSeparators() {
+        assertEquals("1250,50", keepAmountCharacters("1250,50"))
+        assertEquals("12.5", keepAmountCharacters("-12.5"))
+        // The iPad's numbers-and-punctuation keyboard, a paste or a hardware keyboard can bring anything else
+        assertEquals("1250,50", keepAmountCharacters("1250,50 €"))
+        assertEquals("", keepAmountCharacters("abc +-"))
+    }
 }

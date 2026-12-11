@@ -77,8 +77,18 @@ fun digitsOnly(maxLength: Int): InputTransformation = InputTransformation {
     if (clean != asCharSequence().toString()) replace(0, length, clean)
 }
 
-/** Amounts are typed positive: a minus sign never gets in. */
-internal val noMinusSign: InputTransformation = InputTransformation {
-    if (asCharSequence().contains('-')) replace(0, length, asCharSequence().toString().replace("-", ""))
+/**
+ * What an amount field lets in: digits and the decimal separators (',' and '.'), nothing else. Amounts are typed positive,
+ * so a minus sign never gets in, and a keyboard with letters (the iPad's numbers-and-punctuation one, a hardware keyboard,
+ * a paste such as "12,50 €") only leaves the figure. [dev.lacruzjs.sobreio.ui.format.parseMoneyInput] still judges the
+ * result (one separator, two decimals at most).
+ */
+internal val amountCharacters: InputTransformation = InputTransformation {
+    val text = asCharSequence().toString()
+    val kept = keepAmountCharacters(text)
+    if (kept != text) replace(0, length, kept)
 }
+
+/** [text] with only the characters an amount field lets in: digits, ',' and '.'. */
+internal fun keepAmountCharacters(text: String): String = text.filter { it in '0'..'9' || it == ',' || it == '.' }
 

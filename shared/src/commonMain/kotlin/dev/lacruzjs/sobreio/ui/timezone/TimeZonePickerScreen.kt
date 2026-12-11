@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,6 +43,7 @@ import dev.lacruzjs.sobreio.generated.resources.time_zone_current
 import dev.lacruzjs.sobreio.generated.resources.time_zone_no_results
 import dev.lacruzjs.sobreio.generated.resources.time_zone_search
 import dev.lacruzjs.sobreio.ui.components.SearchField
+import dev.lacruzjs.sobreio.ui.components.FocusOnArrival
 import dev.lacruzjs.sobreio.ui.components.ScreenHeader
 import kotlinx.datetime.TimeZone
 import org.jetbrains.compose.resources.stringResource
@@ -68,7 +68,7 @@ fun TimeZonePickerRoute(current: String, onBack: () -> Unit, onPicked: (String) 
     val zones = remember(query, current) { filterTimeZones(query, current) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    FocusOnArrival(focus)
 
     Surface(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.Form)) {

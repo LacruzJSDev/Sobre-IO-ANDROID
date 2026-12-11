@@ -68,6 +68,7 @@ import dev.lacruzjs.sobreio.ui.components.FormChip
 import dev.lacruzjs.sobreio.ui.components.InlineNotice
 import dev.lacruzjs.sobreio.ui.components.NoticeTone
 import dev.lacruzjs.sobreio.ui.components.FormScaffold
+import dev.lacruzjs.sobreio.ui.components.FocusOnArrival
 import dev.lacruzjs.sobreio.ui.components.FormSection
 import dev.lacruzjs.sobreio.ui.components.FormTextField
 import dev.lacruzjs.sobreio.ui.components.FormTile
@@ -148,8 +149,8 @@ fun MovementFormScreen(
                 val accountOptions = state.accounts.map { it.toEntityOption(balance = MoneyAmount(it.balanceCents, state.currencyCode)) }
 
                 val amountFocus = remember { FocusRequester() }
-                // Creating opens the keypad by itself: the amount is the first thing to type
-                LaunchedEffect(state.isEditing) { if (!state.isEditing) runCatching { amountFocus.requestFocus() } }
+                // Creating opens the keypad by itself, once the form has arrived: the amount is the first thing to type
+                FocusOnArrival(amountFocus, enabled = !state.isEditing)
 
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),

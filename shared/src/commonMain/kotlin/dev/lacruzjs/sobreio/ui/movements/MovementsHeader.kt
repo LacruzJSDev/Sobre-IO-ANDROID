@@ -21,7 +21,6 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +33,7 @@ import dev.lacruzjs.sobreio.generated.resources.action_search_close
 import dev.lacruzjs.sobreio.generated.resources.movements_search_label
 import dev.lacruzjs.sobreio.ui.components.AddIconButton
 import dev.lacruzjs.sobreio.ui.components.SearchField
+import dev.lacruzjs.sobreio.ui.components.FocusOnArrival
 import org.jetbrains.compose.resources.stringResource
 
 /** The two icons on the right of the Movements header: search and "+" (the header allows at most two). */
@@ -72,7 +72,7 @@ fun MovementsSearchHeader(
 @Composable
 private fun SearchRow(text: String, onTextChange: (String) -> Unit, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
+    FocusOnArrival(focus)
     Row(
         modifier = Modifier
             .fillMaxWidth()

@@ -62,6 +62,34 @@ fun FormTextField(
     /** Names and notes start with a capital ([KeyboardCapitalization.Sentences]); codes, emails and searches do not. */
     capitalization: KeyboardCapitalization = KeyboardCapitalization.None,
 ) {
+    FormTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        modifier = modifier,
+        errorRes = errorRes,
+        enabled = enabled,
+        keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = imeAction),
+        onImeAction = onImeAction,
+        leadingIcon = leadingIcon,
+        inputTransformation = inputTransformation,
+    )
+}
+
+/** [FormTextField] with the whole [keyboardOptions] given (the amount keyboard of [AmountField]). */
+@Composable
+private fun FormTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    errorRes: StringResource?,
+    enabled: Boolean,
+    keyboardOptions: KeyboardOptions,
+    onImeAction: () -> Unit,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    inputTransformation: InputTransformation? = null,
+) {
     val state = rememberSyncedTextFieldState(value, onValueChange)
     TextField(
         state = state,
@@ -75,8 +103,8 @@ fun FormTextField(
         leadingIcon = leadingIcon,
         supportingText = errorRes?.let { { Text(stringResource(it)) } },
         inputTransformation = inputTransformation,
-        keyboardOptions = KeyboardOptions(capitalization = capitalization, keyboardType = keyboardType, imeAction = imeAction),
-        onKeyboardAction = rememberKeyboardActionHandler(imeAction, onImeAction),
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = rememberKeyboardActionHandler(keyboardOptions.imeAction, onImeAction),
     )
 }
 
@@ -117,9 +145,10 @@ internal fun rememberKeyboardActionHandler(imeAction: ImeAction, onImeAction: ()
 }
 
 /**
- * A money amount in cents typed as text ("1250,50"). It opens the numeric keypad with a decimal separator, the one
- * people expect for money. Amounts are always typed positive (a minus sign never gets in): a debt is chosen with the
- * "In credit / Debt" chips next to it.
+ * A money amount in cents typed as text ("1250,50"). It opens the platform's keyboard for amounts ([amountKeyboardOptions]:
+ * the numeric keypad with a decimal separator, the docked numbers keyboard on an iPad) and lets in only digits and the
+ * separator ([amountCharacters]). Amounts are always typed positive (a minus sign never gets in): a debt is chosen with
+ * the "In credit / Debt" chips next to it.
  */
 @Composable
 fun AmountField(
@@ -139,10 +168,9 @@ fun AmountField(
         modifier = modifier,
         errorRes = errorRes,
         enabled = enabled,
-        keyboardType = KeyboardType.Decimal,
-        imeAction = imeAction,
+        keyboardOptions = amountKeyboardOptions(imeAction),
         onImeAction = onImeAction,
-        inputTransformation = noMinusSign,
+        inputTransformation = amountCharacters,
     )
 }
 
@@ -171,8 +199,8 @@ private fun dismissKeyboard(focusManager: FocusManager, keyboard: SoftwareKeyboa
 }
 
 /**
- * The amount of a movement, big and centred: the one thing the form is about. Same rules as [AmountField] (decimal
- * keypad, no minus sign); with [focusRequester] the form can open the keypad by itself. [currencySymbol] sits right
+ * The amount of a movement, big and centred: the one thing the form is about. Same rules as [AmountField] (the amount
+ * keyboard, digits and separator only); with [focusRequester] the form can open the keypad by itself. [currencySymbol] sits right
  * next to the number, muted, where money is written in the user's language (after it in Spanish, `12,50 €`; before it
  * otherwise, `€12.50`), and [placeholder] shows when empty.
  */
@@ -219,11 +247,11 @@ fun LargeAmountField(
                 .let { if (focusRequester != null) it.focusRequester(focusRequester) else it }
                 .semantics { contentDescription = label },
             enabled = enabled,
-            inputTransformation = noMinusSign,
+            inputTransformation = amountCharacters,
             lineLimits = TextFieldLineLimits.SingleLine,
             textStyle = style,
             cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+            keyboardOptions = amountKeyboardOptions(ImeAction.Done),
             onKeyboardAction = rememberKeyboardActionHandler(ImeAction.Done) {},
             decorator = TextFieldDecorator { inner ->
                 androidx.compose.foundation.layout.Box(contentAlignment = Alignment.Center) {
