@@ -29,8 +29,14 @@ enum class SpendingPace { Ahead, OnTrack }
 /** State of one payment of a bills envelope (D-61). */
 enum class PaymentState { Paid, Overdue, Reserved, Later }
 
-/** One payment due inside the period of a bills envelope. */
-data class BillPayment(val name: String, val due: LocalDate, val amountCents: Long, val state: PaymentState)
+/** One payment due inside the period of a bills envelope; [commitmentId] is the commitment it belongs to. */
+data class BillPayment(
+    val name: String,
+    val due: LocalDate,
+    val amountCents: Long,
+    val state: PaymentState,
+    val commitmentId: String? = null,
+)
 
 /** What a savings envelope was assigned in the period that starts on [periodStart]. */
 data class Contribution(val periodStart: LocalDate, val contributedCents: Long)

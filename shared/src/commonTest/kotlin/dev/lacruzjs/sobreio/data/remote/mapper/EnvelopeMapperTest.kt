@@ -144,9 +144,9 @@ class EnvelopeMapperTest {
 
         assertEquals(
             listOf(
-                BillPayment("Internet", LocalDate(2026, 12, 3), 3500, PaymentState.Overdue),
-                BillPayment("Gym", LocalDate(2026, 12, 20), 2000, PaymentState.Reserved),
-                BillPayment("Seguro", LocalDate(2026, 12, 28), 9000, PaymentState.Later),
+                BillPayment("Internet", LocalDate(2026, 12, 3), 3500, PaymentState.Overdue, "c1"),
+                BillPayment("Gym", LocalDate(2026, 12, 20), 2000, PaymentState.Reserved, "c2"),
+                BillPayment("Seguro", LocalDate(2026, 12, 28), 9000, PaymentState.Later, "c3"),
             ),
             progress.payments,
         )

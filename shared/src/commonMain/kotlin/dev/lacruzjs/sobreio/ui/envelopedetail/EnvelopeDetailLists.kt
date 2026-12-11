@@ -100,8 +100,8 @@ internal fun FundingSection(state: EnvelopeDetailUiState, languageTag: String, o
 
 /**
  * Bills: the payments due this period as `envelope_progress.payments` lists them (D-61), each with its state in the colours
- * of the row's track: overdue orange, paid and reserved green, later neutral. A payment whose commitment reserves money
- * here now (`funding`) opens that commitment. Nothing is decided in the app: it only draws the answer.
+ * of the row's track: overdue orange, paid and reserved green, later neutral. A payment whose commitment (its `commitment_id`) reserves
+ * money here now (`funding`) opens that commitment; one without an id opens nothing. Nothing is decided in the app: it only draws the answer.
  */
 @Composable
 internal fun PaymentsSection(
@@ -114,7 +114,8 @@ internal fun PaymentsSection(
     val month = formatMonthShort(state.today ?: payments.first().due, languageTag)
     FormSection(title = stringResource(Res.string.envelope_detail_section_payments, month), segmented = false) {
         payments.forEach { payment ->
-            val commitment = state.funding.firstOrNull { it.name == payment.name }
+            // By id, never by name: two commitments of one envelope may share a name
+            val commitment = payment.commitmentId?.let { id -> state.funding.firstOrNull { it.commitmentId == id } }
             val (label, color, tone) = when (payment.state) {
                 PaymentState.Overdue -> Triple(stringResource(Res.string.envelope_payment_overdue), colors.attention, colors.attention)
                 PaymentState.Paid -> Triple(stringResource(Res.string.envelope_payment_paid), colors.inflow, MaterialTheme.colorScheme.onSurfaceVariant)

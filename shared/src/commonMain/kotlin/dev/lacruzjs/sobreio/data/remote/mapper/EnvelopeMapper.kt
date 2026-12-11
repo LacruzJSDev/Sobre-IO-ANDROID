@@ -107,7 +107,7 @@ internal fun EnvelopeProgressDto.toDomain() = EnvelopeProgress(
     pace = pace.toSpendingPace(),
     dailyLeftCents = dailyLeftCents,
     payments = payments?.map {
-        BillPayment(it.name, LocalDate.parse(it.due), it.amountCents, it.state.toPaymentState())
+        BillPayment(it.name, LocalDate.parse(it.due), it.amountCents, it.state.toPaymentState(), it.commitmentId)
     },
     contributions = contributions?.map { Contribution(LocalDate.parse(it.periodStart), it.contributedCents) },
 )

@@ -20,7 +20,7 @@ One envelope: available, this period, what it sets aside or leaves free (by type
   negative, a display choice and not a balance) and, for savings, the same chart with ONE series: the balance each period closed with
   (`closingCents`, also clamped at 0 for drawing); bills: "<Month> payments" (`PaymentsSection`, from `envelope_progress.payments`:
   one row per payment of the period with a dot and a label in the track's colours, overdue orange, paid and reserved green, later
-  pale; a payment whose name matches a funding commitment opens it; with no payments it falls back to the old list); "Commitments that fund it" (`EnvelopeDetailRepository.getFundingCommitments`
+  pale; a payment opens the funding commitment with its `commitment_id` (never matched by name: two commitments of one envelope may share one; without an id the row opens nothing); with no payments it falls back to the old list); "Commitments that fund it" (`EnvelopeDetailRepository.getFundingCommitments`
   lists the live commitments with a funded version pointing here, `CommitmentRepository.getFundingStatus` keeps only those
   that reserve money for this envelope now; rows tap to `CommitmentDetail(groupId, accountId, commitmentId)`); "Moves between
   envelopes": the 3 newest live `envelope_transfers` of the envelope (`LATEST_TRANSFERS`; origin label, "From/To <envelope>" and
