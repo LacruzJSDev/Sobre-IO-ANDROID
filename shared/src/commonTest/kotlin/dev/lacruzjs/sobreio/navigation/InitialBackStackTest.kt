@@ -143,6 +143,35 @@ class InitialBackStackTest {
     }
 
     @Test
+    fun theDefaultDetailStaysUnderFullScreenEntriesAboveTheGroup() {
+        val default = DefaultDetail("g1", GroupProjection("g1"))
+        val form = MovementForm("g1", null, null, null)
+        assertEquals(
+            listOf<NavKey>(Group("g1"), default, form),
+            listOf<NavKey>(Group("g1"), form).withDefaultDetail(default),
+        )
+        val picker = listOf<NavKey>(Group("g1"), GroupForm("g1"), TimeZonePicker("Europe/Madrid"))
+        assertEquals(
+            listOf<NavKey>(Group("g1"), default, GroupForm("g1"), TimeZonePicker("Europe/Madrid")),
+            picker.withDefaultDetail(default),
+        )
+        // A form over a detail keeps the detail under it: no default page
+        val overDetail = listOf<NavKey>(Group("g1"), AccountDetail("g1", "a1"), AccountForm("g1", "a1"))
+        assertEquals(overDetail, overDetail.withDefaultDetail(default))
+    }
+
+    @Test
+    fun closingAFullScreenFormOverTheGroupIsAPop() {
+        // NavDisplay animates back only when the new shown stack is the old one minus its top (same root, no divergence)
+        val default = DefaultDetail("g1", AccountsTotal("g1"))
+        val stack = mutableListOf<NavKey>(Group("g1"), MovementForm("g1", null, null, null))
+        val before = stack.withDefaultDetail(default)
+        stack.popToPrevious()
+        val after = stack.withDefaultDetail(default)
+        assertEquals(before.dropLast(1), after)
+    }
+
+    @Test
     fun theDefaultDetailNeverEntersTheRealStack() {
         val stack = mutableListOf<NavKey>(Group("g1"))
         stack.withDefaultDetail(DefaultDetail("g1", AccountsTotal("g1")))

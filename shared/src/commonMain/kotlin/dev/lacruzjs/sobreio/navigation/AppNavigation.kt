@@ -25,7 +25,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
-import androidx.navigation3.ui.defaultPopTransitionSpec
 import androidx.navigation3.scene.Scene
 import androidx.navigation3.scene.SinglePaneSceneStrategy
 import androidx.compose.ui.platform.LocalDensity
@@ -143,6 +142,10 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
         modifier = modifier,
         onBack = { backStack.popToPrevious() },
         sceneStrategies = listOf(listDetail, SinglePaneSceneStrategy()),
+        // Our own transitions, the same on every platform (see NavTransitions)
+        transitionSpec = NavTransitions.push(),
+        popTransitionSpec = NavTransitions.pop(),
+        predictivePopTransitionSpec = NavTransitions.predictivePop(),
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
@@ -151,11 +154,11 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
         ),
         entryProvider = entryProvider {
             // Groups replaces the stack, so NavDisplay sees a forward move; it sits "behind" a group in the user's mind
-            // (the menu button), so it arrives with the platform's back animation instead
+            // (the menu button), so it arrives with the back animation instead
             // transitionSpec hands a Scene<*> scope; every scene of this NavDisplay is a Scene<NavKey>, so the cast holds
             @Suppress("UNCHECKED_CAST")
             val popTransition = NavDisplay.transitionSpec {
-                defaultPopTransitionSpec<NavKey>().invoke(this as AnimatedContentTransitionScope<Scene<NavKey>>)
+                NavTransitions.pop<NavKey>().invoke(this as AnimatedContentTransitionScope<Scene<NavKey>>)
             }
             entry<Groups>(metadata = listPane + popTransition) {
                 GroupsRoute(

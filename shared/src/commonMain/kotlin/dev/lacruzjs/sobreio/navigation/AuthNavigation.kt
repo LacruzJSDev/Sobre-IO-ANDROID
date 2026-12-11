@@ -22,6 +22,10 @@ fun AuthNavigation(modifier: Modifier = Modifier) {
         backStack = backStack,
         modifier = modifier,
         onBack = { backStack.removeLastOrNull() },
+        // The same transitions as the signed-in app (see NavTransitions)
+        transitionSpec = NavTransitions.push(),
+        popTransitionSpec = NavTransitions.pop(),
+        predictivePopTransitionSpec = NavTransitions.predictivePop(),
         // Each entry keeps its own saved state and ViewModels, cleared when it leaves the back stack
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),

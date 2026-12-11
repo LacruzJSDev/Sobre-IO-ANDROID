@@ -86,10 +86,19 @@ fun defaultDetail(
 )
 
 /**
- * The stack to show when the window has two panes: this one, plus [default] when a group is alone on top (nothing open
- * beside its tab), so the right side is never empty. Opening a detail replaces it (the group is no longer alone on top) and
- * closing the detail brings it back, with nothing to pop: the real back stack never holds it, so back from it is back from
- * the group (leave the app). Without a default (a phone) the stack is shown as it is.
+ * The stack to show when the window has two panes: this one, with [default] right above the group when nothing is open
+ * beside its tab, so the right side is never empty. "Nothing open beside it" means no pane detail above the group: either
+ * the group is alone on top, or only full-screen entries (a form, the time zone picker, the bank import) sit above it.
+ * In the second case the default page stays UNDER them (`[Group, DefaultDetail, Form]`), so closing the form is a plain
+ * pop for NavDisplay (it animates back, not forward: with the default appended only on a lone group the shown stack went
+ * from `[Group, Form]` to `[Group, DefaultDetail]`, same size and diverging, which NavDisplay takes for a forward move),
+ * the back gesture previews the group with its default page, and that page is not built again when the form closes.
+ * Opening a detail replaces it and closing the detail brings it back, with nothing to pop: the real back stack never
+ * holds it, so back from it is back from the group (leave the app). Without a default (a phone) the stack is shown as it is.
  */
-fun List<NavKey>.withDefaultDetail(default: DefaultDetail?): List<NavKey> =
-    if (default != null && lastOrNull() is Group) this + default else this
+fun List<NavKey>.withDefaultDetail(default: DefaultDetail?): List<NavKey> {
+    if (default == null) return this
+    val group = indexOfLast { it is Group }
+    if (group < 0 || drop(group + 1).any { it.isPaneDetail() }) return this
+    return take(group + 1) + default + drop(group + 1)
+}

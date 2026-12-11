@@ -16,6 +16,16 @@ What every screen relies on. The screens themselves are described in `docs/featu
   gone or the user is no longer a member (`AppError.NotFound`). The store is `SettingsLastGroupStore` on
   `multiplatform-settings-no-arg` 1.3.0, one key per user id. `kotlinx-datetime` 0.8.0 gives the device time zone that
   `SupabaseGroupRepository.createGroup` sends to `create_group`.
+- Transitions (decided 2026-12): the same on every platform, our own (`navigation/NavTransitions.kt`), passed to both
+  `NavDisplay`s (`AppNavigation`, `AuthNavigation`) as `transitionSpec`, `popTransitionSpec` and `predictivePopTransitionSpec`.
+  The library's defaults differed per platform (a 700 ms cross-fade on Android, a slide on iOS, nothing on the web). Forward:
+  the new screen slides in from the end side (the right) over the old one, which drifts a quarter of the way under a veil;
+  back: the reverse, the screen on top leaves to the right. 500 ms on the iOS navigation curve. The back gesture (iOS edge
+  swipe, Android predictive back) seeks the back animation with the finger (linear curve; NavDisplay finishes or reverses it
+  when the finger lifts); the page moves away from the edge the swipe started at. Groups keeps its back-like arrival
+  (`NavDisplay.transitionSpec` metadata running `NavTransitions.pop`). NavDisplay picks pop or push by comparing the SHOWN
+  stacks (`isPop`: same root and the new one a prefix of the old), so a change that should animate back must shrink the shown
+  stack, never swap its top (see `withDefaultDetail`). Panes inside the list-detail scene never animate.
 
 ## Adaptive layout
 
@@ -37,8 +47,12 @@ What every screen relies on. The screens themselves are described in `docs/featu
   **The right side is never empty (D-card pages).** With two partitions the group's right side always shows a page: the one of the
   selected tab's card (Group: `GroupProjection`, Accounts: `AccountsTotal`, Envelopes: the detail of "Unassigned", Movements:
   `MovementsReport` of the list's filter). `NavDisplay` receives `backStack.withDefaultDetail(defaultDetail(...))`
-  (`InitialBackStack.kt`): a `DefaultDetail(groupId, page)` is appended to the SHOWN stack only when two panes fit and the top of
-  the real stack is `Group`; it is never in the saved back stack, so a detail opened on top replaces it, closing the detail brings it
+  (`InitialBackStack.kt`): a `DefaultDetail(groupId, page)` joins the SHOWN stack right above `Group` when two panes fit and no
+  pane detail is open above the group: on top when the group is alone, UNDER the full-screen entries when a form or picker is open
+  over it (`[Group, DefaultDetail, MovementForm]`). Kept under them, closing the form is a plain pop for NavDisplay (appended
+  only on a lone group, the shown stack went `[Group, Form]` → `[Group, DefaultDetail]`, same size and diverging, and the close
+  animated as a forward move, the form leaving to the left), the back swipe previews the group with its page, and the page is
+  not built again when the form closes. It is never in the saved back stack, so a detail opened on top replaces it, closing the detail brings it
   back, a tab change (`closeDetails()`) switches it to the new tab's page, and back from it does what back does from the list
   (the scene gives it no `previousEntries` and no back gesture; its page shows no back arrow). Its page (null while the tab does
   not know it yet: a skeleton) comes from `GroupTabState` (`ui/group/GroupTabState.kt`), hoisted in `AppNavigation`: the selected tab
