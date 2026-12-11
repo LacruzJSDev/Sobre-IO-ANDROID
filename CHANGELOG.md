@@ -23,6 +23,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Mejoras
 
+- Las pantallas entran y salen igual en Android, iPhone, iPad y la web: la nueva llega por la derecha y, al volver, se va por la derecha, también siguiendo el dedo con el gesto atrás. En tablet, cerrar un formulario ya no se anima como si se avanzara y al deslizar para volver se ve la página de la derecha.
 - En Grupo, «Por hacer» pasa justo bajo la tarjeta y suma dos avisos: un recibo vencido sin registrar y un sobre que gasta más deprisa de lo que pasan los días; tocar uno abre el sobre. «Próximos 30 días» sigue debajo, y las barras de gasto y el gráfico de entradas y salidas ya solo están en el informe de Movimientos. El botón de mover dinero de Sobres abre directamente el formulario de un movimiento nuevo.
 - Cada sobre de la lista tiene una sola barra que depende de su tipo: en los mensuales, lo gastado frente al presupuesto con una raya en el día de hoy («Va rápido» si gastas más deprisa de lo que pasan los días); en los de recibos, un tramo por pago, y en los de ahorro, un tramo por mes aportado. El detalle del sobre muestra la misma barra. **Base de datos:** necesita la migración `d61_envelope_progress_bars`.
 - En tablet y plegable cada pantalla vuelve a ser una sola columna y la lista se queda a la izquierda con una página a la derecha que nunca está vacía: la proyección en Grupo, el total en Cuentas, «Sin asignar» en Sobres y el informe en Movimientos; en el móvil, tocar la tarjeta abre esa misma página.
