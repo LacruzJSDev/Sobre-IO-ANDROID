@@ -31,6 +31,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Arreglos
 
+- El teclado de los formularios se comporta mejor, sobre todo en iPad: el importe abre el teclado numérico normal en lugar de un teclado flotante pequeño que tapaba la cuenta y el sobre y a veces no volvía a abrirse, el teclado espera a que la pantalla termine de entrar y, al guardar o salir del formulario, se cierra antes que la pantalla en vez de quedarse detrás (#104).
 - Al girar el móvil o la tableta la app ya no se recarga ni se atasca; en horizontal las secciones del grupo pasan a una barra lateral, y la lista y el detalle ocupan todo el ancho sin hueco entre ellos y sin animación al abrirse.
 
 

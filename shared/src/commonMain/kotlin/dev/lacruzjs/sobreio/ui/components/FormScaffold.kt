@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -43,6 +42,11 @@ import org.jetbrains.compose.resources.stringResource
  * saving), the [title] and a "Save" action on the right (disabled with a spinner while [isSaving]), and the fields in a
  * scrolling column that rises above the keyboard. Flat, on the paper background, no dividers. System back does what the
  * X does, which the Route wires.
+ *
+ * The keyboard goes away before the form does: Save closes it as it is tapped, and the moment the form starts leaving by
+ * any path (Save, the X, system back, the back gesture) it closes and the column stops following it
+ * ([rememberKeyboardClosedOnLeave], [imePaddingUnlessLeaving]), so the slide out is smooth and the keyboard does not
+ * linger after the screen.
  */
 @Composable
 fun FormScaffold(
@@ -53,6 +57,8 @@ fun FormScaffold(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val leaving = rememberKeyboardClosedOnLeave()
+    val dismissKeyboard = rememberDismissKeyboard()
     Surface(modifier = modifier.fillMaxSize()) {
         // A tap outside the fields closes the keyboard
         Column(modifier = Modifier.fillMaxSize().contentMaxWidth(ContentWidth.Form).clearFocusOnTap()) {
@@ -76,7 +82,7 @@ fun FormScaffold(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).padding(start = 4.dp),
                 )
-                TextButton(onClick = onSave, enabled = !isSaving) {
+                TextButton(onClick = { dismissKeyboard(); onSave() }, enabled = !isSaving) {
                     if (isSaving) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                     } else {
@@ -88,7 +94,7 @@ fun FormScaffold(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .imePadding()
+                    .imePaddingUnlessLeaving(leaving)
                     .verticalScroll(rememberScrollState())
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                     .navigationBarsPadding()

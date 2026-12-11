@@ -6,7 +6,7 @@ Create and edit an expense, an income or a transfer.
 
 - Movement form (`ui/movementform`, route `MovementForm(groupId, movementId?, source?, accountId?, prefillKind?, prefillFromAccountId?, prefillToAccountId?, prefillAmountCents?)`, `MovementFormViewModel` with those
   four as Koin parameters by position): kind row Expense / Income / Transfer (no Adjustment: only "Compare with bank" makes one;
-  locked when editing), then the big centred amount (`LargeAmountField`, the keypad opens by itself when creating). Expense
+  locked when editing), then the big centred amount (`LargeAmountField`, the keypad opens by itself when creating, once the form has finished sliding in: `FocusOnArrival`). Expense
   and income: Account `EntitySelect` (default: the fixed account, else the last one used in this group, stored per user and group in
   `LastAccountStore` on `multiplatform-settings`, set after creating; else none) and Envelope `EntitySelect` with Unassigned first
   (its real system id; expense starts with nothing chosen and requires one, income starts on Unassigned; hidden with a note when the

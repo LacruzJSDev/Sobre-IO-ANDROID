@@ -5,7 +5,8 @@
 The shared form layout and the group, account and envelope forms.
 
 - Full-screen forms (`FormScaffold`: close X on the left, title, "Save" on the right with a spinner while saving; the
-  fields scroll above the keyboard with `imePadding()`; system back = the X): `GroupForm(groupId?)` (`ui/groupform`),
+  fields scroll above the keyboard; system back = the X; the keyboard closes as Save is tapped and the moment the form
+  starts leaving by any path, see "Keyboard" in `docs/architecture.md`): `GroupForm(groupId?)` (`ui/groupform`),
   `AccountForm(groupId, accountId?)` (`ui/accountform`) and `EnvelopeForm(groupId, envelopeId?)` (`ui/envelopeform`),
   each with its own ViewModel (ids as Koin parameters by position, `params.get<String?>(1)`) that loads the item when
   editing, validates, calls the repository and sets a `saved` flag the Route turns into back. The list or settings
@@ -17,7 +18,7 @@ The shared form layout and the group, account and envelope forms.
   (`ColorPicker`, `IconPicker` with paper cells); "Currency and period" with the currency (expandable chips when
   creating, read-only tile when editing), the period start day (a "-" / "Day N" / "+" stepper in its tile, 1-28, with
   a note that it only affects periods not created yet, D-29) and the time zone, a tile
-  that opens `TimeZonePicker(current)` (`ui/timezone`: back arrow, autofocused `SearchField`, the current zone first and
+  that opens `TimeZonePicker(current)` (`ui/timezone`: back arrow, `SearchField` focused once the picker has arrived (`FocusOnArrival`), the current zone first and
   highlighted, then every `TimeZone.availableZoneIds` filtered case-insensitively, spaces matching underscores). The
   picked id travels back through a `pickedTimeZone` holder in `AppNavigation` (saved state, above both entries): the
   picker sets it and pops, the still-alive form ViewModel takes it once (`TimeZonePicked`) and clears it. Creating a

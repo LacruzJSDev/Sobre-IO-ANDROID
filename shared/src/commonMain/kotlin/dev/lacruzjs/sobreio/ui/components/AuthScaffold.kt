@@ -26,7 +26,8 @@ import org.jetbrains.compose.resources.painterResource
 /**
  * Layout shared by the sign-in family of screens: brand mark, title and a form column.
  * The column is capped and centered so tablets and foldables don't get a stretched form.
- * Safe-drawing padding already includes the keyboard, so the focused field stays visible.
+ * The column rises above the keyboard ([imePaddingUnlessLeaving], then the rest of the safe-drawing insets), so the focused
+ * field stays visible.
  */
 @Composable
 fun AuthScaffold(
@@ -34,11 +35,14 @@ fun AuthScaffold(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // Leaving for another screen of the family closes the keyboard first, like a form (see FormScaffold)
+    val leaving = rememberKeyboardClosedOnLeave()
     Surface(modifier = modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .clearFocusOnTap()
+                .imePaddingUnlessLeaving(leaving)
                 .safeDrawingPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp, vertical = 32.dp),

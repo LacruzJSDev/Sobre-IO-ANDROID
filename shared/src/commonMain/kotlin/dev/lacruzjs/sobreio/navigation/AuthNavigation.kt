@@ -26,6 +26,8 @@ fun AuthNavigation(modifier: Modifier = Modifier) {
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
+            // Screens know when they arrive and leave (focus on arrival, keyboard closed on leave)
+            rememberEntryTransitionDecorator(),
         ),
         entryProvider = entryProvider {
             entry<SignIn> {

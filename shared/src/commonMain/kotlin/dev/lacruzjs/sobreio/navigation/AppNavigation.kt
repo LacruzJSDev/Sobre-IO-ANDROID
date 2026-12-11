@@ -146,6 +146,8 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
+            // Screens know when they arrive and leave (focus on arrival, keyboard closed on leave)
+            rememberEntryTransitionDecorator(),
         ),
         entryProvider = entryProvider {
             // Groups replaces the stack, so NavDisplay sees a forward move; it sits "behind" a group in the user's mind

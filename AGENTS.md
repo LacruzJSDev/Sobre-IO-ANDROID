@@ -161,16 +161,20 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
   warnings) is an `InlineNotice` (`ui/components/InlineNotice.kt`, tones Info / Warning / Suggestion, optional title and
   actions). `FormNote` is only for a one-line caption directly under a field.
 - Text input: fields are filled soft fields (surfaceContainerHigh, no outline or indicator, `softTextFieldColors()`, shape `tileShape()`), never outlined. Every field is a `FormTextField` (keyboard closes on Done, Next moves to the next field) and every
-  money amount an `AmountField` (numeric pad with decimal separator). The input components (`FormTextField`,
+  money amount an `AmountField` (the amount keyboard of `amountKeyboardOptions`, one expect/actual: the decimal pad, the
+  docked numbers-and-punctuation keyboard on an iPad, never word suggestions). The input components (`FormTextField`,
   `AmountField`, `LargeAmountField`, `PasswordField`) own a `TextFieldState` kept in step with the outside String by
   `rememberSyncedTextFieldState` / `TextSync` (`ui/components/TextSync.kt`): never hold the text in a value-based field
   fed from a `StateFlow`, the late round trip makes the cursor jump. Screens and ViewModels keep `value` / `onValueChange(String)`.
-  Amounts are always typed positive (`AmountField` rejects "-"); a real negative balance is chosen with the "In credit /
+  Amounts are always typed positive (`AmountField` lets in only digits and separators, `amountCharacters`); a real negative balance is chosen with the "In credit /
   Debt" chips (`BalanceSignChips`): the account form's opening balance (`openingBalanceIsDebt`, Debt by default for a
   credit card until the user taps a chip) and Compare with bank; the ViewModel applies the sign. The 6-digit codes use
   `digitsOnly(maxLength)`. Names and notes pass `capitalization = KeyboardCapitalization.Sentences` to `FormTextField`
   (the default is none, for emails, codes and searches). Screens with fields add `Modifier.clearFocusOnTap()` (already in `FormScaffold`, `AuthScaffold`,
-  `FlatBottomSheet` and Profile) so a tap outside any field closes the keyboard.
+  `FlatBottomSheet` and Profile) so a tap outside any field closes the keyboard. A field never takes the focus while its
+  screen slides in: `FocusOnArrival(focusRequester)` (`ui/components/EntryTransition.kt`) waits for the entry's enter
+  transition, never a bare `requestFocus()` in a `LaunchedEffect`. Leaving a screen closes the keyboard first
+  (`rememberKeyboardClosedOnLeave` plus `imePaddingUnlessLeaving`, already in `FormScaffold` and `AuthScaffold`).
 - Every create/edit form uses the same layout, built only from `ui/components/FormSections.kt` and `FormScaffold`:
   avatar (colour + icon) next to the name field at the top, then `FormSection`s of `FormTile`s. A section is ONE segmented block: tiles 2 dp apart,
   outer corners 14 dp (the section clips its group with `shapes.large`), inner corners 4 dp (`LocalTileShape`, read by every tile through `tileShape()`,
