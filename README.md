@@ -17,17 +17,18 @@ está a mano en `app/src/main/res/xml/locales_config.xml`); en iOS se usa el idi
 
 ## Estado
 
-Versión **1.3.0** publicada el 2026-12-07. Qué trae cada versión está en [CHANGELOG.md](CHANGELOG.md); la APK firmada y
+Versión **1.5.0** publicada el 2026-12-15. Qué trae cada versión está en [CHANGELOG.md](CHANGELOG.md); la APK firmada y
 el zip de la web de cada una, en las *releases* de GitHub. Los planes ya cumplidos (1.0, 1.1 y el orden del código) están
 en [docs/historico](docs/historico/).
 
 En resumen: alta con correo y código de 6 dígitos o con Google (Android e iOS); aceptación de los términos y la
 privacidad y descarga de todos mis datos; grupos compartidos con invitaciones y papeles; las pestañas Grupo, Cuentas,
 Sobres y Movimientos; compromisos, la lista de próximos movimientos y su revisión; importación de extractos del banco en
-CSV; exportación de un periodo; informes por filtro y etiqueta; historial de cambios de un movimiento; gráficas que miran
+CSV; exportación de un periodo; informes por filtro y etiqueta; detalle de cada movimiento con su historial de cambios; gráficas que miran
 varios periodos hacia delante; tiempo real entre miembros; tablet y plegable con lista y página lado a lado; ayuda enlazada a las
 preguntas frecuentes de la web; español e inglés, modo oscuro y colores para daltonismo. La app web (en `/app/` de
-`Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio.
+`Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio. Los cierres y los fallos inesperados se
+informan a la propia base de datos, sin importes ni nombres (D-62; `docs/architecture.md`, «Error reports»).
 
 Pendiente: Google en la web (la redirección OAuth de Supabase) y el dominio y correo propios.
 

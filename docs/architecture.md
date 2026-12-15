@@ -376,6 +376,8 @@ shown in a two-pane window, claims it when it comes back, so the delete is never
 - `web-release.yml`: when a GitHub Release is published, builds the web app against the hosted Supabase (repository
   variables `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, optional `GOOGLE_WEB_CLIENT_ID`: public values, not secrets) and
   attaches `sobre-io-web-X.Y.Z.zip` to the Release. `Sobre-IO-WEB` puts it in `/app/` on its next deploy.
+- The database has its own CI in `Sobre-IO-DB` (`ci.yml`, job `database`) and a nightly encrypted backup (`backup.yml`).
+  A change that needs a migration merges there first; the app copes with a database that does not have it yet.
 
 ## Web
 
