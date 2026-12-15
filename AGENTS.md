@@ -40,7 +40,8 @@ No Room, no offline cache, no custom server. The Ktor version must match the one
   import; reports by filter and tag, exporting a period to CSV and a movement's change history; charts that look several
   periods ahead; realtime between members; group settings with members, invitations and tags; profile and account
   deletion; help linked to the website's FAQ; accepting the terms and privacy policy and downloading all of one's data.
-  The web app is installable (PWA). Pending: Google sign-in on the web. Root navigation follows the session (`SessionViewModel`), with the legal gate between the session and the app.
+  The web app is installable (PWA). Crashes and unexpected failures are reported to the project's own database (D-62).
+  Pending: Google sign-in on the web. Root navigation follows the session (`SessionViewModel`), with the legal gate between the session and the app.
 
 What the app does and how, in more detail, lives next to this file and follows the same rule (keep it true, change it
 in the same commit as the code):
@@ -130,7 +131,7 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
 - ViewModels depend on repository interfaces only; tests use fakes.
 - Writes that change money go through the database RPCs (`create_transaction`, `create_account_transfer`, …).
   Never chain several table writes to emulate one operation, and never recompute balances in the app.
-- Errors: data maps any failure to an `AppError` in `data/remote/ErrorMapper.kt` (database codes `FZ001`–`FZ024` become
+- Errors: data maps any failure to an `AppError` in `data/remote/ErrorMapper.kt` (database codes `FZ001`–`FZ025` become
   `BusinessRule`); ui maps `AppError` to string resources in `ui/error/ErrorMessages.kt`. Each happens in one place.
   Repository implementations wrap calls with `safeCall`.
   What becomes `AppError.Unknown`, and any crash, is reported to the project's own database by `data/errors/ErrorReporter`
