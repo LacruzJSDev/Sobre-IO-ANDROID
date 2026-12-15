@@ -51,7 +51,7 @@ val uiModule = module {
     viewModelOf(::SignUpViewModel)
     viewModelOf(::PasswordRecoveryViewModel)
     // Explicit: viewModelOf would try to inject the clock, which keeps its default here
-    viewModel { ProfileViewModel(get(), get(), get(), get()) }
+    viewModel { ProfileViewModel(get(), get(), get(), get(), get()) }
     viewModelOf(::DeleteAccountViewModel)
     viewModelOf(::GroupsViewModel)
     viewModelOf(::SignInViewModel)

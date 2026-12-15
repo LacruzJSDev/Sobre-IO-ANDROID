@@ -2,7 +2,7 @@
 
 <!-- Behaviour of the code as it is: keep it true. Change it in the same commit as the code it describes. -->
 
-The user's name, the accessibility switch, the terms and privacy and "Download my data", deleting the account and the app version.
+The user's name, the accessibility switch, the terms and privacy, "Send error reports" and "Download my data", deleting the account and the app version.
 
 - Profile: the name is a field with a Save button (not blank, at most 100); `AuthRepository.updateDisplayName` updates
   `profiles.display_name` (what other members see) and the session's `name` metadata (what the app shows), and the
@@ -10,8 +10,13 @@ The user's name, the accessibility switch, the terms and privacy and "Download m
   opens the FAQ page of the website in the language of the configuration (`ProfileEvent.OpenDocument`, the Route opens it).
   The address is not in the screen's state: `ProfileRoute` reads it from `LocalHelpLinks` (see "Help texts" in
   [architecture](../architecture.md)) and passes `faqUrl` to the screen, so without a published link the section is absent.
-  Then "Privacy and your data": the two legal documents and
-  "Download my data" (see [legal](legal.md)). At the very bottom a `DestructiveButton` "Delete account"
+  Then "Privacy and your data": the two legal documents, the "Send error reports" switch and
+  "Download my data" (see [legal](legal.md)). The switch is the objection to error reports (GDPR art. 21, D-62): it reads
+  `error_reports_enabled` (cached as catalog, `errorReports.enabled`, together with the legal status in one `revalidate`)
+  and stays disabled until the database answers, so it never shows a choice the database did not give. Turning it off
+  calls `set_error_reports(false)`, which deletes the reports already stored; the switch moves at once and goes back with
+  the error under the section if the call fails. `ErrorReportsRepository` tells `ErrorReporter` every answer, so the
+  device queue is dropped as soon as the person objects. At the very bottom a `DestructiveButton` "Delete account"
   pushes `DeleteAccount` (the column scrolls), and under it, centred and muted, "Version X.Y.Z": `ProfileRoute` passes
   `AppConfig.APP_VERSION` (generated from `sobreio.version` in `gradle.properties`, the same value as the Android
   `versionName` and the iOS `CFBundleShortVersionString`) as the screen's `appVersion`, so a reported problem can be tied

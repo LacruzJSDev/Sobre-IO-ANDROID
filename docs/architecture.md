@@ -245,6 +245,13 @@ What the app could not handle is reported to the project's own database, never t
 - **Sending.** `ErrorReportUploader`, run by `App` while the UI lives: with a session and something queued it waits 3 s
   and sends in batches of 20. Its own failures are never reported (it does not use `safeCall`); the reports stay queued for
   the next report, sign-in or launch. `report_client_errors` is in `CACHE_NEUTRAL_RPCS`: it invalidates nothing.
+- **Objection.** Reports rest on legitimate interest, so anyone may object (GDPR art. 21) with the Profile switch
+  "Send error reports" (`set_error_reports`, which also deletes what was stored; details in
+  [profile](features/profile.md)). The choice lives in the database, so it holds on every device. Before each upload
+  the uploader asks `error_reports_enabled`; if the person objected it drops the queue unsent and `ErrorReporter` queues
+  nothing more in that run. The choice is not kept on the device: until that first answer a launch may queue reports,
+  which never leave it. The database refuses their reports too. `set_error_reports` is an ordinary write: it
+  invalidates the whole cache, which is fine for a switch flipped rarely.
 - **Reading them.** In the dashboard's SQL editor: `select * from client_error_groups order by last_seen desc;` lists one
   row per bug; `select * from client_errors where fingerprint = '…' order by received_at desc;` shows its reports.
 

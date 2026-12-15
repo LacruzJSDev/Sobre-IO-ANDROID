@@ -28,7 +28,7 @@ CSV; exportación de un periodo; informes por filtro y etiqueta; detalle de cada
 varios periodos hacia delante; tiempo real entre miembros; tablet y plegable con lista y página lado a lado; ayuda enlazada a las
 preguntas frecuentes de la web; español e inglés, modo oscuro y colores para daltonismo. La app web (en `/app/` de
 `Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio. Los cierres y los fallos inesperados se
-informan a la propia base de datos, sin importes ni nombres (D-62; `docs/architecture.md`, «Error reports»).
+informan a la propia base de datos, sin importes ni nombres, salvo que la persona lo desactive en Perfil (D-62; `docs/architecture.md`, «Error reports»).
 
 Pendiente: Google en la web (la redirección OAuth de Supabase) y el dominio y correo propios.
 

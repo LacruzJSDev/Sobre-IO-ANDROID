@@ -11,6 +11,7 @@ import dev.lacruzjs.sobreio.data.repository.EnvelopeTransferRepository
 import dev.lacruzjs.sobreio.data.repository.GroupRepository
 import dev.lacruzjs.sobreio.data.repository.GroupSummaryRepository
 import dev.lacruzjs.sobreio.data.repository.AppLinksRepository
+import dev.lacruzjs.sobreio.data.repository.ErrorReportsRepository
 import dev.lacruzjs.sobreio.data.repository.LegalRepository
 import dev.lacruzjs.sobreio.data.repository.MemberRepository
 import dev.lacruzjs.sobreio.data.repository.MovementDetailRepository
@@ -191,6 +192,11 @@ class CachedCalendarRepository(private val remote: CalendarRepository, private v
 class CachedLegalRepository(private val remote: LegalRepository, private val cache: QueryCache) : LegalRepository by remote {
     override suspend fun getDocumentsInForce() = cache.get("legal.inForce") { remote.getDocumentsInForce() }
     override suspend fun getStatus() = cache.get("legal.status") { remote.getStatus() }
+}
+
+/** The person's choice on error reports (D-62); it only changes when they flip it, and `set_error_reports` invalidates it. */
+class CachedErrorReportsRepository(private val remote: ErrorReportsRepository, private val cache: QueryCache) : ErrorReportsRepository by remote {
+    override suspend fun isEnabled() = cache.get("errorReports.enabled") { remote.isEnabled() }
 }
 
 /** The website addresses; they only change with a migration, so the cache (cleared on sign-in) is plenty (D-60). */

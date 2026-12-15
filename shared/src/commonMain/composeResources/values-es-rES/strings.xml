@@ -1013,6 +1013,8 @@
     <string name="profile_faq">Preguntas frecuentes</string>
     <string name="profile_faq_note">Respuestas sobre sobres, periodos, importar y más, en nuestra web</string>
     <string name="info_more_in_help">Más en la ayuda</string>
+    <string name="profile_error_reports_label">Enviar informes de errores</string>
+    <string name="profile_error_reports_note">Si la app falla, envía un informe técnico para poder arreglarlo, sin importes, nombres ni notas. Al desactivarlo se borran los que ya se enviaron.</string>
     <string name="profile_privacy_section">Privacidad y tus datos</string>
     <string name="profile_legal_accepted_on">Aceptados el %1$s</string>
     <string name="profile_download_data">Descargar mis datos</string>

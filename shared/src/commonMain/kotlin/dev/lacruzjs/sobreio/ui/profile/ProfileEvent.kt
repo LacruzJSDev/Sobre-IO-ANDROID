@@ -13,6 +13,9 @@ sealed interface ProfileEvent {
     data object SaveClicked : ProfileEvent
     data class ColorBlindSafeChanged(val enabled: Boolean) : ProfileEvent
 
+    /** The "Send error reports" switch: turning it off objects (GDPR art. 21) and deletes the ones sent. */
+    data class ErrorReportsChanged(val enabled: Boolean) : ProfileEvent
+
     /** Handled by the Route: opens a legal document or the help in the browser. */
     data class OpenDocument(val url: String) : ProfileEvent
 

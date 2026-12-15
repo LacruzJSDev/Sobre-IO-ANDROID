@@ -151,7 +151,7 @@ class QueryCache(
         val CATALOG_MAX_AGE: Duration = 5.minutes
 
         /** The reads that belong to the catalog, by the names `CachedRepositories.kt` gives them. */
-        val CATALOG: Set<String> = setOf("groups", "group", "members", "tags", "legal.inForce", "appLinks.faq")
+        val CATALOG: Set<String> = setOf("groups", "group", "members", "tags", "legal.inForce", "appLinks.faq", "errorReports.enabled")
     }
 }
 
