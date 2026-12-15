@@ -1,5 +1,7 @@
 package dev.lacruzjs.sobreio.domain.error
 
+import dev.lacruzjs.sobreio.data.errors.ErrorReporter
+
 /**
  * Every failure the data layer can report. The UI turns it into text; nothing here knows about screens.
  */
@@ -37,4 +39,4 @@ sealed class AppError : Exception() {
 }
 
 /** [safeCall][dev.lacruzjs.sobreio.data.remote.safeCall] only produces [AppError]s; this keeps ViewModels free of casts. */
-fun Throwable.asAppError(): AppError = this as? AppError ?: AppError.Unknown(this)
+fun Throwable.asAppError(): AppError = this as? AppError ?: AppError.Unknown(this).also { ErrorReporter.reportUnexpected(this) }

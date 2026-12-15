@@ -72,6 +72,8 @@ import dev.lacruzjs.sobreio.data.repository.SupabaseMovementFormRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseMovementRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseTagRepository
 import dev.lacruzjs.sobreio.data.repository.TagRepository
+import dev.lacruzjs.sobreio.data.errors.ErrorReportUploader
+import io.github.jan.supabase.SupabaseClient
 import org.koin.dsl.module
 
 val dataModule = module {
@@ -104,4 +106,5 @@ val dataModule = module {
     single<LastAccountStore> { SettingsLastAccountStore(Settings()) }
     single<AppPreferencesStore> { SettingsAppPreferencesStore(Settings()) }
     single<BankFormatStore> { SettingsBankFormatStore(Settings()) }
+    single { ErrorReportUploader(get<SupabaseClient>()) }
 }

@@ -11,6 +11,8 @@ class CacheInvalidationTest {
         assertEquals(CacheEffect.None, cacheEffectOf("HEAD", "/rest/v1/movements"))
         assertEquals(CacheEffect.None, cacheEffectOf("POST", "/rest/v1/rpc/envelopes_summary"))
         assertEquals(CacheEffect.None, cacheEffectOf("POST", "/rest/v1/rpc/search_movements"))
+        // An error report writes, but to a table no screen reads (D-62)
+        assertEquals(CacheEffect.None, cacheEffectOf("POST", "/rest/v1/rpc/report_client_errors"))
     }
 
     @Test

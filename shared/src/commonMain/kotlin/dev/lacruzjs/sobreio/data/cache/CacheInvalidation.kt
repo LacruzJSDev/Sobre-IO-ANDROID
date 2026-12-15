@@ -24,6 +24,9 @@ internal val READ_ONLY_RPCS = setOf(
     "tag_usage", "transfer_plan", "upcoming_occurrences",
 )
 
+/** Writes to tables no screen reads: error reports (D-62). They change nothing the cache holds. */
+internal val CACHE_NEUTRAL_RPCS = setOf("report_client_errors")
+
 /**
  * Writes that only touch the ledger ([CacheScope.Money]): movements, transfers, commitments and their due dates,
  * accounts, envelopes, periods and bank imports. None of them writes a group, a member or a tag (checked against the
@@ -64,7 +67,7 @@ fun cacheEffectOf(method: String, path: String, query: String = ""): CacheEffect
     val rpcAt = path.indexOf("/rest/v1/rpc/")
     if (rpcAt >= 0) {
         val name = path.substring(rpcAt + "/rest/v1/rpc/".length).trimEnd('/')
-        if (name in READ_ONLY_RPCS) return CacheEffect.None
+        if (name in READ_ONLY_RPCS || name in CACHE_NEUTRAL_RPCS) return CacheEffect.None
         return if (name in MONEY_ONLY_RPCS) CacheEffect.InvalidateMoney else CacheEffect.InvalidateAll
     }
     val restAt = path.indexOf("/rest/v1/")

@@ -220,6 +220,34 @@ What every screen relies on. The screens themselves are described in `docs/featu
 - `data/remote/ErrorMapper.kt` maps `FZ0xx` codes, network failures and anything else to `AppError`; `ui/error/ErrorMessages.kt`
   maps `AppError` to string resources.
 
+### Error reports (D-62)
+
+What the app could not handle is reported to the project's own database, never to a third-party service
+(`report_client_errors`, table `client_errors`, decision D-62 in Sobre-IO-DB). Code in `data/errors/`.
+
+- **What is reported.** A crash (`crash`: an exception nothing caught) and an unexpected failure (`unexpected`: whatever
+  `ErrorMapper.toAppError` or `asAppError` turns into `AppError.Unknown`). Network losses, business rules (FZ codes),
+  validation and cancelled coroutines are expected and never reported.
+- **What a report holds.** Built by `ErrorReportSanitizer`: the exception type, its code (SQLSTATE, Auth code or HTTP
+  status), a message without URLs, headers, tokens, e-mails, ids or numbers (a Supabase error keeps only its short `error`
+  text), the stack with the types of its causes but not their messages, and the app's first frame, which with the type and
+  code makes the fingerprint that groups one bug. Plus the screen (the navigation key's class name, never its arguments)
+  and the last 30 screens, the group on screen, platform, app and OS version, device model, language and one id per
+  launch. Never money, names, notes or search text.
+- **Where it waits.** `ErrorReporter` (a global object: `ErrorMapper` and the crash handlers call it) writes the queue to
+  the device at once (`platformErrorReportStorage`: SharedPreferences with `commit()` on Android, NSUserDefaults with
+  `synchronize()` on iOS, localStorage on the web), so a crash, a failure offline or one before signing in is sent later.
+  It keeps the newest 50 and the same bug at most 3 times per launch.
+- **Crash handlers** (`installCrashHandler`, installed by `initKoin`): Android's default uncaught exception handler
+  (then the system's, which closes the app); Kotlin/Native's unhandled exception hook on iOS (crashes in Swift are not
+  seen); the window's `error` and `unhandledrejection` events on the web (an uncaught coroutine exception only reaches
+  the browser console there).
+- **Sending.** `ErrorReportUploader`, run by `App` while the UI lives: with a session and something queued it waits 3 s
+  and sends in batches of 20. Its own failures are never reported (it does not use `safeCall`); the reports stay queued for
+  the next report, sign-in or launch. `report_client_errors` is in `CACHE_NEUTRAL_RPCS`: it invalidates nothing.
+- **Reading them.** In the dashboard's SQL editor: `select * from client_error_groups order by last_seen desc;` lists one
+  row per bug; `select * from client_errors where fingerprint = '…' order by received_at desc;` shows its reports.
+
 ## Money and formatting
 
 - `ui/format/MoneyFormat.kt`: `formatMoney(amountCents, currencyCode, languageTag)` gives `1.298,15 €` for `es`,

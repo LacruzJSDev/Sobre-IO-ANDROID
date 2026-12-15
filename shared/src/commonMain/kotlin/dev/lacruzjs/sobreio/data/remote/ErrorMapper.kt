@@ -1,5 +1,6 @@
 package dev.lacruzjs.sobreio.data.remote
 
+import dev.lacruzjs.sobreio.data.errors.ErrorReporter
 import dev.lacruzjs.sobreio.domain.error.AppError
 import io.github.jan.supabase.auth.exception.AuthErrorCode
 import io.github.jan.supabase.auth.exception.AuthRestException
@@ -15,7 +16,10 @@ import kotlinx.serialization.json.jsonPrimitive
 /** Turns any error from the backend into an [AppError]. Text for the user is chosen in the UI layer. */
 object ErrorMapper {
 
-    fun toAppError(error: Throwable): AppError = when (error) {
+    /** Maps [error]; one that is not expected ([AppError.Unknown]) is also reported (D-62). */
+    fun toAppError(error: Throwable): AppError = map(error).also { if (it is AppError.Unknown) ErrorReporter.reportUnexpected(error) }
+
+    private fun map(error: Throwable): AppError = when (error) {
         is AppError -> error
         // Before any generic REST handling: AuthRestException is a RestException too
         is AuthRestException -> fromAuthErrorCode(error.errorCode) ?: AppError.Unknown(error)

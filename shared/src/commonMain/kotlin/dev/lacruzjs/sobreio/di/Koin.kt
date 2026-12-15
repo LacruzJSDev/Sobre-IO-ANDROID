@@ -2,6 +2,10 @@ package dev.lacruzjs.sobreio.di
 
 import dev.lacruzjs.sobreio.AppConfig
 import dev.lacruzjs.sobreio.data.debug.RequestLog
+import dev.lacruzjs.sobreio.data.errors.ErrorReporter
+import dev.lacruzjs.sobreio.data.errors.installCrashHandler
+import dev.lacruzjs.sobreio.data.errors.platformDeviceDetails
+import dev.lacruzjs.sobreio.data.errors.platformErrorReportStorage
 import dev.lacruzjs.sobreio.data.debug.RequestObserver
 import dev.lacruzjs.sobreio.data.remote.SupabaseConnection
 import org.koin.core.context.startKoin
@@ -27,4 +31,7 @@ fun initKoin(debugBuild: Boolean = false, production: Boolean = false, config: K
             },
         )
     }
+    // After Koin: the Android store reads its Context from it. From here on a crash is kept for the next launch (D-62)
+    ErrorReporter.install(platformErrorReportStorage(), platformDeviceDetails())
+    installCrashHandler()
 }
