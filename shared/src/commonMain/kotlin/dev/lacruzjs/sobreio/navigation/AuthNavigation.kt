@@ -6,6 +6,8 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.compose.runtime.LaunchedEffect
+import dev.lacruzjs.sobreio.data.errors.ErrorReporter
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import dev.lacruzjs.sobreio.ui.auth.confirm.ConfirmEmailRoute
@@ -17,6 +19,8 @@ import dev.lacruzjs.sobreio.ui.auth.signup.SignUpRoute
 @Composable
 fun AuthNavigation(modifier: Modifier = Modifier) {
     val backStack = rememberNavBackStack(NavSavedStateConfiguration, SignIn)
+    val top = backStack.lastOrNull()
+    LaunchedEffect(top) { if (top != null) ErrorReporter.onScreen(top::class.simpleName ?: "?", null) }
 
     NavDisplay(
         backStack = backStack,

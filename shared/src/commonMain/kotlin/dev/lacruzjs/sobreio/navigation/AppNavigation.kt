@@ -23,6 +23,7 @@ import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDe
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import dev.lacruzjs.sobreio.data.errors.ErrorReporter
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import androidx.navigation3.scene.Scene
@@ -81,6 +82,8 @@ fun AppNavigation(userId: String, modifier: Modifier = Modifier) {
     val requestObserver: RequestObserver = koinInject()
     val top = backStack.lastOrNull()
     remember(top) { if (top != null) requestObserver.screen(top::class.simpleName ?: "?") }
+    // Error reports (D-62): the screen's name only, never its arguments; the group is checked by the database
+    LaunchedEffect(top) { if (top != null) ErrorReporter.onScreen(top::class.simpleName ?: "?", (backStack.firstOrNull() as? Group)?.groupId) }
 
     // The time zone chosen in the picker, waiting for the group form below it to take it. Held here, above both
     // entries, because the form's ViewModel stays alive underneath the picker: the form applies it once and clears it.

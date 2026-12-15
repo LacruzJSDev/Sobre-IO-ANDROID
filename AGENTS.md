@@ -133,6 +133,9 @@ Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, 
 - Errors: data maps any failure to an `AppError` in `data/remote/ErrorMapper.kt` (database codes `FZ001`–`FZ024` become
   `BusinessRule`); ui maps `AppError` to string resources in `ui/error/ErrorMessages.kt`. Each happens in one place.
   Repository implementations wrap calls with `safeCall`.
+  What becomes `AppError.Unknown`, and any crash, is reported to the project's own database by `data/errors/ErrorReporter`
+  (D-62, "Error reports" in `docs/architecture.md`): never add a third-party crash reporter, never put money, names, notes
+  or search text in a report, and never report from the uploader itself.
 - Every standalone money figure is a `MoneyText` with its role (Flow, Transfer, Balance, Plain); never `formatMoney` plus a
   hand-picked colour. Inflow green / outflow ink / transfer muted / negative balance red; the colour-blind preference
   swaps green to blue and red to orange. Amounts inside a sentence stay plain `formatMoney` text.
