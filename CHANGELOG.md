@@ -19,7 +19,7 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Mejoras
 
-- Cuando la app se cierra de golpe o algo falla sin explicación, se guarda un informe técnico y se envía a la base de datos de Sobre-IO (nunca a otra empresa) para poder arreglarlo: dice qué falló y en qué pantalla, pero nunca lleva importes, nombres, notas ni búsquedas. Se borra a los 90 días y al eliminar la cuenta, y va incluido en «Descargar mis datos». **Base de datos:** necesita la migración `d62_client_errors`.
+- Cuando la app se cierra de golpe o algo falla sin explicación, se guarda un informe técnico y se envía a la base de datos de Sobre-IO (nunca a otra empresa) para poder arreglarlo: dice qué falló y en qué pantalla, pero nunca lleva importes, nombres, notas ni búsquedas. Se borra a los 90 días y al eliminar la cuenta, y va incluido en «Descargar mis datos». **Base de datos:** necesita la migración `d62_client_errors` (#107).
 
 ## [1.5.0] · 2026-12-15
 
