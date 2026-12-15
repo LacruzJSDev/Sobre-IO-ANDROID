@@ -17,6 +17,8 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ## Sin publicar
 
+## [1.5.0] · 2026-12-15
+
 ### Novedades
 
 - Al tocar un movimiento se abre su detalle: el importe, el tipo y la fecha; sus datos (cuenta, sobre, etiquetas, nota, quién lo registró y el compromiso o la importación de la que viene) y su historial de cambios, que ya no está al final del formulario. Desde ahí se puede editar, duplicar o eliminar con Deshacer, y funciona igual desde Movimientos, desde las listas de una cuenta, un sobre o una etiqueta y desde los últimos movimientos de una cuenta o un sobre.
@@ -47,7 +49,6 @@ Cómo se mantiene (las reglas completas están en la sección «Versiones» del 
 
 ### Mejoras
 
-- En Grupo, «Por hacer» pasa justo bajo la tarjeta y suma dos avisos: un recibo vencido sin registrar y un sobre que gasta más deprisa de lo que pasan los días; tocar uno abre el sobre. «Próximos 30 días» sigue debajo, y las barras de gasto y el gráfico de entradas y salidas ya solo están en el informe de Movimientos. El botón de mover dinero de Sobres abre directamente el formulario de un movimiento nuevo.
 - El formulario de un movimiento ya no espera a tus etiquetas ni a tus otros grupos la primera vez que lo abres:
   se abre al momento y los añade en cuanto llegan (#72).
 - Abrir un grupo y cambiar de pestaña es bastante más rápido, sobre todo con conexiones lentas: la app ya no pide dos veces
