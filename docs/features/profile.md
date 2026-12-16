@@ -23,7 +23,7 @@ The user's name, the accessibility switch, the terms and privacy and "Download m
   (blocked: the only owner of a group with other members; a row opens that group's `GroupSettings(groupId)`, where roles change,
   and the preview reloads when the screen is shown again), then "Deleted for good" (the only member) and "You will leave" (with the
   note that their movements stay, signed as "Deleted user"). Then a muted line (email and sign-in removed, cannot be undone), a
-  `Switch` tile "I understand this cannot be undone" and a `DestructiveButton` with `isLoading`, enabled only with the switch on,
+  `Switch` tile "I understand this is final" and a `DestructiveButton` with `isLoading`, enabled only with the switch on,
   the preview loaded and nothing blocked. The switch is the confirmation: no dialog. A load failure shows a retry; a delete failure
   shows under the switch and reads the preview again. `SupabaseAccountDeletionRepository.deleteAccount` calls the Edge Function
   `delete-account` (`supabase-kt` `functions-kt`, installed in `buildSupabaseClient`, POST with the user's JWT, no body) and, on

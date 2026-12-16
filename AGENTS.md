@@ -81,7 +81,8 @@ baselineprofile/              Android only: BaselineProfileGenerator and Startup
 iosApp/                       project.yml (XcodeGen) + generated iosApp.xcodeproj + SwiftUI shell (iOSApp.swift, ContentView.swift)
 ```
 
-Features follow the product navigation: `auth`, `groups`, `group` (shell), `groupsummary`, `groupreview`, `groupsettings`, `tags`, `groupform` / `accountform` / `envelopeform` / `timezone`, `profile` / `deleteaccount`, `accounts`, `accountdetail`, `envelopes`, `envelopedetail`, `envelopetransfers`, `commitments` / `commitmentdetail` / `commitmentform`, `movements`, `history` (a movement's change history), `export`, `bankimport`,
+Features follow the product navigation: `auth`, `groups`, `group` (shell), `groupsummary`, `groupprojection` (the Group tab's
+look-ahead chart on its own screen), `groupreview`, `groupsettings`, `tags`, `groupform` / `accountform` / `envelopeform` / `timezone`, `profile` / `deleteaccount`, `accounts`, `accountstotal` (the accounts total over time), `accountdetail`, `envelopes`, `envelopedetail`, `envelopetransfers`, `commitments` / `commitmentdetail` / `commitmentform`, `movements`, `movementsreport` (the report of a filter or tag), `history` (a movement's change history), `export`, `bankimport`,
 plus `movementdetail` (one movement: its data and history), `movementform` (the new / edit movement form), `legal` (the acceptance gate), `help` (links to the FAQ) and `install` (the web app's install notice).
 Cross-cutting packages: `components`, `theme`, `format`, `validation`, `error`, `loading`, `undo`, `realtime`, `session`.
 

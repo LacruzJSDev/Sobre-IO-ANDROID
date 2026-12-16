@@ -385,8 +385,9 @@ shown in a two-pane window, claims it when it comes back, so the delete is never
   (`wasmJsMain/kotlin/.../Main.kt`), served by `Sobre-IO-WEB` at the single URL `/app/` (no browser history routes in
   1.1: back is the app's own button). `index.html` loads `sobreio.js` as an ES module only when the browser has WasmGC;
   otherwise it explains which browsers work and links the APK.
-- Platform pieces (`wasmJsMain`): Supabase URL = `SUPABASE_URL_IOS` (a browser on the Mac reaches the local stack at
-  127.0.0.1, like the simulator); session and preferences in `localStorage` (supabase-kt and multiplatform-settings do it);
+- Platform pieces (`wasmJsMain`): the Supabase URL is the connection's `urlIos`, as on iOS: `DEV_SUPABASE_URL_IOS` in a
+  development run (a browser on the Mac reaches the local stack at 127.0.0.1, like the simulator), `PROD_SUPABASE_URL`
+  (or `PROD_SUPABASE_URL_IOS`) in the production bundle; session and preferences in `localStorage` (supabase-kt and multiplatform-settings do it);
   the bank CSV through a hidden `<input type="file">` read as base64; exports and "Download my data" as a download link (no
   dialog: `Saved` at once); `deviceTimeZoneId()` from `Intl`, because `TimeZone.currentSystemDefault().id` is "SYSTEM" in
   the browser; every IANA zone from `@js-joda/timezone`, loaded in `Main.kt`. Google sign-in returns null until the OAuth

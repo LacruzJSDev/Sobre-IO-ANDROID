@@ -59,5 +59,5 @@ The ledger with filters, search, totals, reports and export.
   Movements tab header opens `ExportHost`'s sheet (`ExportViewModel(groupId)` with `ExportRepository` and `CalendarRepository.getPeriods`: the last 12 `periods`
   as chips, newest chosen); "Export CSV" reads `export_period` and the Route builds the file with `domain/export`'s pure
   `buildExportCsv` (translated header and types, `CsvDialect`: `;` and decimal comma in Spanish, `,` and point otherwise, BOM,
-  CRLF) and hands it to `rememberCsvSaver` (expect/actual: Android `CreateDocument("text/csv")`, iOS
-  `UIDocumentPickerViewController(forExportingURLs)` from a temporary file); not cached.
+  CRLF) and hands it to `rememberTextFileSaver("text/csv")` (`ui/export`, expect/actual: Android `CreateDocument`, iOS
+  `UIDocumentPickerViewController(forExportingURLs)` from a temporary file, the web a download link); not cached.
