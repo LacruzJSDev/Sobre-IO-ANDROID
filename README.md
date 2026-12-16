@@ -30,9 +30,11 @@ preguntas frecuentes de la web; español e inglés, modo oscuro y colores para d
 `Sobre-IO-WEB`) es la misma y se puede instalar en la pantalla de inicio. Los cierres y los fallos inesperados se
 informan a la propia base de datos, sin importes ni nombres (D-62; `docs/architecture.md`, «Error reports»).
 
-Pendiente: Google en la web (la redirección OAuth de Supabase) y el dominio y correo propios.
+Pendiente: Google en la web (la redirección OAuth de Supabase) y el correo propio (los correos de la app salen del
+servidor de Supabase). La web y la app web ya tienen su dominio, `sobreio.entramaes.com`.
 
-Plan en curso: [rendimiento](docs/plan-rendimiento.md), que la app aguante años de movimientos y cargue antes.
+El [plan de rendimiento](docs/plan-rendimiento.md) (que la app aguante años de movimientos y cargue antes) está cumplido:
+se hicieron todas sus fases (del 7 al 9 de diciembre de 2026) y queda como referencia de cómo se midió.
 
 Paquete e identificador de la aplicación: `dev.lacruzjs.sobreio`.
 
@@ -106,8 +108,9 @@ añaden nada.
        gh release create vX.Y.Z sobre-io-X.Y.Z.apk --title "Sobre-IO X.Y.Z" --notes "$(tools/release-notes.sh X.Y.Z)"
 
 5. Si el proyecto alojado de Supabase se actualizó para esta entrega, `Sobre-IO-DB` lleva el mismo tag.
-6. Al publicarse la Release, `web-release.yml` adjunta el zip de la web (`sobre-io-web-X.Y.Z.zip`), que se despliega en
-   `Sobre-IO-WEB`.
+6. Al publicarse la Release, `web-release.yml` adjunta el zip de la web (`sobre-io-web-X.Y.Z.zip`). Para que la web lo
+   sirva hay que relanzar el despliegue de `Sobre-IO-WEB` (Actions → `deploy` → *Run workflow*): su imagen descarga el zip
+   de la última Release.
 7. iOS no se adjunta: se instala desde Xcode con la configuración *Release*.
 
 Un tag publicado no se mueve ni se borra nunca; si algo sale mal, se publica la versión siguiente.
@@ -256,7 +259,7 @@ copiarlas a la web: `cp -R build/screenshots/es/. ../Sobre-IO-WEB/src/assets/scr
 Navegador (el diseño ancho de la web, sin script): `./gradlew :shared:wasmJsBrowserDevelopmentRun` (o servir la carpeta
 construida con `:shared:wasmJsBrowserDistribution`), abrir la URL que imprime en Chrome con una ventana de, por ejemplo, 1440×900,
 iniciar sesión con el usuario de demostración y capturar con las herramientas del navegador; el idioma es el del navegador y el
-tema el del sistema. El navegador habla con `SUPABASE_URL_IOS` (ver «Abrir y ejecutar en el navegador»), que debe ser
+tema el del sistema. El navegador habla con `DEV_SUPABASE_URL_IOS` (ver «Abrir y ejecutar en el navegador»), que debe ser
 `http://127.0.0.1:54321`.
 
 ## Ver las peticiones a la base de datos

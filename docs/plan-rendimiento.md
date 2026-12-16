@@ -1,5 +1,8 @@
 # Plan de rendimiento: que la app aguante años de movimientos
 
+**Cumplido** (fases 0 a 5 y 2.1, del 2026-12-07 al 2026-12-09; ver «Estado»). Queda como referencia de las medidas y de
+las reglas que salieron de él, que viven en `AGENTS.md`.
+
 Revisión del 2026-12-07 sobre `main` (v1.3.0 y #76). El MVP está completo; este plan no añade funciones: hace que la app
 cargue antes, pida menos a la base de datos y siga igual de rápida con miles de movimientos. Cada fase es uno o varios PRs
 pequeños, y nada se optimiza sin medirlo antes y después.
