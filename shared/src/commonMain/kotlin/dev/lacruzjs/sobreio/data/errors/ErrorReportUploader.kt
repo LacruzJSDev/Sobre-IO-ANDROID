@@ -23,9 +23,16 @@ fun interface ErrorReportSender {
     suspend fun send(reports: List<ErrorReport>): Int
 }
 
-/** [ErrorReportSender] through `report_client_errors` (D-62). */
-class SupabaseErrorReportSender(private val supabase: SupabaseClient) : ErrorReportSender {
+/** Whether the signed-in person lets the app send reports (they may object, GDPR art. 21). Throws when the call fails. */
+fun interface ErrorReportConsent {
+    suspend fun enabled(): Boolean
+}
+
+/** [ErrorReportSender] through `report_client_errors` and [ErrorReportConsent] through `error_reports_enabled` (D-62). */
+class SupabaseErrorReportSender(private val supabase: SupabaseClient) : ErrorReportSender, ErrorReportConsent {
     private val json = Json { encodeDefaults = false; explicitNulls = false }
+
+    override suspend fun enabled(): Boolean = supabase.postgrest.rpc("error_reports_enabled").decodeAs<Boolean>()
 
     override suspend fun send(reports: List<ErrorReport>): Int {
         val batch = json.encodeToJsonElement(ListSerializer(ErrorReport.serializer()), reports)
@@ -40,16 +47,23 @@ class SupabaseErrorReportSender(private val supabase: SupabaseClient) : ErrorRep
  * Its own failures are never reported, or a broken connection would report itself forever: the reports stay queued
  * and go with the next attempt (the next report, the next sign-in or the next launch). It never goes through
  * `safeCall`, which would report them.
+ *
+ * Before sending it asks the database whether the person objected ([ErrorReportConsent]); if so, the queue is dropped
+ * unsent. The database refuses their reports anyway: this keeps them on the device too.
  */
 class ErrorReportUploader(
     private val sender: ErrorReportSender,
     private val signedIn: Flow<Boolean>,
+    private val consent: ErrorReportConsent = ErrorReportConsent { true },
     private val reporter: ErrorReporter = ErrorReporter,
     private val settle: Long = SETTLE_MILLIS,
 ) {
-    constructor(supabase: SupabaseClient) : this(
-        sender = SupabaseErrorReportSender(supabase),
+    constructor(supabase: SupabaseClient) : this(SupabaseErrorReportSender(supabase), supabase)
+
+    private constructor(remote: SupabaseErrorReportSender, supabase: SupabaseClient) : this(
+        sender = remote,
         signedIn = supabase.auth.sessionStatus.map { it is SessionStatus.Authenticated },
+        consent = remote,
     )
 
     private val mutex = Mutex()
@@ -67,6 +81,16 @@ class ErrorReportUploader(
 
     /** Sends every queued report, [BATCH] at a time, until the queue is empty or a call fails. */
     suspend fun flush() = mutex.withLock {
+        if (reporter.peek(1).isEmpty()) return@withLock
+        val allowed = try {
+            consent.enabled()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            return@withLock
+        }
+        reporter.setEnabled(allowed)
+        if (!allowed) return@withLock
         while (true) {
             val batch = reporter.peek(BATCH)
             if (batch.isEmpty()) return@withLock

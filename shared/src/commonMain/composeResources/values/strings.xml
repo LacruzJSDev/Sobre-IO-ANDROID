@@ -1014,6 +1014,8 @@
     <string name="profile_faq">Frequently asked questions</string>
     <string name="profile_faq_note">Answers about envelopes, periods, importing and more, on our website</string>
     <string name="info_more_in_help">More in the help</string>
+    <string name="profile_error_reports_label">Send error reports</string>
+    <string name="profile_error_reports_note">If the app fails, it sends a technical report so it can be fixed, with no amounts, names or notes. Turning it off deletes the ones already sent.</string>
     <string name="profile_privacy_section">Privacy and your data</string>
     <string name="profile_legal_accepted_on">Accepted on %1$s</string>
     <string name="profile_download_data">Download my data</string>

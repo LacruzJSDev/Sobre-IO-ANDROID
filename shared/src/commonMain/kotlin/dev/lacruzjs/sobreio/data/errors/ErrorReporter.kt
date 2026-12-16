@@ -46,6 +46,7 @@ object ErrorReporter {
     private val seen = AtomicReference<Map<String, Int>>(emptyMap())
     private var groupId: String? = null
     private var locale: String? = null
+    private val enabled = AtomicReference(true)
 
     private val _pending = MutableStateFlow(0)
 
@@ -68,6 +69,7 @@ object ErrorReporter {
         trail.store(emptyList())
         seen.store(emptyMap())
         groupId = null
+        enabled.store(true)
         _pending.value = queue.load().size
     }
 
@@ -79,6 +81,25 @@ object ErrorReporter {
 
     fun setLocale(languageTag: String) {
         locale = languageTag
+    }
+
+    /** Whether new failures are queued; true until the database says the person objected. */
+    val isEnabled: Boolean get() = enabled.load()
+
+    /**
+     * The person's choice, as the database answered it (`error_reports_enabled` / `set_error_reports`). Objecting drops
+     * the queue at once and queues nothing more in this run. The choice is not kept on the device: the next launch
+     * queues again until [ErrorReportUploader] asks the database, which also drops what waited, so nothing of a person
+     * who objected ever leaves the device.
+     */
+    fun setEnabled(enabled: Boolean) {
+        this.enabled.store(enabled)
+        if (!enabled) clear()
+    }
+
+    /** Drops every queued report. */
+    fun clear() {
+        persist(update(queue) { emptyList() })
     }
 
     /**
@@ -149,6 +170,7 @@ object ErrorReporter {
     }
 
     private fun enqueue(report: ErrorReport) {
+        if (!enabled.load()) return
         val key = listOf(report.kind, report.errorType, report.errorCode, report.topFrame).joinToString("|")
         var allowed = false
         update(seen) { counts ->

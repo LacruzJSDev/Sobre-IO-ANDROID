@@ -40,7 +40,8 @@ No Room, no offline cache, no custom server. The Ktor version must match the one
   import; reports by filter and tag, exporting a period to CSV and a movement's change history; charts that look several
   periods ahead; realtime between members; group settings with members, invitations and tags; profile and account
   deletion; help linked to the website's FAQ; accepting the terms and privacy policy and downloading all of one's data.
-  The web app is installable (PWA). Crashes and unexpected failures are reported to the project's own database (D-62).
+  The web app is installable (PWA). Crashes and unexpected failures are reported to the project's own database (D-62),
+  unless the person objects from Profile.
   Pending: Google sign-in on the web. Root navigation follows the session (`SessionViewModel`), with the legal gate between the session and the app.
 
 What the app does and how, in more detail, lives next to this file and follows the same rule (keep it true, change it

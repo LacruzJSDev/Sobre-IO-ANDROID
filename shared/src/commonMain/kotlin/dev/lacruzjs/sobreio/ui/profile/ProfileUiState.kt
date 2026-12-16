@@ -21,6 +21,10 @@ data class ProfileUiState(
     val saved: Boolean = false,
     /** Money is shown in blue and orange instead of green and red. */
     val colorBlindSafe: Boolean = false,
+    /** Whether the app sends error reports (D-62); null until the database answered, and the switch waits. */
+    val errorReportsEnabled: Boolean? = null,
+    /** Changing the choice failed; the switch is back where it was. */
+    val errorReportsError: AppError? = null,
     /** The terms and privacy policy in force and when the user accepted them (D-57); empty when none is published. */
     val legal: List<LegalDocumentStatus> = emptyList(),
     /** Reading "Download my data" (D-58). */

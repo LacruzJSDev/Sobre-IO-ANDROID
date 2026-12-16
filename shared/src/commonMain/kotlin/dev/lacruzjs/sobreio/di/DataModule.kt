@@ -13,6 +13,9 @@ import dev.lacruzjs.sobreio.data.repository.AppLinksRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseAppLinksRepository
 import dev.lacruzjs.sobreio.data.cache.CachedAppLinksRepository
 import dev.lacruzjs.sobreio.data.repository.LegalRepository
+import dev.lacruzjs.sobreio.data.repository.ErrorReportsRepository
+import dev.lacruzjs.sobreio.data.repository.SupabaseErrorReportsRepository
+import dev.lacruzjs.sobreio.data.cache.CachedErrorReportsRepository
 import dev.lacruzjs.sobreio.data.repository.SupabaseLegalRepository
 import dev.lacruzjs.sobreio.data.cache.CachedLegalRepository
 import com.russhwolf.settings.Settings
@@ -100,6 +103,7 @@ val dataModule = module {
     single<ExportRepository> { SupabaseExportRepository(get()) }
     single<AppLinksRepository> { CachedAppLinksRepository(SupabaseAppLinksRepository(get()), get()) }
     single<LegalRepository> { CachedLegalRepository(SupabaseLegalRepository(get()), get()) }
+    single<ErrorReportsRepository> { CachedErrorReportsRepository(SupabaseErrorReportsRepository(get()), get()) }
     single<TagRepository> { CachedTagRepository(SupabaseTagRepository(get()), get()) }
     single<BankImportRepository> { CachedBankImportRepository(SupabaseBankImportRepository(get()), get()) }
     single<LastGroupStore> { SettingsLastGroupStore(Settings()) }

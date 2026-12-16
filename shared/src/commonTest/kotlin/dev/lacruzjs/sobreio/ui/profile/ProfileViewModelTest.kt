@@ -5,6 +5,7 @@ import dev.lacruzjs.sobreio.domain.model.AuthState
 import dev.lacruzjs.sobreio.domain.model.User
 import dev.lacruzjs.sobreio.fake.FakeAppPreferencesStore
 import dev.lacruzjs.sobreio.fake.FakeAuthRepository
+import dev.lacruzjs.sobreio.fake.FakeErrorReportsRepository
 import dev.lacruzjs.sobreio.fake.FakeExportRepository
 import dev.lacruzjs.sobreio.fake.FakeLegalRepository
 import dev.lacruzjs.sobreio.ui.export.SaveResult
@@ -30,8 +31,33 @@ class ProfileViewModelTest : MainDispatcherTest() {
     private val preferences = FakeAppPreferencesStore()
     private val legal = FakeLegalRepository()
     private val exports = FakeExportRepository()
+    private val errorReports = FakeErrorReportsRepository()
     private val clock = object : Clock { override fun now() = Instant.parse("2026-12-03T10:00:00Z") }
-    private val viewModel by lazy { ProfileViewModel(auth, preferences, legal, exports, clock) }
+    private val viewModel by lazy { ProfileViewModel(auth, preferences, legal, exports, errorReports, clock) }
+
+    @Test
+    fun theErrorReportsSwitchShowsTheChoiceInTheDatabase() {
+        errorReports.enabled = false
+        assertEquals(false, viewModel.state.value.errorReportsEnabled)
+    }
+
+    @Test
+    fun turningErrorReportsOffObjects() {
+        viewModel.onEvent(ProfileEvent.ErrorReportsChanged(false))
+
+        assertEquals(listOf(false), errorReports.changes)
+        assertEquals(false, viewModel.state.value.errorReportsEnabled)
+        assertNull(viewModel.state.value.errorReportsError)
+    }
+
+    @Test
+    fun aRefusedChangePutsTheSwitchBack() {
+        errorReports.failNextChange = true
+        viewModel.onEvent(ProfileEvent.ErrorReportsChanged(false))
+
+        assertEquals(true, viewModel.state.value.errorReportsEnabled)
+        assertEquals(AppError.Network, viewModel.state.value.errorReportsError)
+    }
 
     @Test
     fun showsTheSignedInUserAndFillsTheNameField() {

@@ -22,6 +22,8 @@ import dev.lacruzjs.sobreio.ui.help.LocalHelpLinks
 import dev.lacruzjs.sobreio.generated.resources.legal_terms
 import dev.lacruzjs.sobreio.generated.resources.profile_data_file_name
 import dev.lacruzjs.sobreio.generated.resources.profile_download_data
+import dev.lacruzjs.sobreio.generated.resources.profile_error_reports_label
+import dev.lacruzjs.sobreio.generated.resources.profile_error_reports_note
 import dev.lacruzjs.sobreio.generated.resources.profile_download_data_note
 import dev.lacruzjs.sobreio.generated.resources.profile_legal_accepted_on
 import dev.lacruzjs.sobreio.generated.resources.profile_privacy_section
@@ -203,6 +205,16 @@ fun ProfileScreen(
                         ) { onEvent(ProfileEvent.OpenDocument(privacy.document.urlFor(languageTag))) }
                     }
                     FormTile(
+                        label = stringResource(Res.string.profile_error_reports_label),
+                        note = stringResource(Res.string.profile_error_reports_note),
+                    ) {
+                        Switch(
+                            checked = state.errorReportsEnabled ?: false,
+                            onCheckedChange = { onEvent(ProfileEvent.ErrorReportsChanged(it)) },
+                            enabled = state.errorReportsEnabled != null,
+                        )
+                    }
+                    FormTile(
                         label = stringResource(Res.string.profile_download_data),
                         note = stringResource(Res.string.profile_download_data_note),
                         onClick = { onEvent(ProfileEvent.DownloadDataClicked) },
@@ -220,6 +232,7 @@ fun ProfileScreen(
                         }
                     }
                 }
+                ErrorText(state.errorReportsError, modifier = Modifier.fillMaxWidth())
                 ErrorText(state.downloadError, modifier = Modifier.fillMaxWidth())
                 state.downloadMessage?.let {
                     Text(

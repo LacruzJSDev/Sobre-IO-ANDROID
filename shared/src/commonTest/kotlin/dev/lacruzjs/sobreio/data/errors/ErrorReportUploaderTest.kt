@@ -47,6 +47,34 @@ class ErrorReportUploaderTest {
     }
 
     @Test
+    fun aPersonWhoObjectedSendsNothingAndTheQueueIsDropped() = runTest {
+        ErrorReporter.recordCrash("E", null, null)
+        ErrorReportUploader(sender, MutableStateFlow(true), consent = { false }, settle = 0).flush()
+
+        assertEquals(0, sent.size)
+        assertEquals(0, ErrorReporter.pending.value)
+        ErrorReporter.recordCrash("F", null, null)
+        assertEquals(0, ErrorReporter.pending.value, "nothing more is queued in this run")
+    }
+
+    @Test
+    fun anUnansweredConsentKeepsTheReports() = runTest {
+        ErrorReporter.recordCrash("E", null, null)
+        ErrorReportUploader(sender, MutableStateFlow(true), consent = { error("offline") }, settle = 0).flush()
+
+        assertEquals(0, sent.size)
+        assertEquals(1, ErrorReporter.pending.value)
+    }
+
+    @Test
+    fun allowingAgainQueuesAgain() = runTest {
+        ErrorReporter.setEnabled(false)
+        ErrorReporter.setEnabled(true)
+        ErrorReporter.recordCrash("E", null, null)
+        assertEquals(1, ErrorReporter.pending.value)
+    }
+
+    @Test
     fun aFailedSendKeepsTheReportsForLater() = runTest {
         ErrorReporter.recordCrash("E", null, null)
         failing = true

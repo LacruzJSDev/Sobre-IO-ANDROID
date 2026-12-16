@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.lacruzjs.sobreio.data.local.AppPreferencesStore
 import dev.lacruzjs.sobreio.data.repository.AuthRepository
+import dev.lacruzjs.sobreio.data.repository.ErrorReportsRepository
 import dev.lacruzjs.sobreio.data.repository.ExportRepository
 import dev.lacruzjs.sobreio.data.repository.LegalRepository
 import dev.lacruzjs.sobreio.generated.resources.Res
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class ProfileViewModel(
@@ -28,11 +30,15 @@ class ProfileViewModel(
     private val preferences: AppPreferencesStore,
     private val legal: LegalRepository,
     private val export: ExportRepository,
+    private val errorReports: ErrorReportsRepository,
     private val clock: Clock = Clock.System,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ProfileUiState())
     val state: StateFlow<ProfileUiState> = _state.asStateFlow()
+
+    // A change on its way: a late first read must not move the switch back
+    private var changingErrorReports = false
 
     // The field takes the user's name once; later changes of the user must not overwrite what is being typed
     private var nameLoaded = false
@@ -40,8 +46,16 @@ class ProfileViewModel(
     init {
         viewModelScope.launch {
             revalidate(onRefreshing = {}) {
-                // Without the documents (none published, or a failure) the section shows only "Download my data"
-                legal.getStatus().onSuccess { statuses -> _state.update { it.copy(legal = statuses) } }
+                coroutineScope {
+                    // Without the documents (none published, or a failure) the section shows only "Download my data"
+                    launch { legal.getStatus().onSuccess { statuses -> _state.update { it.copy(legal = statuses) } } }
+                    // Without an answer the switch stays disabled: it never shows a choice the database did not give
+                    launch {
+                        errorReports.isEnabled().onSuccess { enabled ->
+                            _state.update { if (changingErrorReports) it else it.copy(errorReportsEnabled = enabled) }
+                        }
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -65,6 +79,7 @@ class ProfileViewModel(
                 _state.update { it.copy(name = event.value, nameError = null, saveError = null, saved = false) }
             ProfileEvent.SaveClicked -> save()
             is ProfileEvent.ColorBlindSafeChanged -> preferences.setColorBlindSafe(event.enabled)
+            is ProfileEvent.ErrorReportsChanged -> changeErrorReports(event.enabled)
             ProfileEvent.DownloadDataClicked -> downloadData()
             is ProfileEvent.DataFileHandled -> _state.update {
                 it.copy(
@@ -78,6 +93,20 @@ class ProfileViewModel(
             }
             // Handled by the Route, which owns the back stack and the browser
             ProfileEvent.BackClicked, ProfileEvent.DeleteAccountClicked, is ProfileEvent.OpenDocument -> Unit
+        }
+    }
+
+    /** Moves the switch at once and puts it back if the database refuses; one change at a time. */
+    private fun changeErrorReports(enabled: Boolean) {
+        val previous = _state.value.errorReportsEnabled ?: return
+        if (changingErrorReports || previous == enabled) return
+        changingErrorReports = true
+        _state.update { it.copy(errorReportsEnabled = enabled, errorReportsError = null) }
+        viewModelScope.launch {
+            errorReports.setEnabled(enabled)
+                .onSuccess { now -> _state.update { it.copy(errorReportsEnabled = now) } }
+                .onFailure { e -> _state.update { it.copy(errorReportsEnabled = previous, errorReportsError = e.asAppError()) } }
+            changingErrorReports = false
         }
     }
 
